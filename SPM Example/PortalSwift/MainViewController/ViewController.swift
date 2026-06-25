@@ -226,6 +226,9 @@ class ViewController: UIViewController, UITextFieldDelegate {
     self.updateUIComponents()
     self.updateClientAuthUi()
     self.installClientAuthLaunchURLHandler()
+
+    // Floating entry point for the Auth0 BYO Auth test screen.
+    self.setupAuth0EntryButton()
   }
 
   override func viewDidAppear(_ animated: Bool) {
@@ -1127,6 +1130,15 @@ class ViewController: UIViewController, UITextFieldDelegate {
       portal.registerBackupMethod(.Firebase, withStorage: FirebaseStorage(
         getToken: {
           try await Auth.auth().currentUser?.getIDToken(forcingRefresh: true)
+        },
+        tbsHost: config.webAuthnHost
+      ))
+
+      // Register Auth0 backup method. The token comes from Auth0Session, which the
+      // Auth0AuthViewController populates after a Resource Owner Password sign-in.
+      portal.registerBackupMethod(.Auth0, withStorage: Auth0Storage(
+        getToken: {
+          return try await Auth0Session.shared.freshIdToken()
         },
         tbsHost: config.webAuthnHost
       ))
@@ -2211,6 +2223,49 @@ class ViewController: UIViewController, UITextFieldDelegate {
     )
     firebaseVC.delegate = self
     let nav = UINavigationController(rootViewController: firebaseVC)
+    self.present(nav, animated: true)
+  }
+
+  // MARK: - Auth0 Auth & Backup
+
+  /// Adds a floating "Auth0 BYO Auth" button pinned to the visible frame of the
+  /// (scroll-view-based) root view, since the storyboard layout is full.
+  private func setupAuth0EntryButton() {
+    let button = UIButton(type: .system)
+    button.setTitle("Auth0 BYO Auth", for: .normal)
+    button.titleLabel?.font = .boldSystemFont(ofSize: 15)
+    button.backgroundColor = UIColor(red: 0.92, green: 0.36, blue: 0.20, alpha: 1.0)
+    button.setTitleColor(.white, for: .normal)
+    button.layer.cornerRadius = 8
+    button.accessibilityIdentifier = "openAuth0AuthButton"
+    button.translatesAutoresizingMaskIntoConstraints = false
+    button.addTarget(self, action: #selector(handleOpenAuth0Auth), for: .touchUpInside)
+
+    view.addSubview(button)
+
+    // Pin to the visible frame (not the scroll content) so it floats over the list.
+    if let scrollView = view as? UIScrollView {
+      NSLayoutConstraint.activate([
+        button.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -16),
+        button.bottomAnchor.constraint(equalTo: scrollView.frameLayoutGuide.bottomAnchor, constant: -28),
+      ])
+    } else {
+      NSLayoutConstraint.activate([
+        button.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+        button.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -28),
+      ])
+    }
+    NSLayoutConstraint.activate([
+      button.heightAnchor.constraint(equalToConstant: 44),
+      button.widthAnchor.constraint(equalToConstant: 170),
+    ])
+  }
+
+  @objc private func handleOpenAuth0Auth() {
+    let auth0VC = Auth0AuthViewController()
+    auth0VC.portal = self.portal
+    auth0VC.user = self.user
+    let nav = UINavigationController(rootViewController: auth0VC)
     self.present(nav, animated: true)
   }
 
