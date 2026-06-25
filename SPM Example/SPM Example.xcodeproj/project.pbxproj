@@ -24,6 +24,7 @@
 		F9BF35A22BF8115000BF2862 /* Web3 in Frameworks */ = {isa = PBXBuildFile; productRef = F9BF35A12BF8115000BF2862 /* Web3 */; };
 		F9BF35A42BF8115000BF2862 /* Web3ContractABI in Frameworks */ = {isa = PBXBuildFile; productRef = F9BF35A32BF8115000BF2862 /* Web3ContractABI */; };
 		F9BF35A62BF8115000BF2862 /* Web3PromiseKit in Frameworks */ = {isa = PBXBuildFile; productRef = F9BF35A52BF8115000BF2862 /* Web3PromiseKit */; };
+		A0A0A0010000000000000001 /* Auth0 in Frameworks */ = {isa = PBXBuildFile; productRef = A0A0A0010000000000000002 /* Auth0 */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -70,6 +71,7 @@
 				F9BF35A62BF8115000BF2862 /* Web3PromiseKit in Frameworks */,
 				F9BF35A22BF8115000BF2862 /* Web3 in Frameworks */,
 				2510AC4C2F50C7000021F8F3 /* FirebaseAuth in Frameworks */,
+				A0A0A0010000000000000001 /* Auth0 in Frameworks */,
 				2510AC4E2F50C7000021F8F3 /* FirebaseCore in Frameworks */,
 				D8PU00012EF2000000000001 /* Pulse in Frameworks */,
 				D8PU00032EF2000000000003 /* PulseUI in Frameworks */,
@@ -160,6 +162,7 @@
 				F9BF35A32BF8115000BF2862 /* Web3ContractABI */,
 				F9BF35A52BF8115000BF2862 /* Web3PromiseKit */,
 				2510AC4D2F50C7000021F8F3 /* FirebaseAuth */,
+				A0A0A0010000000000000002 /* Auth0 */,
 				2510AC4F2F50C7000021F8F3 /* FirebaseCore */,
 				D8PU00022EF2000000000002 /* Pulse */,
 				D8PU00042EF2000000000004 /* PulseUI */,
@@ -200,6 +203,7 @@
 				7E4579F12BC85D6700D71835 /* XCLocalSwiftPackageReference ".." */,
 				F9BF35A02BF8115000BF2862 /* XCRemoteSwiftPackageReference "Web3" */,
 				2510AC502F50C7000021F8F3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				A0A0A0010000000000000003 /* XCRemoteSwiftPackageReference "Auth0.swift" */,
 				D8PU00072EF2000000000007 /* XCRemoteSwiftPackageReference "Pulse" */,
 				5E10AC010000000000000001 /* XCRemoteSwiftPackageReference "swift-nio" */,
 				5E10AC020000000000000002 /* XCRemoteSwiftPackageReference "swift-nio-http2" */,
@@ -592,9 +596,22 @@
 				minimumVersion = 0.8.8;
 			};
 		};
+		A0A0A0010000000000000003 /* XCRemoteSwiftPackageReference "Auth0.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/auth0/Auth0.swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.18.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A0A0A0010000000000000002 /* Auth0 */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A0A0A0010000000000000003 /* XCRemoteSwiftPackageReference "Auth0.swift" */;
+			productName = Auth0;
+		};
 		2510AC4D2F50C7000021F8F3 /* FirebaseAuth */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 2510AC502F50C7000021F8F3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;

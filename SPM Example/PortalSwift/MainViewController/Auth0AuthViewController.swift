@@ -2,136 +2,63 @@
 //  Auth0AuthViewController.swift
 //  SPM Example
 //
-//  Created for Auth0 BYO Auth E2E testing.
+//  Auth0 BYO Auth E2E testing screen.
 //
-//  Unlike the Firebase screen (which uses the FirebaseAuth SDK), this screen has no
-//  third-party dependency: it obtains an Auth0 ID token directly via the Resource
-//  Owner Password Grant (ROPG) token endpoint. To use it, the tenant's Application
-//  must have the "Password" grant enabled and a Default Directory connection set.
+//  Uses the official Auth0.swift SDK (Web Auth / Universal Login) to obtain an
+//  Auth0 ID token, stored in the Keychain via CredentialsManager. The Portal
+//  Auth0 backup method reads a fresh ID token from Auth0Session.freshIdToken().
 //
-//  One-time Auth0 setup (done by you):
-//   1. Create an Auth0 tenant + a Native Application — note the Domain and Client ID.
-//   2. Register the provider in Portal (connect-api):
+//  One-time setup (see .agents/skills/auth0-swift for the full guide):
+//   1. Create an Auth0 tenant + a Native application; put its Domain + Client ID
+//      into Auth0.plist (next to this file).
+//   2. Register the custom-scheme callback in the Auth0 application's Allowed
+//      Callback URLs + Logout URLs:  {bundleId}://{domain}/ios/{bundleId}/callback
+//   3. Register the provider in Portal (connect-api):
 //        POST /api/v3/custodians/me/jwt-provider
 //        { "provider": "auth0", "domain": "<domain>", "clientId": "<clientId>" }
-//   3. Create a Database connection + a test user, enable the Password grant, and set
-//      the tenant Default Directory so ROPG works.
 //
 
+import Auth0
 import os.log
 import PortalSwift
 import UIKit
 
 // MARK: - Auth0 Session (token source for Auth0Storage.getToken)
 
-/// Holds the Auth0 configuration + credentials and mints ID tokens via ROPG.
-/// `Auth0Storage` (registered in ViewController) reads tokens from `freshIdToken()`.
+/// Wraps Auth0.swift Web Auth + CredentialsManager. The Portal Auth0 backup
+/// method (registered in ViewController) reads fresh ID tokens from `freshIdToken()`.
+/// Domain and Client ID are read automatically from Auth0.plist by the SDK.
 final class Auth0Session {
   static let shared = Auth0Session()
+
+  private let credentialsManager = CredentialsManager(authentication: Auth0.authentication())
+
   private init() {}
 
-  private(set) var domain: String?
-  private(set) var clientId: String?
-  private(set) var audience: String?
-  private(set) var idToken: String?
-  private var username: String?
-  private var password: String?
+  /// True if we hold credentials that can produce a (renewable) ID token.
+  var isSignedIn: Bool { credentialsManager.canRenew() || credentialsManager.hasValid() }
 
-  var isSignedIn: Bool { idToken != nil }
-
-  func configure(domain: String, clientId: String, audience: String?) {
-    self.domain = domain
-    self.clientId = clientId
-    self.audience = (audience?.isEmpty == false) ? audience : nil
+  /// Universal Login via the system browser. Requests `offline_access` so the
+  /// CredentialsManager can silently renew the ID token later.
+  func login() async throws {
+    let credentials = try await Auth0
+      .webAuth()
+      .scope("openid profile email offline_access")
+      .start()
+    _ = credentialsManager.store(credentials: credentials)
   }
 
-  @discardableResult
-  func signIn(username: String, password: String) async throws -> String {
-    self.username = username
-    self.password = password
-    let token = try await requestIdToken()
-    self.idToken = token
-    return token
+  func logout() async throws {
+    try await Auth0.webAuth().clearSession()
+    _ = credentialsManager.clear()
   }
 
-  func signOut() {
-    idToken = nil
-    username = nil
-    password = nil
-  }
-
-  /// Returns a freshly minted ID token (re-running ROPG with the stored credentials so
-  /// retry-on-401 works), falling back to the last token if credentials are unavailable.
+  /// A fresh Auth0 ID token for Auth0Storage.getToken (renewed via the refresh
+  /// token if the stored one has expired). Returns nil when not signed in.
   func freshIdToken() async throws -> String? {
-    guard username != nil, password != nil else { return idToken }
-    let token = try await requestIdToken()
-    idToken = token
-    return token
-  }
-
-  private func requestIdToken() async throws -> String {
-    guard let domain, let clientId else {
-      throw Auth0SessionError.notConfigured
-    }
-    guard let username, let password else {
-      throw Auth0SessionError.missingCredentials
-    }
-    guard let url = URL(string: "https://\(domain)/oauth/token") else {
-      throw URLError(.badURL)
-    }
-
-    var body: [String: Any] = [
-      "grant_type": "password",
-      "username": username,
-      "password": password,
-      "client_id": clientId,
-      "scope": "openid profile email",
-    ]
-    if let audience { body["audience"] = audience }
-
-    var request = URLRequest(url: url)
-    request.httpMethod = "POST"
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-    let (data, response) = try await URLSession.shared.data(for: request)
-    guard let http = response as? HTTPURLResponse, (200 ..< 300).contains(http.statusCode) else {
-      let message = String(data: data, encoding: .utf8) ?? "unknown error"
-      throw Auth0SessionError.tokenRequestFailed(message)
-    }
-
-    let decoded = try JSONDecoder().decode(Auth0TokenResponse.self, from: data)
-    guard let idToken = decoded.idToken else {
-      throw Auth0SessionError.missingIdToken
-    }
-    return idToken
-  }
-}
-
-private struct Auth0TokenResponse: Decodable {
-  let idToken: String?
-  enum CodingKeys: String, CodingKey {
-    case idToken = "id_token"
-  }
-}
-
-enum Auth0SessionError: LocalizedError {
-  case notConfigured
-  case missingCredentials
-  case missingIdToken
-  case tokenRequestFailed(String)
-
-  var errorDescription: String? {
-    switch self {
-    case .notConfigured:
-      return "Auth0 is not configured. Enter your tenant domain and client ID."
-    case .missingCredentials:
-      return "Enter an Auth0 username and password."
-    case .missingIdToken:
-      return "Auth0 token response did not include an id_token. Ensure the 'openid' scope and Password grant are enabled."
-    case .tokenRequestFailed(let message):
-      return "Auth0 token request failed: \(message)"
-    }
+    guard isSignedIn else { return nil }
+    let credentials = try await credentialsManager.credentials()
+    return credentials.idToken
   }
 }
 
@@ -150,13 +77,8 @@ class Auth0AuthViewController: UIViewController {
   // UI
   private let scrollView = UIScrollView()
   private let stack = UIStackView()
-  private let domainField = UITextField()
-  private let clientIdField = UITextField()
-  private let audienceField = UITextField()
-  private let emailField = UITextField()
-  private let passwordField = UITextField()
-  private let signInButton = UIButton(type: .system)
-  private let signOutButton = UIButton(type: .system)
+  private let loginButton = UIButton(type: .system)
+  private let logoutButton = UIButton(type: .system)
   private let statusLabel = UILabel()
   private let backupButton = UIButton(type: .system)
   private let recoverButton = UIButton(type: .system)
@@ -203,34 +125,14 @@ class Auth0AuthViewController: UIViewController {
       stack.bottomAnchor.constraint(lessThanOrEqualTo: scrollView.bottomAnchor, constant: -20),
     ])
 
-    // Section: Auth0 configuration
-    stack.addArrangedSubview(makeSectionHeader("Auth0 Tenant"))
-
-    configureField(domainField, placeholder: "Domain (e.g. my-tenant.us.auth0.com)", identifier: "auth0DomainField")
-    stack.addArrangedSubview(domainField)
-
-    configureField(clientIdField, placeholder: "Client ID", identifier: "auth0ClientIdField")
-    stack.addArrangedSubview(clientIdField)
-
-    configureField(audienceField, placeholder: "API Audience (optional)", identifier: "auth0AudienceField")
-    stack.addArrangedSubview(audienceField)
-
-    // Section: Auth0 sign in
+    // Section: Auth0 sign in (Universal Login)
     stack.addArrangedSubview(makeSectionHeader("Auth0 Authentication"))
 
-    configureField(emailField, placeholder: "Username / Email", identifier: "auth0EmailField")
-    emailField.keyboardType = .emailAddress
-    stack.addArrangedSubview(emailField)
+    makePrimaryButton(loginButton, title: "Log in with Auth0", color: .systemBlue, action: #selector(handleLogin))
+    stack.addArrangedSubview(loginButton)
 
-    configureField(passwordField, placeholder: "Password", identifier: "auth0PasswordField")
-    passwordField.isSecureTextEntry = true
-    stack.addArrangedSubview(passwordField)
-
-    makePrimaryButton(signInButton, title: "Sign In", color: .systemBlue, action: #selector(handleSignIn))
-    stack.addArrangedSubview(signInButton)
-
-    makePrimaryButton(signOutButton, title: "Sign Out", color: .systemRed, action: #selector(handleSignOut))
-    stack.addArrangedSubview(signOutButton)
+    makePrimaryButton(logoutButton, title: "Log out", color: .systemRed, action: #selector(handleLogout))
+    stack.addArrangedSubview(logoutButton)
 
     statusLabel.text = "Not signed in"
     statusLabel.textAlignment = .center
@@ -289,12 +191,9 @@ class Auth0AuthViewController: UIViewController {
     statusLabel.text = signedIn ? "Signed in to Auth0" : "Not signed in"
     statusLabel.textColor = signedIn ? .systemGreen : .secondaryLabel
 
-    signInButton.isEnabled = !signedIn
-    signInButton.alpha = signedIn ? 0.5 : 1.0
-    signOutButton.isHidden = !signedIn
-    [domainField, clientIdField, audienceField, emailField, passwordField].forEach {
-      $0.isEnabled = !signedIn
-    }
+    loginButton.isEnabled = !signedIn
+    loginButton.alpha = signedIn ? 0.5 : 1.0
+    logoutButton.isHidden = !signedIn
 
     Task {
       let walletExists = try await portal?.doesWalletExist(nil) ?? false
@@ -312,50 +211,46 @@ class Auth0AuthViewController: UIViewController {
     }
   }
 
-  // MARK: - Actions
+  // MARK: - Auth Actions
 
   @objc private func dismissSelf() {
     dismiss(animated: true)
   }
 
-  @objc private func handleSignIn() {
-    guard let domain = domainField.text, !domain.isEmpty,
-          let clientId = clientIdField.text, !clientId.isEmpty
-    else {
-      showResult("Enter Auth0 domain and client ID", success: false)
-      return
-    }
-    guard let email = emailField.text, !email.isEmpty,
-          let password = passwordField.text, !password.isEmpty
-    else {
-      showResult("Enter username and password", success: false)
-      return
-    }
-
-    Auth0Session.shared.configure(domain: domain, clientId: clientId, audience: audienceField.text)
-
+  @objc private func handleLogin() {
     startLoading()
     Task {
       do {
-        _ = try await Auth0Session.shared.signIn(username: email, password: password)
+        try await Auth0Session.shared.login()
         stopLoading()
-        logger.debug("Auth0Auth.signIn - ✅ Signed in")
+        logger.debug("Auth0Auth.login - ✅ Signed in")
         showResult("Signed in to Auth0", success: true)
         updateUI()
+      } catch let error as WebAuthError where error == .userCancelled {
+        stopLoading()
       } catch {
         stopLoading()
-        logger.error("Auth0Auth.signIn - ❌ \(error)")
-        showResult("Sign-in failed: \(error.localizedDescription)", success: false)
+        logger.error("Auth0Auth.login - ❌ \(error)")
+        showResult("Login failed: \(error.localizedDescription)", success: false)
       }
     }
   }
 
-  @objc private func handleSignOut() {
-    Auth0Session.shared.signOut()
-    logger.debug("Auth0Auth.signOut - ✅ Signed out")
-    showResult("Signed out", success: true)
-    updateUI()
+  @objc private func handleLogout() {
+    startLoading()
+    Task {
+      do {
+        try await Auth0Session.shared.logout()
+      } catch {
+        logger.error("Auth0Auth.logout - ❌ \(error)")
+      }
+      stopLoading()
+      showResult("Signed out", success: true)
+      updateUI()
+    }
   }
+
+  // MARK: - Backup / Recover / Eject
 
   @objc private func handleBackup() {
     Task {
@@ -586,14 +481,6 @@ class Auth0AuthViewController: UIViewController {
   }
 
   // MARK: - Helpers
-
-  private func configureField(_ field: UITextField, placeholder: String, identifier: String) {
-    field.placeholder = placeholder
-    field.borderStyle = .roundedRect
-    field.autocapitalizationType = .none
-    field.autocorrectionType = .no
-    field.accessibilityIdentifier = identifier
-  }
 
   private func makePrimaryButton(_ button: UIButton, title: String, color: UIColor, action: Selector) {
     button.setTitle(title, for: .normal)

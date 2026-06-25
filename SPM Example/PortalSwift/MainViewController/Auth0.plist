@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Auth0 Native application values for the BYO-auth backup test harness.
+	     Read automatically by Auth0.swift via Auth0.webAuth() / Auth0.authentication().
+	     Domain + ClientId are public values for a native (PKCE) client — no client secret is used. -->
+	<key>ClientId</key>
+	<string>YOUR_AUTH0_CLIENT_ID</string>
+	<key>Domain</key>
+	<string>YOUR_AUTH0_DOMAIN.us.auth0.com</string>
+</dict>
+</plist>
