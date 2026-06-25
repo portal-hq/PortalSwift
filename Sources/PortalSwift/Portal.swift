@@ -2997,6 +2997,7 @@ public enum BackupMethods: String, Codable {
   case Password = "PASSWORD"
   case Passkey = "PASSKEY"
   case Firebase = "FIREBASE"
+  case Auth0 = "AUTH0"
   case Unknown = "UNKNOWN"
 
   init?(fromString: String) {

@@ -891,6 +891,12 @@ public class PortalMpc: PortalMpcProtocol {
       }
     }
 
+    if method == .Auth0 {
+      if let auth0Storage = storage as? Auth0Storage {
+        auth0Storage.apiKey = self.apiKey
+      }
+    }
+
     self.backupOptions[method] = storage
   }
 
