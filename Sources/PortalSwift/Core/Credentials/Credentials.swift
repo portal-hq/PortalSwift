@@ -158,7 +158,7 @@ extension PortalCredentialSupport {
   /// skipped unless the credential still holds `rejectedToken`. This is the rule
   /// `UnauthorizedHookRegistry.report(bearerToken:from:)` applies on the transport path, brought
   /// to the call sites that bypass the transport hook: the MPC binary, the WebSocket upgrade, the
-  /// Firebase retry and the legacy `storedClientBackupShare` request.
+  /// Firebase and Auth0 retries, and the legacy `storedClientBackupShare` request.
   ///
   /// A credential that can no longer resolve (already invalidated, or a failing provider) counts
   /// as not matching: there is nothing left to invalidate, and reporting is once-ever anyway. The

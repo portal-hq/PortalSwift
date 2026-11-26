@@ -485,7 +485,13 @@ extension PortalCredentialsTests {
     XCTAssertTrue(mpcCredentials === credentials)
     _ = try PortalCredentialSupport.resolveToken(mpcCredentials)
 
-    XCTAssertGreaterThanOrEqual(credentials.getTokenCalls, 3)
+    let auth0 = MockAuth0Storage()
+    portal.registerBackupMethod(.Auth0, withStorage: auth0)
+    let auth0Credentials = try XCTUnwrap(auth0.credentials, "PortalMpc must hand its credential to an Auth0 storage.")
+    XCTAssertTrue(auth0Credentials === credentials)
+    _ = try PortalCredentialSupport.resolveToken(auth0Credentials)
+
+    XCTAssertGreaterThanOrEqual(credentials.getTokenCalls, 4)
     XCTAssertFalse(spy.bearerTokensSent.isEmpty)
     for bearer in spy.bearerTokensSent {
       XCTAssertEqual(bearer, "shared-token")
