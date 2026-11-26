@@ -69,6 +69,13 @@ class Auth0AuthViewController: UIViewController {
   var portal: PortalProtocol?
   var user: UserResult?
 
+  /// Which credential the presenting screen built `portal` from.
+  ///
+  /// Mirrors `FirebaseAuthViewController`: a Client Auth session synthesizes a blank-key
+  /// `UserResult`, so `credentialSource` is passed in rather than re-derived to keep Eject
+  /// availability consistent with the main screen.
+  var credentialSource: PortalCredentialSource?
+
   private let logger = Logger()
   private let requests = PortalRequests()
 
@@ -205,7 +212,9 @@ class Auth0AuthViewController: UIViewController {
         self.backupButton.alpha = self.backupButton.isEnabled ? 1.0 : 0.5
         self.recoverButton.isEnabled = signedIn && recoveryMethods.contains(.Auth0)
         self.recoverButton.alpha = self.recoverButton.isEnabled ? 1.0 : 0.5
-        self.ejectButton.isEnabled = signedIn && recoveryMethods.contains(.Auth0)
+        // Eject needs the org share and `prepare-eject`, both custodian-only — see
+        // `canEjectWallet`. A Client Auth session can reach neither.
+        self.ejectButton.isEnabled = signedIn && recoveryMethods.contains(.Auth0) && canEjectWallet(self.credentialSource)
         self.ejectButton.alpha = self.ejectButton.isEnabled ? 1.0 : 0.5
       }
     }
@@ -271,14 +280,20 @@ class Auth0AuthViewController: UIViewController {
         startLoading()
         logger.debug("Auth0Auth.backup - Starting...")
 
+        // Resolved BEFORE the MPC backup: `backupWallet` registers a backup share pair as it runs,
+        // so finding out afterwards that the ciphertext has nowhere to go orphans that pair.
+        let storage = try resolveBackupShareStorage(
+          exchangeUserId: user.exchangeUserId,
+          isBackupWithPortalEnabled: client.environment?.backupWithPortalEnabled ?? false,
+          isBuiltWithBackupWithPortal: Settings.shared.isBuiltWithBackupWithPortal
+        )
+
         let (cipherText, storageCallback) = try await portal.backupWallet(.Auth0) { [weak self] status in
           self?.logger.debug("Auth0Auth.backup - Progress: \(status.status.rawValue), done: \(status.done)")
         }
 
-        let backupWithPortal = client.environment?.backupWithPortalEnabled ?? false
-
-        if !backupWithPortal {
-          guard let url = URL(string: "\(config.custodianServerUrl)/mobile/\(user.exchangeUserId)/cipher-text") else {
+        if case let .custodian(exchangeUserId) = storage {
+          guard let url = URL(string: "\(config.custodianServerUrl)/mobile/\(exchangeUserId)/cipher-text") else {
             throw URLError(.badURL)
           }
           let payload = [
@@ -290,7 +305,7 @@ class Auth0AuthViewController: UIViewController {
             let message: String?
           }
 
-          let request = PortalAPIRequest(url: url, method: .post, payload: payload)
+          let request = PortalAPIRequest.custodian(url: url, method: .post, payload: payload)
           _ = try await requests.execute(request: request, mappingInResponse: ResponseType.self)
         }
 
@@ -300,6 +315,11 @@ class Auth0AuthViewController: UIViewController {
         showResult("Auth0 backup complete!", success: true)
         logger.debug("Auth0Auth.backup - ✅ Complete")
         updateUI()
+      } catch let error as NoBackupShareStorageError {
+        // Nothing ran, so there is no backup share pair to report a failure for.
+        stopLoading()
+        logger.error("Auth0Auth.backup - ❌ \(error.localizedDescription)")
+        showResult(error.localizedDescription, success: false)
       } catch {
         stopLoading()
         logger.error("Auth0Auth.backup - ❌ \(error)")
@@ -330,13 +350,17 @@ class Auth0AuthViewController: UIViewController {
           throw PortalExampleAppError.clientInformationUnavailable()
         }
 
-        let backupWithPortal = client.environment?.backupWithPortalEnabled ?? false
+        let storage = try resolveBackupShareStorage(
+          exchangeUserId: user.exchangeUserId,
+          isBackupWithPortalEnabled: client.environment?.backupWithPortalEnabled ?? false,
+          isBuiltWithBackupWithPortal: Settings.shared.isBuiltWithBackupWithPortal
+        )
 
-        if !backupWithPortal {
-          guard let url = URL(string: "\(config.custodianServerUrl)/mobile/\(user.exchangeUserId)/cipher-text/fetch?backupMethod=\(BackupMethods.Auth0.rawValue)") else {
+        if let path = custodianCipherTextFetchPath(for: storage, backupMethod: .Auth0) {
+          guard let url = URL(string: "\(config.custodianServerUrl)\(path)") else {
             throw URLError(.badURL)
           }
-          let request = PortalAPIRequest(url: url)
+          let request = PortalAPIRequest.custodian(url: url)
           let response = try await requests.execute(request: request, mappingInResponse: CipherTextResult.self)
           cipherText = response.cipherText
         }
@@ -350,6 +374,11 @@ class Auth0AuthViewController: UIViewController {
         showResult(msg, success: true)
         logger.debug("Auth0Auth.recover - ✅ ETH: \(ethereum), SOL: \(solana ?? "N/A")")
         updateUI()
+      } catch let error as NoBackupShareStorageError {
+        // Refused before `recoverWallet`, so nothing on the device or at Portal changed.
+        stopLoading()
+        logger.error("Auth0Auth.recover - ❌ \(error.localizedDescription)")
+        showResult(error.localizedDescription, success: false)
       } catch {
         stopLoading()
         logger.error("Auth0Auth.recover - ❌ \(error)")
@@ -361,6 +390,11 @@ class Auth0AuthViewController: UIViewController {
   @objc private func handleEject() {
     Task {
       do {
+        // The button is already disabled for a session; this is the second line of defence, so the
+        // custodian-only routes below cannot be reached by a credential that has no exchange user.
+        guard canEjectWallet(self.credentialSource) else {
+          throw PortalExampleAppError.ejectUnavailableForSession()
+        }
         guard let portal else { throw PortalExampleAppError.portalNotInitialized() }
         guard let user else { throw PortalExampleAppError.userNotLoggedIn() }
         guard isAuth0SignedIn else {
@@ -390,7 +424,7 @@ class Auth0AuthViewController: UIViewController {
           ) else {
             throw URLError(.badURL)
           }
-          let cipherTextRequest = PortalAPIRequest(url: cipherTextUrl)
+          let cipherTextRequest = PortalAPIRequest.custodian(url: cipherTextUrl)
           let cipherTextResponse = try await requests.execute(request: cipherTextRequest, mappingInResponse: CipherTextResult.self)
           cipherText = cipherTextResponse.cipherText
 
@@ -399,7 +433,7 @@ class Auth0AuthViewController: UIViewController {
           ) else {
             throw URLError(.badURL)
           }
-          let organizationBackupShareRequest = PortalAPIRequest(url: organizationBackupShareUrl)
+          let organizationBackupShareRequest = PortalAPIRequest.custodian(url: organizationBackupShareUrl)
           let organizationBackupShareResponse = try await requests.execute(request: organizationBackupShareRequest, mappingInResponse: OrgShareResult.self)
           organizationShare = organizationBackupShareResponse.orgShare
 
@@ -409,7 +443,7 @@ class Auth0AuthViewController: UIViewController {
           ) else {
             throw URLError(.badURL)
           }
-          let organizationSolanaBackupShareRequest = PortalAPIRequest(url: organizationSolanaBackupShareUrl)
+          let organizationSolanaBackupShareRequest = PortalAPIRequest.custodian(url: organizationSolanaBackupShareUrl)
           let organizationSolanaBackupShareResponse = try? await requests.execute(request: organizationSolanaBackupShareRequest, mappingInResponse: OrgShareResult.self)
           if let organizationSolanaBackupShareResponse {
             organizationSolanaShare = organizationSolanaBackupShareResponse.orgShare
@@ -445,12 +479,12 @@ class Auth0AuthViewController: UIViewController {
             throw URLError(.badURL)
           }
 
-          let prepareEjectRequest = PortalAPIRequest(url: prepareEjectUrl, method: .post, payload: ["walletId": walletId])
+          let prepareEjectRequest = PortalAPIRequest.custodian(url: prepareEjectUrl, method: .post, payload: ["walletId": walletId])
           let prepareEjectResponse = try await requests.execute(request: prepareEjectRequest, mappingInResponse: String.self)
           self.logger.debug("Auth0Auth.eject - Ethereum wallet ejectable until \(prepareEjectResponse)")
 
           if let walletIdEd25519 {
-            let prepareEjectEd25519Request = PortalAPIRequest(url: prepareEjectUrl, method: .post, payload: ["walletId": walletIdEd25519])
+            let prepareEjectEd25519Request = PortalAPIRequest.custodian(url: prepareEjectUrl, method: .post, payload: ["walletId": walletIdEd25519])
             let prepareEjectResponseEd25519 = try await requests.execute(request: prepareEjectEd25519Request, mappingInResponse: String.self)
             self.logger.debug("Auth0Auth.eject - Solana wallet ejectable until \(prepareEjectResponseEd25519)")
           }
