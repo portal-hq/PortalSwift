@@ -26,11 +26,12 @@ import Foundation
 /// ## Usage
 /// ```swift
 /// let portal = try Portal(clientApiKey, withRpcConfig: rpcConfig)
+/// let credentialsManager = CredentialsManager(authentication: Auth0.authentication())
 ///
 /// portal.registerBackupMethod(.Auth0, withStorage: Auth0Storage(
 ///   getToken: {
-///     // Return a fresh Auth0 ID token (e.g. via Auth0.swift)
-///     return try await Auth0.webAuth().credentials().idToken
+///     // Return a fresh Auth0 ID token (e.g. via Auth0.swift's CredentialsManager)
+///     return try await credentialsManager.renew().idToken
 ///   }
 /// ))
 /// ```
