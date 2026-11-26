@@ -8,7 +8,7 @@
 //  Auth0 ID token, stored in the Keychain via CredentialsManager. The Portal
 //  Auth0 backup method reads a fresh ID token from Auth0Session.freshIdToken().
 //
-//  One-time setup (see .agents/skills/auth0-swift for the full guide):
+//  One-time setup:
 //   1. Create an Auth0 tenant + a Native application; put its Domain + Client ID
 //      into Auth0.plist (next to this file).
 //   2. Register the custom-scheme callback in the Auth0 application's Allowed
@@ -53,19 +53,32 @@ final class Auth0Session {
     _ = credentialsManager.clear()
   }
 
-  /// A fresh Auth0 ID token for Auth0Storage.getToken (renewed via the refresh
-  /// token if the stored one has expired). Returns nil when not signed in.
+  /// Returns a freshly renewed Auth0 ID token for Auth0Storage.getToken whenever a
+  /// refresh token is available (falling back to cached credentials otherwise) so 401
+  /// retries never resend a stale ID token. Returns nil when not signed in.
   func freshIdToken() async throws -> String? {
     guard isSignedIn else { return nil }
+    if credentialsManager.canRenew() {
+      let credentials = try await credentialsManager.renew()
+      return credentials.idToken
+    }
     let credentials = try await credentialsManager.credentials()
     return credentials.idToken
   }
+}
+
+// MARK: - Auth0 Auth Delegate
+
+@available(iOS 16.0, *)
+protocol Auth0AuthDelegate: AnyObject {
+  func auth0AuthDidComplete(backup: Bool)
 }
 
 // MARK: - Auth0 Auth View Controller
 
 @available(iOS 16.0, *)
 class Auth0AuthViewController: UIViewController {
+  weak var delegate: Auth0AuthDelegate?
   var portal: PortalProtocol?
   var user: UserResult?
 
@@ -107,6 +120,13 @@ class Auth0AuthViewController: UIViewController {
 
     setupUI()
     updateUI()
+  }
+
+  override func viewDidDisappear(_ animated: Bool) {
+    super.viewDidDisappear(animated)
+    if isBeingDismissed || navigationController?.isBeingDismissed == true {
+      delegate?.auth0AuthDidComplete(backup: false)
+    }
   }
 
   // MARK: - UI Setup
@@ -250,12 +270,19 @@ class Auth0AuthViewController: UIViewController {
     Task {
       do {
         try await Auth0Session.shared.logout()
+        stopLoading()
+        logger.debug("Auth0Auth.logout - ✅ Signed out")
+        showResult("Signed out", success: true)
+        updateUI()
+      } catch let error as WebAuthError where error == .userCancelled {
+        stopLoading()
+        updateUI()
       } catch {
+        stopLoading()
         logger.error("Auth0Auth.logout - ❌ \(error)")
+        showResult("Logout failed: \(error.localizedDescription)", success: false)
+        updateUI()
       }
-      stopLoading()
-      showResult("Signed out", success: true)
-      updateUI()
     }
   }
 
@@ -314,6 +341,7 @@ class Auth0AuthViewController: UIViewController {
         stopLoading()
         showResult("Auth0 backup complete!", success: true)
         logger.debug("Auth0Auth.backup - ✅ Complete")
+        delegate?.auth0AuthDidComplete(backup: true)
         updateUI()
       } catch let error as NoBackupShareStorageError {
         // Nothing ran, so there is no backup share pair to report a failure for.
@@ -373,6 +401,7 @@ class Auth0AuthViewController: UIViewController {
         let msg = "Recovered! ETH: \(ethereum)\nSOL: \(solana ?? "N/A")"
         showResult(msg, success: true)
         logger.debug("Auth0Auth.recover - ✅ ETH: \(ethereum), SOL: \(solana ?? "N/A")")
+        delegate?.auth0AuthDidComplete(backup: false)
         updateUI()
       } catch let error as NoBackupShareStorageError {
         // Refused before `recoverWallet`, so nothing on the device or at Portal changed.
