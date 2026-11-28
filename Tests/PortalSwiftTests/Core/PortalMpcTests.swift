@@ -126,6 +126,7 @@ extension PortalMpcTests {
   func test_backup_willCall_keychainGetShares_onlyOnce() async throws {
     // given
     let portalKeychainSpy = PortalKeychainSpy()
+    portalKeychainSpy.getSharesReturnValue = try MockConstants.mockGenerateResponse
     initPortalMpcWithDefaultStorageAnd(keychain: portalKeychainSpy)
 
     // and given
@@ -326,6 +327,7 @@ extension PortalMpcTests {
   func test_backup_willCall_keyChainLoadMetadata_onlyOnce() async throws {
     // given
     let portalKeychainSpy = PortalKeychainSpy()
+    portalKeychainSpy.getSharesReturnValue = try MockConstants.mockGenerateResponse
     initPortalMpcWithDefaultStorageAnd(keychain: portalKeychainSpy)
 
     // and given

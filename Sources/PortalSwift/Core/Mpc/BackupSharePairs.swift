@@ -91,24 +91,35 @@ enum BackupSharePairs {
   /// base64-encoded JSON (Web). A curve entry whose share cannot be parsed falls back to the
   /// entry's `id`. Empty when the plaintext is not a JSON object.
   static func decryptedBackupSharePairIds(_ plaintext: String) -> [String] {
+    decryptedBackupSharePairIdsByCurve(plaintext).map(\.id)
+  }
+
+  /// The pair ids of `decryptedBackupSharePairIds`, with the curve of each. A legacy single share
+  /// is a SECP256K1 share.
+  static func decryptedBackupSharePairIdsByCurve(_ plaintext: String) -> [(curve: PortalCurve, id: String)] {
     guard let shares = jsonObject(plaintext) else {
       return []
     }
 
-    let curves = shareCurveKeys.filter { shares[$0] != nil }
-    if curves.isEmpty {
-      return nonEmptyString(shares["backupSharePairId"]).map { [$0] } ?? []
+    let curveKeys = shareCurveKeys.filter { shares[$0] != nil }
+    if curveKeys.isEmpty {
+      return nonEmptyString(shares["backupSharePairId"]).map { [(curve: .SECP256K1, id: $0)] } ?? []
     }
 
-    return curves.compactMap { curve in
-      guard let entry = shares[curve] as? [String: Any] else {
+    return curveKeys.compactMap { curveKey in
+      guard let entry = shares[curveKey] as? [String: Any],
+            let curve = PortalCurve(rawValue: curveKey.uppercased())
+      else {
         return nil
       }
 
+      let id: String?
       if let share = parseShare(entry["share"]) {
-        return nonEmptyString(share["backupSharePairId"])
+        id = nonEmptyString(share["backupSharePairId"])
+      } else {
+        id = nonEmptyString(entry["id"])
       }
-      return nonEmptyString(entry["id"])
+      return id.map { (curve: curve, id: $0) }
     }
   }
 
@@ -116,9 +127,19 @@ enum BackupSharePairs {
   /// that never completed. Pairs named after a wallet are the wallet-level legacy backup, which
   /// Portal can report as incomplete while it stays recoverable, so they are not checked; neither
   /// are shares that name no pair.
-  static func assertActiveBackupSharePair(_ plaintext: String, in client: ClientResponse) throws {
+  ///
+  /// With `curves`, only the shares of those curves are checked, for an operation that uses only
+  /// them, such as an eject of the SECP256K1 wallet.
+  static func assertActiveBackupSharePair(
+    _ plaintext: String,
+    in client: ClientResponse,
+    curves: Set<PortalCurve>? = nil
+  ) throws {
     let walletIds = Set(client.wallets.map(\.id))
-    let backupSharePairIds = decryptedBackupSharePairIds(plaintext).filter { !walletIds.contains($0) }
+    let backupSharePairIds = decryptedBackupSharePairIdsByCurve(plaintext)
+      .filter { curves?.contains($0.curve) ?? true }
+      .map(\.id)
+      .filter { !walletIds.contains($0) }
     guard !backupSharePairIds.isEmpty else {
       return
     }

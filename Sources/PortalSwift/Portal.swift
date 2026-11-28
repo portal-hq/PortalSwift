@@ -877,13 +877,18 @@ public final class Portal: PortalProtocol {
   ///
   /// - Throws: Various backup method-specific errors if the backup process fails
   ///
-  /// - Note: The backup process is not complete until the storageCallback is executed successfully.
-  ///   The callback marks exactly this backup's share pairs as stored, confirms Portal lists
-  ///   them as the active backup, and refreshes local metadata. Until this backup completes,
-  ///   Portal keeps the previous backup active. If the callback throws, the backup may still
-  ///   have completed: keep both the previous and the new cipher text, and call it again (it is
-  ///   safe to repeat) until it succeeds. To store the cipher text yourself, prefer
-  ///   `backupWalletWithResult`, which also returns the backup share pair ids.
+  /// - Note: With Portal-Managed Backups, the backup is complete when this returns. With
+  ///   Self-Managed Backups, it is not complete until the storageCallback succeeds: the callback
+  ///   marks exactly this backup's share pairs as stored, confirms Portal lists them as the
+  ///   active backup, and refreshes local metadata. Until a backup completes, Portal keeps the
+  ///   previous backup active. If the callback throws:
+  ///   - A 404 (`PortalRequestsError.clientError`) or `MpcError.backupCompletionNotConfirmed`: a
+  ///     newer backup replaced this one, so its cipher text can never become active. Keep the
+  ///     previous cipher text as the current one, and run the backup again.
+  ///   - Any other error: the backup may still have completed. Keep both cipher texts and call
+  ///     the callback again, which is safe to repeat.
+  ///   To store the cipher text yourself, prefer `backupWalletWithResult`, which also returns
+  ///   the backup share pair ids.
   public func backupWallet(
     _ method: BackupMethods,
     usingProgressCallback: ((MpcStatus) -> Void)? = nil
@@ -906,8 +911,12 @@ public final class Portal: PortalProtocol {
   /// - **Self-Managed Backups:** store `cipherText` next to the current one (keyed by
   ///   `backupSharePairIds` if you can), call `storageCallback`, and only then make it the
   ///   current one. `storageCallback` marks exactly these pairs as stored and confirms Portal
-  ///   lists them as the active backup. If it throws, the backup may still have completed: keep
-  ///   both cipher texts and call it again, which is safe, until it succeeds.
+  ///   lists them as the active backup. If the callback throws:
+  ///     - A 404 (`PortalRequestsError.clientError`) or `MpcError.backupCompletionNotConfirmed`: a
+  ///       newer backup replaced this one, so its cipher text can never become active. Keep the
+  ///       previous cipher text as the current one, and run the backup again.
+  ///     - Any other error: the backup may still have completed. Keep both cipher texts and call
+  ///       the callback again, which is safe to repeat.
   ///
   /// - Parameters:
   ///   - method: The backup method to use.
@@ -930,7 +939,12 @@ public final class Portal: PortalProtocol {
   /// that marks the response's share pairs as stored, as earlier versions did.
   private func storageCallback(for response: PortalMpcBackupResponse) -> () async throws -> Void {
     if let completeBackup = response.completeBackup {
-      return completeBackup
+      // `PortalMpc` holds the API and the keychain weakly. The callback keeps this `Portal`, and
+      // with it both, alive until it runs, as the callback of earlier versions did.
+      return { [self] in
+        defer { withExtendedLifetime(self) {} }
+        try await completeBackup()
+      }
     }
 
     // Reuse the backup operation's trace ID for correlation.
@@ -1135,6 +1149,14 @@ public final class Portal: PortalProtocol {
   ///
   /// - Note: The callback is invoked multiple times during the recovery process,
   ///   allowing you to update your UI with the current progress.
+  ///
+  /// - Note: Recovery uses the backup Portal lists as active for the method. With Self-Managed
+  ///   Backups, pass the cipher text of that backup: store each cipher text under the backup
+  ///   share pair ids `backupWalletWithResult` returned, then read the client
+  ///   (`portal.api.getClient()`) and use the cipher text stored for the SECP256K1 wallet's
+  ///   completed backup share pair for the method. A cipher text of a backup that never
+  ///   completed fails with `MpcError.backupSharePairNotActive` for Google Drive, and with a
+  ///   decryption error for the other methods.
   public func recoverWallet(
     _ method: BackupMethods,
     withCipherText: String? = nil,
@@ -1190,7 +1212,8 @@ public final class Portal: PortalProtocol {
   /// - Important: This function is only for v3 to v4 migration purposes.
   ///   New implementations should use `createWallet()` instead.
   ///
-  /// - Note: The backup process is not complete until the storageCallback is executed successfully.
+  /// - Note: With Self-Managed Backups, the backup process is not complete until the storageCallback
+  ///   succeeds. With Portal-Managed Backups, it is complete when this returns.
   public func generateSolanaWalletAndBackupShares(
     _ method: BackupMethods, usingProgressCallback: ((MpcStatus) -> Void)? = nil
   ) async throws -> (solanaAddress: String, cipherText: String, storageCallback: () async throws -> Void) {

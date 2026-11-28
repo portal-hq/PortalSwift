@@ -258,6 +258,10 @@ public class PortalMpc: PortalMpcProtocol {
         }
       }
 
+      guard !generateResponse.isEmpty else {
+        throw MpcError.unexpectedErrorOnBackup("No signing share to back up.")
+      }
+
       let responseData = try encoder.encode(generateResponse)
       guard let responseString = String(data: responseData, encoding: .utf8) else {
         throw MpcError.unexpectedErrorOnBackup("Unable to stringify into GenerateResponse")
@@ -346,6 +350,11 @@ public class PortalMpc: PortalMpcProtocol {
     isCipherTextStoredByPortal: Bool,
     traceId: String
   ) async throws {
+    // `api` is held weakly. Without it nothing can be completed, which must not read as success.
+    guard self.api != nil else {
+      throw MpcError.clientInformationUnavailable
+    }
+
     try await walletModificationOperationGuard.acquire(for: "completeBackup")
 
     do {
@@ -380,15 +389,19 @@ public class PortalMpc: PortalMpcProtocol {
     cipherText: String,
     traceId: String
   ) async throws -> BackupCompletion {
+    guard let api = self.api else {
+      throw MpcError.clientInformationUnavailable
+    }
+
     for backupSharePairId in backupSharePairIds {
       do {
-        let successful = try await api?.storeClientCipherText(backupSharePairId, cipherText: cipherText, traceId: traceId) ?? false
+        let successful = try await api.storeClientCipherText(backupSharePairId, cipherText: cipherText, traceId: traceId)
         if !successful {
           self.logger.error("[PortalMpc] Unable to store client cipherText.")
           throw MpcError.unableToStoreClientCipherText
         }
       } catch {
-        let storedCipherText = try? await api?.getClientCipherText(backupSharePairId, traceId: traceId)
+        let storedCipherText = try? await api.getClientCipherText(backupSharePairId, traceId: traceId)
         guard storedCipherText == cipherText else {
           throw error
         }
@@ -405,8 +418,12 @@ public class PortalMpc: PortalMpcProtocol {
     backupSharePairIds: [String],
     traceId: String
   ) async throws -> BackupCompletion {
+    guard let api = self.api else {
+      throw MpcError.clientInformationUnavailable
+    }
+
     do {
-      try await api?.updateShareStatus(.backup, status: .STORED_CLIENT_BACKUP_SHARE, sharePairIds: backupSharePairIds, traceId: traceId)
+      try await api.updateShareStatus(.backup, status: .STORED_CLIENT_BACKUP_SHARE, sharePairIds: backupSharePairIds, traceId: traceId)
     } catch {
       if await readBackupCompletion(method, backupSharePairIds: backupSharePairIds, traceId: traceId) == .completed {
         return .completed
@@ -504,8 +521,10 @@ public class PortalMpc: PortalMpcProtocol {
   }
 
   private enum BackupSharesPurpose {
+    /// Recovery restores every curve, so every curve's pair must be completed.
     case recover
-    case eject
+    /// An eject uses only `curves`, so only their pairs are checked.
+    case eject(curves: Set<PortalCurve>)
   }
 
   /// Decrypts the backup with the stored key, trying every key the storage holds when it can
@@ -520,6 +539,7 @@ public class PortalMpc: PortalMpcProtocol {
     storage: PortalStorage,
     client: ClientResponse,
     purpose: BackupSharesPurpose,
+    traceId: String,
     onDecrypting: (() -> Void)? = nil
   ) async throws -> String {
     if method == .Password {
@@ -553,12 +573,51 @@ public class PortalMpc: PortalMpcProtocol {
       throw lastDecryptFailure ?? MpcError.failedToGetBackupFromStorage
     }
 
-    let isSelfManagedEject = purpose == .eject && !(client.environment?.backupWithPortalEnabled ?? false)
-    if !isSelfManagedEject {
-      try BackupSharePairs.assertActiveBackupSharePair(plaintext, in: client)
+    let curves: Set<PortalCurve>?
+    switch purpose {
+    case .recover:
+      curves = nil
+    case let .eject(ejectedCurves):
+      guard client.environment?.backupWithPortalEnabled ?? false else {
+        return plaintext
+      }
+      curves = ejectedCurves
     }
 
+    try await assertActiveBackupSharePairs(plaintext, client: client, curves: curves, traceId: traceId)
     return plaintext
+  }
+
+  /// Checks the decrypted backup belongs to completed pairs. A client read right after a backup
+  /// completed can still list the previous pairs, so the client is read again before failing.
+  private func assertActiveBackupSharePairs(
+    _ plaintext: String,
+    client: ClientResponse,
+    curves: Set<PortalCurve>?,
+    traceId: String
+  ) async throws {
+    do {
+      try BackupSharePairs.assertActiveBackupSharePair(plaintext, in: client, curves: curves)
+    } catch let error as MpcError {
+      guard case .backupSharePairNotActive = error else {
+        throw error
+      }
+
+      var lastError: Error = error
+      for delay in self.backupCompletionReadBackDelays {
+        try? await Task.sleep(nanoseconds: delay)
+        guard let freshClient = try? await self.api?.getClient(traceId: traceId) else {
+          continue
+        }
+        do {
+          try BackupSharePairs.assertActiveBackupSharePair(plaintext, in: freshClient, curves: curves)
+          return
+        } catch {
+          lastError = error
+        }
+      }
+      throw lastError
+    }
   }
 
   /// Refreshes the cached client and the keychain metadata, logging a failure instead of throwing.
@@ -675,7 +734,9 @@ public class PortalMpc: PortalMpcProtocol {
       method: method,
       storage: storage,
       client: client,
-      purpose: .eject
+      // The ED25519 share is ejected only with an organization share for it.
+      purpose: .eject(curves: organizationShareEd25519 == nil ? [.SECP256K1] : [.SECP256K1, .ED25519]),
+      traceId: traceId
     )
 
     // Use the new formatShares function
@@ -972,6 +1033,7 @@ public class PortalMpc: PortalMpcProtocol {
               storage: storage,
               client: client,
               purpose: .recover,
+              traceId: traceId,
               onDecrypting: { usingProgressCallback?(MpcStatus(status: .decryptingShare, done: false)) }
             )
             usingProgressCallback?(MpcStatus(status: .parsingShare, done: false))
@@ -1546,8 +1608,8 @@ public enum MpcStatuses: String {
 public enum MpcError: LocalizedError, Equatable {
   case addressNotFound(_ message: String)
   /// Portal accepted this backup's share pairs but does not list them as the active backup, for
-  /// example because a newer backup replaced them. Run the backup again. The associated value
-  /// lists the pair ids.
+  /// example because a newer backup replaced them. Run the backup again, and keep the previous
+  /// cipher text until a backup completes. The associated value lists the pair ids.
   case backupCompletionNotConfirmed(_ backupSharePairIds: String)
   case backupMethodNotRegistered(_ message: String)
   case backupNoLongerSupported(_ message: String)

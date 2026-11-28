@@ -618,6 +618,109 @@ extension PortalMpcBackupReplacementTests {
   }
 }
 
+// MARK: - round 2: API lifetime, empty shares, per-curve eject, lagging reads
+
+extension PortalMpcBackupReplacementTests {
+  func test_completeBackup_willThrowClientInformationUnavailable_whenThePortalApiIsGone() async throws {
+    // given a backup whose MPC instance no longer has its (weakly held) API
+    var shortLivedApi: BackupReplacementApi? = BackupReplacementApi()
+    shortLivedApi?.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let mpc = PortalMpc(credentials: MockCredentials(), api: shortLivedApi!, keychain: keychain, mobile: mobile)
+    mpc.registerBackupMethod(.iCloud, withStorage: storage)
+    let response = try await mpc.backup(.iCloud)
+    shortLivedApi = nil
+
+    do {
+      // and given
+      try await XCTUnwrap(response.completeBackup)()
+      XCTFail("Expected error not thrown when the API is gone.")
+    } catch {
+      // then nothing was completed, which must not read as success
+      XCTAssertEqual(error as? MpcError, .clientInformationUnavailable)
+      XCTAssertEqual(storage.promotions, [])
+    }
+  }
+
+  func test_backup_willThrow_withoutWritingAKey_whenThereIsNoSigningShare() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    keychain.getSharesReturnValue = [:]
+
+    do {
+      // and given
+      _ = try await backup()
+      XCTFail("Expected error not thrown when there is no signing share.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .unexpectedErrorOnBackup("No signing share to back up."))
+      XCTAssertEqual(storage.writes.count, 0)
+    }
+  }
+
+  /// A client whose SECP256K1 wallet's active pair is `old-secp`, and whose ED25519 wallet has
+  /// only `edPair` with `edStatus` for the method.
+  func clientWithEd25519Pair(_ edPair: String, _ edStatus: PortalSharePairStatus) -> ClientResponse {
+    ClientResponse.stub(
+      environment: .stub(backupWithPortalEnabled: true),
+      wallets: [
+        .stub(id: "ed25519-wallet", backupSharePairs: [.stub(backupMethod: .iCloud, id: edPair, status: edStatus)], curve: .ED25519),
+        .stub(id: "secp256k1-wallet", backupSharePairs: [.stub(backupMethod: .iCloud, id: "old-secp")], curve: .SECP256K1)
+      ]
+    )
+  }
+
+  func test_eject_willCheckOnlyTheSecp256k1Pair_whenNoEd25519ShareIsEjected() async throws {
+    // given the ED25519 pair never completed, and there is no ED25519 organization share
+    givenARecoverableBackup()
+    api.getClientResults = [.success(clientWithEd25519Pair("new-ed", .incomplete))]
+    api.prepareEjectReturnValue = "organization-share"
+    storage.candidateKeys = [activeKey]
+    storage.decryptResults = [activeKey: .success(plaintext(naming: ["new-ed", "old-secp"]))]
+
+    // and given
+    let privateKeys = try await mpc.eject(.iCloud)
+
+    // then
+    XCTAssertNotNil(privateKeys[.eip155])
+    XCTAssertNil(privateKeys[.solana])
+  }
+
+  func test_eject_willCheckTheEd25519Pair_whenItsShareIsEjected() async throws {
+    // given the ED25519 wallet lists a completed pair, so its organization share is used
+    givenARecoverableBackup()
+    api.getClientResults = [.success(clientWithEd25519Pair("old-ed", .completed))]
+    api.prepareEjectReturnValue = "organization-share"
+    storage.candidateKeys = [activeKey]
+    storage.decryptResults = [activeKey: .success(plaintext(naming: ["new-ed", "old-secp"]))]
+
+    do {
+      // and given
+      _ = try await mpc.eject(.iCloud)
+      XCTFail("Expected error not thrown when the ejected ED25519 pair is not active.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .backupSharePairNotActive("new-ed"))
+    }
+  }
+
+  func test_recover_willReadTheClientAgain_whenAFirstReadStillListsThePreviousBackup() async throws {
+    // given the backup that just completed is not listed yet by the first read
+    givenARecoverableBackup()
+    api.getClientResults = [
+      .success(client(active: oldIds, portalManaged: true)),
+      .success(client(active: newIds, portalManaged: true))
+    ]
+    storage.candidateKeys = [activeKey]
+    storage.decryptResults = [activeKey: .success(plaintext(naming: newIds))]
+
+    // and given
+    _ = try await mpc.recover(.iCloud)
+
+    // then
+    XCTAssertEqual(api.getClientTraceIds.count, 2)
+  }
+}
+
 // MARK: - iCloud end to end
 
 extension PortalMpcBackupReplacementTests {
@@ -1064,7 +1167,8 @@ final class BackupReplacementApi: PortalApiMock {
 
 /// A storage that records labelled writes, promotions and deletions.
 final class LabelledKeyStorage: PortalStorage {
-  var api: PortalApiProtocol?
+  /// Held weakly, like the SDK's storages.
+  weak var api: PortalApiProtocol?
   var encryption: PortalEncryptionProtocol = MockPortalEncryption()
 
   var writeError: Error?
