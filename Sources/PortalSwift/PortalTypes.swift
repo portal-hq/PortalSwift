@@ -39,10 +39,10 @@ public struct PortalBackupWalletResult {
   public let backupSharePairIds: [String]
   /// Completes exactly this backup's share pairs and confirms Portal lists them as the active
   /// backup. Call it once the cipher text is stored. If it throws a 404
-  /// (`PortalRequestsError.clientError`) or `MpcError.backupCompletionNotConfirmed`, a newer
-  /// backup replaced this one: keep the previous cipher text and run the backup again. After any
-  /// other error the backup may still have completed: keep both cipher texts and call it again,
-  /// which is safe to repeat.
+  /// (`PortalRequestsError.clientError`), a newer backup replaced this one: keep the previous
+  /// cipher text and run the backup again. If it throws `MpcError.backupCompletionNotConfirmed`,
+  /// keep both cipher texts and run the backup again. After any other error the backup may still
+  /// have completed: keep both cipher texts and call it again, which is safe to repeat.
   public let storageCallback: () async throws -> Void
 
   public init(cipherText: String, backupSharePairIds: [String], storageCallback: @escaping () async throws -> Void) {

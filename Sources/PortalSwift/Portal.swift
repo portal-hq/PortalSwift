@@ -882,9 +882,12 @@ public final class Portal: PortalProtocol {
   ///   marks exactly this backup's share pairs as stored, confirms Portal lists them as the
   ///   active backup, and refreshes local metadata. Until a backup completes, Portal keeps the
   ///   previous backup active. If the callback throws:
-  ///   - A 404 (`PortalRequestsError.clientError`) or `MpcError.backupCompletionNotConfirmed`: a
-  ///     newer backup replaced this one, so its cipher text can never become active. Keep the
-  ///     previous cipher text as the current one, and run the backup again.
+  ///   - A 404 (`PortalRequestsError.clientError`): a newer backup replaced this one, so its
+  ///     cipher text can never become active. Keep the previous cipher text as the current one,
+  ///     and run the backup again.
+  ///   - `MpcError.backupCompletionNotConfirmed`: Portal accepted the completion but lists
+  ///     another backup as active. Keep both cipher texts, since recovery uses the one stored
+  ///     for the active backup, and run the backup again.
   ///   - Any other error: the backup may still have completed. Keep both cipher texts and call
   ///     the callback again, which is safe to repeat.
   ///   To store the cipher text yourself, prefer `backupWalletWithResult`, which also returns
@@ -908,15 +911,17 @@ public final class Portal: PortalProtocol {
   /// interrupted backup leaves the previous one recoverable:
   /// - **Portal-Managed Backups:** Portal stores the cipher text, and the backup is already
   ///   complete when this returns. `storageCallback` only confirms it again.
-  /// - **Self-Managed Backups:** store `cipherText` next to the current one (keyed by
-  ///   `backupSharePairIds` if you can), call `storageCallback`, and only then make it the
-  ///   current one. `storageCallback` marks exactly these pairs as stored and confirms Portal
+  /// - **Self-Managed Backups:** store `cipherText` next to the current one, under every id in
+  ///   `backupSharePairIds`, call `storageCallback`, and only then make it the current one. `storageCallback` marks exactly these pairs as stored and confirms Portal
   ///   lists them as the active backup. If the callback throws:
-  ///     - A 404 (`PortalRequestsError.clientError`) or `MpcError.backupCompletionNotConfirmed`: a
-  ///       newer backup replaced this one, so its cipher text can never become active. Keep the
-  ///       previous cipher text as the current one, and run the backup again.
-  ///     - Any other error: the backup may still have completed. Keep both cipher texts and call
-  ///       the callback again, which is safe to repeat.
+  ///     - A 404 (`PortalRequestsError.clientError`): a newer backup replaced this one, so its
+  ///       cipher text can never become active. Keep the previous cipher text as the current
+  ///       one, and run the backup again.
+  ///     - `MpcError.backupCompletionNotConfirmed`: Portal accepted the completion but lists
+  ///       another backup as active. Keep both cipher texts, since recovery uses the one stored
+  ///       for the active backup, and run the backup again.
+  ///     - Any other error: the backup may still have completed. Keep both cipher texts and
+  ///       call the callback again, which is safe to repeat.
   ///
   /// - Parameters:
   ///   - method: The backup method to use.
@@ -1051,6 +1056,11 @@ public final class Portal: PortalProtocol {
   ///
   /// - Note: This method only returns the Ethereum private key. For multi-chain support,
   ///   use `ejectPrivateKeys()` instead.
+  ///
+  /// - Note: With Self-Managed Backups, pass the cipher text and the organization backup share of
+  ///   the same backup: the one Portal lists as active, whose SECP256K1 backup share pair you can
+  ///   read from `portal.api.getClient()`. After an interrupted re-backup, the newest
+  ///   organization share can belong to the backup that never completed.
   public func eject(
     _ method: BackupMethods,
     withCipherText: String? = nil,
@@ -1099,6 +1109,11 @@ public final class Portal: PortalProtocol {
   ///
   /// - Note: This is the multi-chain version of `eject()`. Use this method when you need to
   ///   retrieve private keys for multiple chains simultaneously.
+  ///
+  /// - Note: With Self-Managed Backups, pass the cipher text and the organization backup shares of
+  ///   the same backup: the one Portal lists as active, whose backup share pair per wallet you can
+  ///   read from `portal.api.getClient()`. After an interrupted re-backup, the newest
+  ///   organization shares can belong to the backup that never completed.
   public func ejectPrivateKeys(
     _ method: BackupMethods,
     withCipherText: String? = nil,
@@ -1151,12 +1166,13 @@ public final class Portal: PortalProtocol {
   ///   allowing you to update your UI with the current progress.
   ///
   /// - Note: Recovery uses the backup Portal lists as active for the method. With Self-Managed
-  ///   Backups, pass the cipher text of that backup: store each cipher text under the backup
-  ///   share pair ids `backupWalletWithResult` returned, then read the client
+  ///   Backups, pass the cipher text of that backup: store each cipher text under every id in the
+  ///   `backupSharePairIds` `backupWalletWithResult` returned, then read the client
   ///   (`portal.api.getClient()`) and use the cipher text stored for the SECP256K1 wallet's
   ///   completed backup share pair for the method. A cipher text of a backup that never
   ///   completed fails with `MpcError.backupSharePairNotActive` for Google Drive, and with a
-  ///   decryption error for the other methods.
+  ///   decryption error for the other methods. Cipher texts stored before they were keyed by
+  ///   pair need a fallback, such as the one stored for the method.
   public func recoverWallet(
     _ method: BackupMethods,
     withCipherText: String? = nil,

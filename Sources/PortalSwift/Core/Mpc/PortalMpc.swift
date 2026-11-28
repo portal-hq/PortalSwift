@@ -78,7 +78,7 @@ public class PortalMpc: PortalMpcProtocol {
   private let walletModificationOperationGuard = WalletModificationOperationGuard()
   /// Delays, in nanoseconds, before reading the client again when a backup's completion request
   /// succeeded but the client does not list its pairs as active yet.
-  var backupCompletionReadBackDelays: [UInt64] = [500_000_000, 1_000_000_000]
+  var backupCompletionReadBackDelays: [UInt64] = [500_000_000, 1_000_000_000, 2_000_000_000, 4_000_000_000]
   private var isMock: Bool = false
 
   /// Thread-safe guard to prevent concurrent wallet modifications.
@@ -1607,9 +1607,10 @@ public enum MpcStatuses: String {
 /// A list of errors MPC can throw.
 public enum MpcError: LocalizedError, Equatable {
   case addressNotFound(_ message: String)
-  /// Portal accepted this backup's share pairs but does not list them as the active backup, for
-  /// example because a newer backup replaced them. Run the backup again, and keep the previous
-  /// cipher text until a backup completes. The associated value lists the pair ids.
+  /// Portal accepted this backup's share pairs but does not list them as the active backup: a
+  /// newer backup may have replaced them, or Portal's reads may still lag. Keep both this and the
+  /// previous cipher text, since recovery uses the one stored for the active backup, and run the
+  /// backup again. The associated value lists the pair ids.
   case backupCompletionNotConfirmed(_ backupSharePairIds: String)
   case backupMethodNotRegistered(_ message: String)
   case backupNoLongerSupported(_ message: String)
