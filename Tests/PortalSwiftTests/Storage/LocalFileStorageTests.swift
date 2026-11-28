@@ -19,6 +19,9 @@ final class LocalFileStorageTests: XCTestCase {
   override func setUpWithError() throws {
     fileName = "PORTAL_BACKUP_SHARE_TEST_\(UUID().uuidString)"
     storage = LocalFileStorage(fileName: fileName)
+    // An app always has a documents directory; a fresh test simulator may not have created it yet.
+    let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
   }
 
   override func tearDownWithError() throws {
