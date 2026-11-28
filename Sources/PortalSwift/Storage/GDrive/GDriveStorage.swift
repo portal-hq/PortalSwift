@@ -180,9 +180,10 @@ public class GDriveStorage: Storage, PortalStorage {
     var triedKeys = Set<String>()
     var appDataListingError: Error?
 
-    do {
-      let filenames = try await getCandidateFilenames()
+    // Configuration errors (no API, no binary, no client) are not Google Drive failures.
+    let filenames = try await getCandidateFilenames()
 
+    do {
       // One up-front token fetch so a missing or declined consent fails the whole read once,
       // instead of re-presenting the prompt for every file below.
       let accessToken = try await drive.getAccessToken()
@@ -210,7 +211,14 @@ public class GDriveStorage: Storage, PortalStorage {
           }
 
           for fileId in fileIds where triedFileIds.insert(fileId).inserted {
-            let content = try await drive.read(fileId).trimmingCharacters(in: .whitespacesAndNewlines)
+            let content: String
+            do {
+              content = try await drive.read(fileId).trimmingCharacters(in: .whitespacesAndNewlines)
+            } catch let error as PortalRequestsError where error.httpStatusCode == 404 {
+              // Deleted since it was listed, for example by an earlier SDK version's backup.
+              self.logger.info("GDriveStorage.readFirstMatchingKey() - Skipping file \(fileId): it no longer exists.")
+              continue
+            }
             guard BackupSharePairs.isBackupKeyCandidate(content) else {
               self.logger.info("GDriveStorage.readFirstMatchingKey() - Skipping file \(fileId): it does not contain a backup key.")
               continue

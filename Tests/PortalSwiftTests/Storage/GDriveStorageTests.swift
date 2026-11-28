@@ -551,6 +551,7 @@ private final class CandidateDriveClient: GDriveClientProtocol {
   /// Errors keyed by `"<filename>|<useAppDataFolder>"`, checked before `listErrors`.
   var listErrorsByName: [String: Error] = [:]
   var contents: [String: String] = [:]
+  var readErrors: [String: Error] = [:]
   private(set) var listCalls: [String] = []
   private(set) var readIds: [String] = []
 
@@ -563,6 +564,9 @@ private final class CandidateDriveClient: GDriveClientProtocol {
 
   func read(_ id: String) async throws -> String {
     readIds.append(id)
+    if let error = readErrors[id] {
+      throw error
+    }
     return contents[id] ?? ""
   }
 
@@ -818,6 +822,52 @@ extension GDriveStorageTests {
     } catch {
       // then
       XCTAssertEqual(error as? GDriveStorageError, .unableToReadFile)
+    }
+  }
+
+  func test_readFirstMatchingKey_willSkipAFileDeletedSinceItWasListed() async throws {
+    // given
+    let drive = candidateStorage()
+    drive.files["\(defaultHash)|true"] = ["deleted-file", "active-file"]
+    drive.readErrors["deleted-file"] = PortalRequestsError.clientError("404 - File not found", url: "deleted-file")
+    drive.contents = ["active-file": keyB]
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+
+    // then
+    XCTAssertEqual(key, keyB)
+  }
+
+  func test_readFirstMatchingKey_willThrowUnableToReadFile_whenAFileCannotBeRead() async throws {
+    // given
+    let drive = candidateStorage()
+    drive.files["\(defaultHash)|true"] = ["unreadable-file", "active-file"]
+    drive.readErrors["unreadable-file"] = PortalRequestsError.internalServerError("503 - ", url: "unreadable-file")
+    drive.contents = ["active-file": keyB]
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+      XCTFail("Expected error not thrown when a file cannot be read.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? GDriveStorageError, .unableToReadFile)
+    }
+  }
+
+  func test_readFirstMatchingKey_willLetConfigurationErrorsThrough() async throws {
+    // given
+    _ = candidateStorage()
+    storage?.api = nil
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+      XCTFail("Expected error not thrown when the storage has no API.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? GDriveStorageError, .portalApiNotConfigured)
     }
   }
 

@@ -372,6 +372,35 @@ extension GDriveClientTests {
   }
 }
 
+// MARK: - validateOperations without name lookups
+
+extension GDriveClientTests {
+  func test_validateOperations_willReadAndDeleteTheFileItWrote_withoutLookingItUp() async throws {
+    // given the upload returns the new file's id
+    let portalRequestSpy = PortalRequestsSpy()
+    portalRequestSpy.returnData = try encodedFile("written-file")
+    portalRequestSpy.executeReturnDataSequence = try [
+      encodedFile("app-data-folder"),
+      Data("test_value".utf8),
+      Data()
+    ]
+    initGDriveClient(requests: portalRequestSpy)
+    client?.backupOption = .appDataFolder
+
+    // and given
+    let isValid = try await client?.validateOperations()
+
+    // then
+    XCTAssertEqual(isValid, true)
+    let requests = portalRequestSpy.executeRequestHistory
+    XCTAssertEqual(requests.count, 3)
+    XCTAssertTrue(requests[1].url.absoluteString.hasSuffix("/drive/v3/files/written-file?alt=media"))
+    XCTAssertEqual(requests[2].method, .delete)
+    XCTAssertTrue(requests[2].url.absoluteString.hasSuffix("/drive/v3/files/written-file"))
+    XCTAssertFalse(requests.contains { $0.url.absoluteString.contains("q=") })
+  }
+}
+
 // MARK: - listFileIds tests
 
 extension GDriveClientTests {

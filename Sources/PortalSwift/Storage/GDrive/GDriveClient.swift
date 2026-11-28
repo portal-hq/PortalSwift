@@ -275,12 +275,13 @@ public class GDriveClient: GDriveClientProtocol {
       throw GDriveClientError.userNotAuthenticated
     }
 
-    guard try await self.write(mockFileName, withContent: mockContent) else {
+    // The id of the file just written: `write` no longer replaces a file with the same name, so
+    // looking the name up could find a test file an interrupted check left behind.
+    let useAppDataFolder = backupOption?.usesAppDataFolder ?? false
+    let fileId = try await writeFile(mockFileName + ".txt", withContent: mockContent, andAccessToken: accessToken, useAppDataFolder: useAppDataFolder)
+    guard !fileId.isEmpty else {
       throw GDriveClientError.unableToWriteToGDrive
     }
-
-    let useAppDataFolder = backupOption?.usesAppDataFolder ?? false
-    let fileId = try await getIdForFilename(mockFileName, useAppDataFolder: useAppDataFolder)
 
     let fileContents = try await read(fileId)
     guard fileContents == mockContent else {
