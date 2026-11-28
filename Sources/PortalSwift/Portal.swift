@@ -879,8 +879,10 @@ public final class Portal: PortalProtocol {
   ///
   /// - Note: The backup process is not complete until the storageCallback is executed successfully.
   ///   The callback marks exactly this backup's share pairs as stored, confirms Portal lists
-  ///   them as the active backup, and refreshes local metadata. Until then, the previous backup
-  ///   stays the active one and stays recoverable. To store the cipher text yourself, prefer
+  ///   them as the active backup, and refreshes local metadata. Until this backup completes,
+  ///   Portal keeps the previous backup active. If the callback throws, the backup may still
+  ///   have completed: keep both the previous and the new cipher text, and call it again (it is
+  ///   safe to repeat) until it succeeds. To store the cipher text yourself, prefer
   ///   `backupWalletWithResult`, which also returns the backup share pair ids.
   public func backupWallet(
     _ method: BackupMethods,
@@ -904,7 +906,8 @@ public final class Portal: PortalProtocol {
   /// - **Self-Managed Backups:** store `cipherText` next to the current one (keyed by
   ///   `backupSharePairIds` if you can), call `storageCallback`, and only then make it the
   ///   current one. `storageCallback` marks exactly these pairs as stored and confirms Portal
-  ///   lists them as the active backup. Calling it again is safe.
+  ///   lists them as the active backup. If it throws, the backup may still have completed: keep
+  ///   both cipher texts and call it again, which is safe, until it succeeds.
   ///
   /// - Parameters:
   ///   - method: The backup method to use.

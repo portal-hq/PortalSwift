@@ -38,7 +38,9 @@ public struct PortalBackupWalletResult {
   /// The backup share pairs this backup created, one per curve.
   public let backupSharePairIds: [String]
   /// Completes exactly this backup's share pairs and confirms Portal lists them as the active
-  /// backup. Call it once the cipher text is stored. Safe to call again.
+  /// backup. Call it once the cipher text is stored. If it throws, the backup may still have
+  /// completed: keep both the previous and the new cipher text and call it again, which is safe,
+  /// until it succeeds.
   public let storageCallback: () async throws -> Void
 
   public init(cipherText: String, backupSharePairIds: [String], storageCallback: @escaping () async throws -> Void) {

@@ -76,6 +76,9 @@ public class PortalMpc: PortalMpcProtocol {
   private let rsaHeader = "-----BEGIN RSA KEY-----\n"
   private let rsaFooter = "\n-----END RSA KEY-----"
   private let walletModificationOperationGuard = WalletModificationOperationGuard()
+  /// Delays, in nanoseconds, before reading the client again when a backup's completion request
+  /// succeeded but the client does not list its pairs as active yet.
+  var backupCompletionReadBackDelays: [UInt64] = [500_000_000, 1_000_000_000]
   private var isMock: Bool = false
 
   /// Thread-safe guard to prevent concurrent wallet modifications.
@@ -295,9 +298,9 @@ public class PortalMpc: PortalMpcProtocol {
         }
       }
 
-      // Refresh the client
-      try await self.api?.refreshClient(traceId: traceId)
-      try await self.keychain?.loadMetadata()
+      // Best effort: a failure here must not hide a backup Portal may already list as active, or
+      // the cipher text a self-managed app still has to store.
+      await refreshClientMetadata(traceId: traceId, context: "backup")
 
       await walletModificationOperationGuard.release()
 
@@ -359,8 +362,8 @@ public class PortalMpc: PortalMpcProtocol {
         )
       }
 
-      try await self.api?.refreshClient(traceId: traceId)
-      try await self.keychain?.loadMetadata()
+      // Best effort: the backup is complete, or its completion stands unconfirmed.
+      await refreshClientMetadata(traceId: traceId, context: "completeBackup")
 
       await walletModificationOperationGuard.release()
     } catch {
@@ -422,7 +425,13 @@ public class PortalMpc: PortalMpcProtocol {
     backupSharePairIds: [String],
     traceId: String
   ) async throws -> BackupCompletion {
-    let completion = await readBackupCompletion(method, backupSharePairIds: backupSharePairIds, traceId: traceId)
+    var completion = await readBackupCompletion(method, backupSharePairIds: backupSharePairIds, traceId: traceId)
+    // The request that completed the pairs succeeded, so a client read that does not list them
+    // yet may be stale (Portal can serve reads from a replica): read again before failing.
+    for delay in self.backupCompletionReadBackDelays where completion == .incomplete {
+      try? await Task.sleep(nanoseconds: delay)
+      completion = await readBackupCompletion(method, backupSharePairIds: backupSharePairIds, traceId: traceId)
+    }
     if completion == .incomplete {
       throw MpcError.backupCompletionNotConfirmed(backupSharePairIds.joined(separator: ", "))
     }
@@ -550,6 +559,16 @@ public class PortalMpc: PortalMpcProtocol {
     }
 
     return plaintext
+  }
+
+  /// Refreshes the cached client and the keychain metadata, logging a failure instead of throwing.
+  private func refreshClientMetadata(traceId: String, context: String) async {
+    do {
+      try await self.api?.refreshClient(traceId: traceId)
+      try await self.keychain?.loadMetadata()
+    } catch {
+      self.logger.warn("[PortalMpc] \(context): unable to refresh the client metadata: \(error)")
+    }
   }
 
   /// Reads the client fresh from Portal, not from the cache, and requires at least one wallet.
@@ -1526,8 +1545,9 @@ public enum MpcStatuses: String {
 /// A list of errors MPC can throw.
 public enum MpcError: LocalizedError, Equatable {
   case addressNotFound(_ message: String)
-  /// Portal does not list this backup's share pairs as the active backup after storing it. The
-  /// previous backup stays the active one. The associated value lists the pair ids.
+  /// Portal accepted this backup's share pairs but does not list them as the active backup, for
+  /// example because a newer backup replaced them. Run the backup again. The associated value
+  /// lists the pair ids.
   case backupCompletionNotConfirmed(_ backupSharePairIds: String)
   case backupMethodNotRegistered(_ message: String)
   case backupNoLongerSupported(_ message: String)

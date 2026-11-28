@@ -33,6 +33,7 @@ final class PortalMpcBackupReplacementTests: XCTestCase {
     keychain = MockPortalKeychain()
     mpc = PortalMpc(credentials: MockCredentials(), api: api, keychain: keychain, mobile: mobile)
     mpc.registerBackupMethod(.iCloud, withStorage: storage)
+    mpc.backupCompletionReadBackDelays = [0, 0]
     statuses = []
   }
 
@@ -528,6 +529,139 @@ extension PortalMpcBackupReplacementTests {
   }
 }
 
+// MARK: - completion read-back and best-effort refresh
+
+extension PortalMpcBackupReplacementTests {
+  func test_backup_portalManaged_willConfirm_whenALaterReadListsTheBackup() async throws {
+    // given the first read-back is stale
+    api.getClientResults = [
+      .success(client(active: oldIds, portalManaged: true)),
+      .success(client(active: oldIds, portalManaged: true)),
+      .success(client(active: newIds, portalManaged: true))
+    ]
+    givenTheOldPairsAreDeleted()
+
+    // and given
+    _ = try await backup()
+
+    // then
+    XCTAssertEqual(storage.promotions, [newIds])
+    XCTAssertEqual(storage.deletions, [oldIds])
+  }
+
+  func test_backup_portalManaged_willReadTheClientAgain_beforeReportingTheBackupAsNotConfirmed() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: true))]
+
+    // and given
+    _ = try? await backup()
+
+    // then one read before the backup, then the read-back and two more
+    XCTAssertEqual(api.getClientTraceIds.count, 4)
+  }
+
+  func test_completeBackup_willConfirm_whenALaterReadListsTheBackup() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let response = try await backup()
+    api.getClientResults = [
+      .success(client(active: oldIds, portalManaged: false)),
+      .success(client(active: newIds, portalManaged: false))
+    ]
+
+    // and given
+    try await XCTUnwrap(response.completeBackup)()
+
+    // then
+    XCTAssertEqual(storage.promotions, [newIds])
+  }
+
+  func test_backup_portalManaged_willResolve_whenRefreshingTheClientFailsAfterTheBackupCompleted() async throws {
+    // given
+    givenTheBackupCompletes(portalManaged: true)
+    api.refreshClientError = URLError(.notConnectedToInternet)
+
+    // and given
+    let response = try await backup()
+
+    // then
+    XCTAssertEqual(response.shareIds, newIds)
+    XCTAssertEqual(storage.promotions, [newIds])
+    XCTAssertEqual(statuses.last, .done)
+  }
+
+  func test_backup_selfManaged_willReturnTheCipherText_whenRefreshingTheClientFails() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    api.refreshClientError = URLError(.notConnectedToInternet)
+
+    // and given
+    let response = try await backup()
+
+    // then
+    XCTAssertEqual(response.cipherText, "new-cipher-text")
+    XCTAssertNotNil(response.completeBackup)
+  }
+
+  func test_completeBackup_willResolve_whenRefreshingTheClientFailsAfterTheBackupCompleted() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let response = try await backup()
+    api.getClientResults = [.success(client(active: newIds, portalManaged: false))]
+    api.refreshClientError = URLError(.notConnectedToInternet)
+
+    // and given
+    try await XCTUnwrap(response.completeBackup)()
+
+    // then
+    XCTAssertEqual(storage.promotions, [newIds])
+  }
+}
+
+// MARK: - iCloud end to end
+
+extension PortalMpcBackupReplacementTests {
+  func test_iCloud_willRecoverThePreviousBackup_afterAnInterruptedReBackup_thenTheNewOneOnceItCompletes() async throws {
+    // given a backup made by an earlier SDK version: its key is the unlabelled iCloud key
+    let store = KeyValueStoreDouble()
+    let encryption = KeyedEncryption()
+    let iCloud = ICloudStorage(mobile: MobileSpy(), encryption: encryption, keyValueStore: store)
+    mpc.registerBackupMethod(.iCloud, withStorage: iCloud)
+    mobile.mobileFormatSharesReturnValue = "{\"data\":{\"SECP256K1\":{\"id\":\"backup-share-id\",\"share\":\"backup-share-data\"}}}"
+    mobile.mobileRecoverSigningSecp256k1ReturnValue = try MockConstants.mockRotateResult
+    api.client = client(active: oldIds, portalManaged: true)
+    let legacyKey = "347847577"
+    let previousKey = encryption.register(plaintext: plaintext(naming: oldIds), cipherText: "old-cipher-text")
+    store.values[legacyKey] = previousKey
+    api.cipherTexts["old-secp"] = "old-cipher-text"
+
+    // and given a re-backup is interrupted after its key is stored and one pair's cipher text
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: true))]
+    api.storeErrors["new-secp"] = URLError(.networkConnectionLost)
+    _ = try? await backup()
+
+    // then the previous backup's key is untouched and it is still the one recovered
+    XCTAssertEqual(store.values[legacyKey], previousKey)
+    XCTAssertNotNil(store.values["\(legacyKey).new-secp"])
+    _ = try await mpc.recover(.iCloud)
+    XCTAssertEqual(api.cipherTextReadIds.last, "old-secp")
+
+    // and given a later backup completes
+    api.storeErrors = [:]
+    givenTheBackupCompletes(portalManaged: true)
+    givenTheOldPairsAreDeleted()
+    _ = try await backup()
+    let newKey = try XCTUnwrap(store.values["\(legacyKey).new-secp"])
+
+    // then earlier SDK versions read the new key, and recovery uses the new backup
+    XCTAssertNotEqual(newKey, previousKey)
+    XCTAssertEqual(store.values[legacyKey], newKey)
+    api.getClientResults = [.success(client(active: newIds, portalManaged: true))]
+    _ = try await mpc.recover(.iCloud)
+    XCTAssertEqual(api.cipherTextReadIds.last, "new-secp")
+  }
+}
+
 // MARK: - recovery key selection
 
 extension PortalMpcBackupReplacementTests {
@@ -547,6 +681,10 @@ extension PortalMpcBackupReplacementTests {
   func givenARecoverableBackup(portalManaged: Bool = true) {
     api.getClientResults = [.success(client(active: oldIds, portalManaged: portalManaged))]
     api.cipherTexts = ["old-secp": "old-cipher-text"]
+    if portalManaged {
+      // Only the active backup's cipher text decrypts, so a test fails if another one is read.
+      storage.expectedCipherText = "old-cipher-text"
+    }
     mobile.mobileFormatSharesReturnValue = "{\"data\":{\"SECP256K1\":{\"id\":\"backup-share-id\",\"share\":\"backup-share-data\"}}}"
     mobile.mobileRecoverSigningSecp256k1ReturnValue = (try? MockConstants.mockRotateResult) ?? ""
   }
@@ -793,6 +931,60 @@ final class Gate: @unchecked Sendable {
   }
 }
 
+/// An in-memory iCloud key-value store.
+final class KeyValueStoreDouble: PortalKeyValueStoreProtocol {
+  var values: [String: String] = [:]
+
+  func delete(_ key: String) -> Bool {
+    values[key] = nil
+    return true
+  }
+
+  func read(_ key: String) -> String {
+    values[key] ?? ""
+  }
+
+  func write(_ key: String, value: String) -> Bool {
+    values[key] = value
+    return true
+  }
+}
+
+/// Encrypts with a fresh hex key each time, and decrypts a cipher text only with its own key.
+final class KeyedEncryption: PortalEncryptionProtocol {
+  private var entries: [String: (key: String, plaintext: String)] = [:]
+  private var counter = 0
+
+  /// Records a cipher text made earlier and returns its key.
+  func register(plaintext: String, cipherText: String) -> String {
+    counter += 1
+    let key = String(repeating: String(counter, radix: 16), count: 64)
+    entries[cipherText] = (key, plaintext)
+    return key
+  }
+
+  func encrypt(_ value: String) async throws -> EncryptData {
+    let cipherText = "cipher-\(counter + 1)"
+    let key = register(plaintext: value, cipherText: cipherText)
+    return EncryptData(key: key, cipherText: cipherText)
+  }
+
+  func decrypt(_ value: String, withPrivateKey key: String) async throws -> String {
+    guard let entry = entries[value], entry.key == key else {
+      throw PortalMpcError(PortalError(code: 0, id: BackupSharePairs.decryptFailedErrorId, message: "Failed to decrypt"))
+    }
+    return entry.plaintext
+  }
+
+  func decrypt(_: String, withPassword _: String) async throws -> String {
+    throw MpcError.unexpectedErrorOnDecrypt("Not supported")
+  }
+
+  func encrypt(_: String, withPassword _: String) async throws -> String {
+    throw MpcError.unexpectedErrorOnEncrypt("Not supported")
+  }
+}
+
 /// A Portal API whose client reads, cipher-text reads and stores, and completion requests are
 /// scripted per test.
 final class BackupReplacementApi: PortalApiMock {
@@ -812,6 +1004,15 @@ final class BackupReplacementApi: PortalApiMock {
 
   var updateShareStatusError: Error?
   var updateShareStatusGate: Gate?
+  var refreshClientError: Error?
+
+  override func refreshClient(traceId: String?) async throws {
+    try await super.refreshClient(traceId: traceId)
+    if let refreshClientError {
+      throw refreshClientError
+    }
+  }
+
   private(set) var updateShareStatusCalls: [(status: SharePairUpdateStatus, ids: [String])] = []
 
   override func getClient(traceId: String?) async throws -> ClientResponse {
@@ -878,8 +1079,14 @@ final class LabelledKeyStorage: PortalStorage {
   private(set) var readFirstMatchingKeyPairIds: [[String]] = []
   private(set) var triedKeys: [String] = []
 
-  func decrypt(_: String, withKey key: String) async throws -> String {
+  /// When set, any other cipher text fails to decrypt, like a cipher text of another backup.
+  var expectedCipherText: String?
+
+  func decrypt(_ cipherText: String, withKey key: String) async throws -> String {
     triedKeys.append(key)
+    if let expectedCipherText, cipherText != expectedCipherText {
+      throw PortalMpcError(PortalError(code: 0, id: BackupSharePairs.decryptFailedErrorId, message: "Failed to decrypt"))
+    }
     guard let result = decryptResults[key] else {
       throw PortalMpcError(PortalError(code: 0, id: BackupSharePairs.decryptFailedErrorId, message: "Failed to decrypt"))
     }
