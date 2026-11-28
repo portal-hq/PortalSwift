@@ -97,12 +97,21 @@ public class LocalFileStorage: Storage, PortalStorage {
     backupSharePairIds: [String],
     matches: (String) async throws -> Bool
   ) async throws -> String? {
-    let candidateURLs = (try? self.pairScopedFileURLs(backupSharePairIds)) ?? []
+    // A pair id that cannot name a file has no file to read; the others are still tried.
+    let candidateURLs = backupSharePairIds.compactMap { try? self.pairScopedFileURLs([$0]).first }
     var triedValues = Set<String>()
 
     for fileURL in candidateURLs + [self.fileURL(self.fileName)] {
-      guard let content = try? String(contentsOf: fileURL) else {
+      // Only a missing file means "no key here". Any other read failure, such as a file the
+      // locked device cannot open yet, must not fall through to an older backup's key.
+      guard FileManager.default.fileExists(atPath: fileURL.path) else {
         continue
+      }
+      let content: String
+      do {
+        content = try String(contentsOf: fileURL)
+      } catch {
+        throw LocalFileStorageError.readError
       }
       let value = content.trimmingCharacters(in: .whitespacesAndNewlines)
       guard BackupSharePairs.isBackupKeyCandidate(value), triedValues.insert(value).inserted else {
