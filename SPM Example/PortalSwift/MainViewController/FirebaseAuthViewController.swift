@@ -423,7 +423,7 @@ class FirebaseAuthViewController: UIViewController {
         cipherText = try await fetchCipherTextFromCustodian(
           storage: storage,
           backupMethod: .Firebase,
-          client: client,
+          api: portal.api,
           custodianServerUrl: config.custodianServerUrl,
           requests: requests
         )
@@ -490,7 +490,7 @@ class FirebaseAuthViewController: UIViewController {
           cipherText = try await fetchCipherTextFromCustodian(
             storage: .custodian(exchangeUserId: user.exchangeUserId),
             backupMethod: .Firebase,
-            client: client,
+            api: portal.api,
             custodianServerUrl: config.custodianServerUrl,
             requests: requests
           )

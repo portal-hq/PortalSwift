@@ -375,7 +375,7 @@ class ViewController: UIViewController, UITextFieldDelegate {
       cipherText = try await fetchCipherTextFromCustodian(
         storage: .custodian(exchangeUserId: user.exchangeUserId),
         backupMethod: withBackupMethod,
-        client: client,
+        api: portal.api,
         custodianServerUrl: config.custodianServerUrl,
         requests: requests
       )
@@ -461,7 +461,7 @@ class ViewController: UIViewController, UITextFieldDelegate {
       cipherText = try await fetchCipherTextFromCustodian(
         storage: .custodian(exchangeUserId: user.exchangeUserId),
         backupMethod: withBackupMethod,
-        client: client,
+        api: portal.api,
         custodianServerUrl: config.custodianServerUrl,
         requests: requests
       )
@@ -682,7 +682,7 @@ class ViewController: UIViewController, UITextFieldDelegate {
     cipherText = try await fetchCipherTextFromCustodian(
       storage: storage,
       backupMethod: withBackupMethod,
-      client: client,
+      api: portal.api,
       custodianServerUrl: config.custodianServerUrl,
       requests: requests
     )

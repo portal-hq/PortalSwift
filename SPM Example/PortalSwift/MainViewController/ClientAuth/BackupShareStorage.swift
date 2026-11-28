@@ -174,11 +174,16 @@ func storeCipherTextAtCustodian(
 }
 
 /// Reads the cipher text of the active backup from the demo custodian, or `nil` when Portal
-/// keeps it. Cipher texts stored before they were keyed by pair are read by method.
+/// keeps it.
+///
+/// The active pair is read from a fresh client, because the SDK recovers with the key of the
+/// backup Portal lists as active right now. A custodian that has no cipher text for that pair
+/// (one stored before cipher texts were keyed by pair) answers 404, and only then is the
+/// method's cipher text read instead; any other failure is thrown.
 func fetchCipherTextFromCustodian(
   storage: BackupShareStorage,
   backupMethod: BackupMethods,
-  client: ClientResponse,
+  api: PortalApiProtocol,
   custodianServerUrl: String,
   requests: PortalRequestsProtocol
 ) async throws -> String? {
@@ -194,13 +199,16 @@ func fetchCipherTextFromCustodian(
     return try await requests.execute(request: request, mappingInResponse: CipherTextResult.self).cipherText
   }
 
+  let client = try await api.getClient()
   if let backupSharePairId = activeBackupSharePairId(in: client, for: backupMethod),
      let byPairPath = custodianCipherTextFetchPath(for: storage, backupMethod: backupMethod, backupSharePairId: backupSharePairId)
   {
     do {
       return try await fetch(byPairPath)
-    } catch {
-      // Stored before cipher texts were keyed by pair: fall back to the method's.
+    } catch let error as PortalRequestsError {
+      guard case let .clientError(message, _) = error, message.hasPrefix("404") else {
+        throw error
+      }
     }
   }
 
