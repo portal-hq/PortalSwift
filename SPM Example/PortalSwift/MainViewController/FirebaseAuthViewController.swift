@@ -348,28 +348,23 @@ class FirebaseAuthViewController: UIViewController {
           isBuiltWithBackupWithPortal: Settings.shared.isBuiltWithBackupWithPortal
         )
 
-        let (cipherText, storageCallback) = try await portal.backupWallet(.Firebase) { [weak self] status in
+        let result = try await portal.backupWalletWithResult(.Firebase) { [weak self] status in
           self?.logger.debug("FirebaseAuth.backup - Progress: \(status.status.rawValue), done: \(status.done)")
         }
 
         if case let .custodian(exchangeUserId) = storage {
-          guard let url = URL(string: "\(config.custodianServerUrl)/mobile/\(exchangeUserId)/cipher-text") else {
-            throw URLError(.badURL)
-          }
-          let payload = [
-            "backupMethod": BackupMethods.Firebase.rawValue,
-            "cipherText": cipherText
-          ]
-
-          struct ResponseType: Decodable {
-            let message: String?
-          }
-
-          let request = PortalAPIRequest.custodian(url: url, method: .post, payload: payload)
-          _ = try await requests.execute(request: request, mappingInResponse: ResponseType.self)
+          // Stored next to the active backup's cipher text, keyed by this backup's pairs.
+          try await storeCipherTextAtCustodian(
+            result.cipherText,
+            backupMethod: .Firebase,
+            backupSharePairIds: result.backupSharePairIds,
+            exchangeUserId: exchangeUserId,
+            custodianServerUrl: config.custodianServerUrl,
+            requests: requests
+          )
         }
 
-        try await storageCallback()
+        try await result.storageCallback()
 
         stopLoading()
         showResult("Firebase backup complete!", success: true)
@@ -424,14 +419,14 @@ class FirebaseAuthViewController: UIViewController {
           isBuiltWithBackupWithPortal: Settings.shared.isBuiltWithBackupWithPortal
         )
 
-        if let path = custodianCipherTextFetchPath(for: storage, backupMethod: .Firebase) {
-          guard let url = URL(string: "\(config.custodianServerUrl)\(path)") else {
-            throw URLError(.badURL)
-          }
-          let request = PortalAPIRequest.custodian(url: url)
-          let response = try await requests.execute(request: request, mappingInResponse: CipherTextResult.self)
-          cipherText = response.cipherText
-        }
+        // The active backup's cipher text: a re-backup that never completed leaves its own next to it.
+        cipherText = try await fetchCipherTextFromCustodian(
+          storage: storage,
+          backupMethod: .Firebase,
+          client: client,
+          custodianServerUrl: config.custodianServerUrl,
+          requests: requests
+        )
 
         let (ethereum, solana) = try await portal.recoverWallet(.Firebase, withCipherText: cipherText) { [weak self] status in
           self?.logger.debug("FirebaseAuth.recover - Progress: \(status.status.rawValue), done: \(status.done)")
@@ -492,14 +487,13 @@ class FirebaseAuthViewController: UIViewController {
 
         if !backupWithPortal {
           // Self-managed: fetch cipher text and org shares from custodian server
-          guard let cipherTextUrl = URL(
-            string: "\(config.custodianServerUrl)/mobile/\(user.exchangeUserId)/cipher-text/fetch?backupMethod=\(BackupMethods.Firebase.rawValue)"
-          ) else {
-            throw URLError(.badURL)
-          }
-          let cipherTextRequest = PortalAPIRequest.custodian(url: cipherTextUrl)
-          let cipherTextResponse = try await requests.execute(request: cipherTextRequest, mappingInResponse: CipherTextResult.self)
-          cipherText = cipherTextResponse.cipherText
+          cipherText = try await fetchCipherTextFromCustodian(
+            storage: .custodian(exchangeUserId: user.exchangeUserId),
+            backupMethod: .Firebase,
+            client: client,
+            custodianServerUrl: config.custodianServerUrl,
+            requests: requests
+          )
 
           guard let organizationBackupShareUrl = URL(
             string: "\(config.custodianServerUrl)/mobile/\(user.exchangeUserId)/org-share/fetch?backupMethod=\(BackupMethods.Firebase.rawValue)-SECP256K1"

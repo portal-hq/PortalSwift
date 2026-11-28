@@ -104,11 +104,105 @@ func resolveBackupShareStorage(
 /// Building the path here rather than at the call site is what keeps a blank exchange user out
 /// of `/mobile//cipher-text/fetch` — the only way to get a `.custodian` is through
 /// `resolveBackupShareStorage`, which refuses a blank id.
-func custodianCipherTextFetchPath(for storage: BackupShareStorage, backupMethod: BackupMethods) -> String? {
+///
+/// With `backupSharePairId`, the custodian returns the cipher text stored for that backup share
+/// pair; without it, the first one stored for the method.
+func custodianCipherTextFetchPath(
+  for storage: BackupShareStorage,
+  backupMethod: BackupMethods,
+  backupSharePairId: String? = nil
+) -> String? {
   switch storage {
   case .portal:
     return nil
   case let .custodian(exchangeUserId):
-    return "/mobile/\(exchangeUserId)/cipher-text/fetch?backupMethod=\(backupMethod.rawValue)"
+    let path = "/mobile/\(exchangeUserId)/cipher-text/fetch?backupMethod=\(backupMethod.rawValue)"
+    guard let backupSharePairId,
+          let encodedPairId = backupSharePairId.addingPercentEncoding(withAllowedCharacters: .alphanumerics)
+    else {
+      return path
+    }
+    return "\(path)&backupSharePairId=\(encodedPairId)"
   }
+}
+
+/// The backup share pair whose cipher text recovers the active backup for `backupMethod`: the
+/// SECP256K1 wallet's completed pair, then any other wallet's. Every pair of one backup holds
+/// the same cipher text, and Portal keeps the previous backup active until a new one completes.
+func activeBackupSharePairId(in client: ClientResponse, for backupMethod: BackupMethods) -> String? {
+  let wallets = client.wallets.filter { $0.curve == .SECP256K1 } + client.wallets.filter { $0.curve != .SECP256K1 }
+  return wallets.lazy.compactMap { wallet in
+    wallet.backupSharePairs.first { $0.status == .completed && $0.backupMethod == backupMethod }?.id
+  }.first
+}
+
+/// Stores the cipher text at the demo custodian once per backup share pair the backup created.
+///
+/// The custodian keys cipher texts by backup method and pair, so the cipher text of the backup
+/// that is still active is never replaced: if this backup is interrupted before its storage
+/// callback completes it, the previous backup stays recoverable. Without pair ids it stores one
+/// cipher text for the method, as before.
+@discardableResult
+func storeCipherTextAtCustodian(
+  _ cipherText: String,
+  backupMethod: BackupMethods,
+  backupSharePairIds: [String],
+  exchangeUserId: String,
+  custodianServerUrl: String,
+  requests: PortalRequestsProtocol
+) async throws -> String? {
+  guard let url = URL(string: "\(custodianServerUrl)/mobile/\(exchangeUserId)/cipher-text") else {
+    throw URLError(.badURL)
+  }
+
+  struct ResponseType: Decodable {
+    let message: String?
+  }
+
+  var message: String?
+  let pairIds: [String?] = backupSharePairIds.isEmpty ? [nil] : backupSharePairIds
+  for backupSharePairId in pairIds {
+    var payload = [
+      "backupMethod": backupMethod.rawValue,
+      "cipherText": cipherText
+    ]
+    payload["backupSharePairId"] = backupSharePairId
+    let request = PortalAPIRequest.custodian(url: url, method: .post, payload: payload)
+    message = try await requests.execute(request: request, mappingInResponse: ResponseType.self).message
+  }
+  return message
+}
+
+/// Reads the cipher text of the active backup from the demo custodian, or `nil` when Portal
+/// keeps it. Cipher texts stored before they were keyed by pair are read by method.
+func fetchCipherTextFromCustodian(
+  storage: BackupShareStorage,
+  backupMethod: BackupMethods,
+  client: ClientResponse,
+  custodianServerUrl: String,
+  requests: PortalRequestsProtocol
+) async throws -> String? {
+  guard let byMethodPath = custodianCipherTextFetchPath(for: storage, backupMethod: backupMethod) else {
+    return nil
+  }
+
+  func fetch(_ path: String) async throws -> String {
+    guard let url = URL(string: "\(custodianServerUrl)\(path)") else {
+      throw URLError(.badURL)
+    }
+    let request = PortalAPIRequest.custodian(url: url)
+    return try await requests.execute(request: request, mappingInResponse: CipherTextResult.self).cipherText
+  }
+
+  if let backupSharePairId = activeBackupSharePairId(in: client, for: backupMethod),
+     let byPairPath = custodianCipherTextFetchPath(for: storage, backupMethod: backupMethod, backupSharePairId: backupSharePairId)
+  {
+    do {
+      return try await fetch(byPairPath)
+    } catch {
+      // Stored before cipher texts were keyed by pair: fall back to the method's.
+    }
+  }
+
+  return try await fetch(byMethodPath)
 }
