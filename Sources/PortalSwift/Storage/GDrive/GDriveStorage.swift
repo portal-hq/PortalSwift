@@ -61,6 +61,9 @@ public class GDriveStorage: Storage, PortalStorage {
    * Public functions
    *******************************************/
 
+  /// Deletes the newest backup file of the first filename variant that has one.
+  ///
+  /// A client can hold several backup files (see `read()`); earlier files are not deleted.
   public func delete() async throws -> Bool {
     let hashes = try await getFilenameHashes()
     let useAppDataFolder = backupOption.usesAppDataFolder
@@ -99,6 +102,11 @@ public class GDriveStorage: Storage, PortalStorage {
     throw GDriveStorageError.unableToDeleteFile
   }
 
+  /// Reads the newest backup file of each filename variant, preferring the `default` one.
+  ///
+  /// A client can hold several backup files: a re-backup uploads its file next to the previous
+  /// one, and Portal keeps the previous backup active until the new one completes. Recovery uses
+  /// `readFirstMatchingKey`, which tries every file.
   public func read() async throws -> String {
     let hashes = try await getFilenameHashes()
 
@@ -159,62 +167,82 @@ public class GDriveStorage: Storage, PortalStorage {
   /// `.appDataFolderWithFallback`, the user folder; within a space every filename variant
   /// (`default` first) and every file with that name, newest first. Read-only: nothing is moved
   /// or deleted.
+  ///
+  /// Google Drive failures throw `GDriveStorageError.unableToReadFile`, as `read()` does, and so
+  /// does a failure to list the app data folder when no key from the user folder is accepted:
+  /// that key may be in the folder that could not be listed. Errors thrown by `matches`
+  /// propagate unchanged.
   public func readFirstMatchingKey(
     backupSharePairIds _: [String],
     matches: (String) async throws -> Bool
   ) async throws -> String? {
-    let filenames = try await getCandidateFilenames()
-
-    // One up-front token fetch so a missing or declined consent fails the whole read once,
-    // instead of re-presenting the prompt for every file below.
-    let accessToken = try await drive.getAccessToken()
-    if accessToken.isEmpty {
-      throw GDriveClientError.userNotAuthenticated
-    }
-
-    let spaces = backupOption == .appDataFolderWithFallback ? [true, false] : [backupOption.usesAppDataFolder]
     var triedFileIds = Set<String>()
     var triedKeys = Set<String>()
     var appDataListingError: Error?
 
-    for useAppDataFolder in spaces {
-      for filename in filenames {
-        let fileIds: [String]
-        do {
-          fileIds = try await drive.listFileIds(named: filename, useAppDataFolder: useAppDataFolder)
-        } catch {
-          // Keep today's fallback: a failure in the app data folder moves on to the user folder,
-          // and is reported only if no file is found there either. Authentication failures
-          // apply to both spaces, so they end the read.
-          guard useAppDataFolder, backupOption == .appDataFolderWithFallback, !Self.isAuthenticationFailure(error) else {
-            throw error
-          }
-          self.logger.info("GDriveStorage.readFirstMatchingKey() - Listing the app data folder failed, trying the user folder: \(error)")
-          appDataListingError = error
-          break
-        }
+    do {
+      let filenames = try await getCandidateFilenames()
 
-        for fileId in fileIds where triedFileIds.insert(fileId).inserted {
-          let content = try await drive.read(fileId).trimmingCharacters(in: .whitespacesAndNewlines)
-          guard BackupSharePairs.isBackupKeyCandidate(content) else {
-            self.logger.info("GDriveStorage.readFirstMatchingKey() - Skipping file \(fileId): it does not contain a backup key.")
+      // One up-front token fetch so a missing or declined consent fails the whole read once,
+      // instead of re-presenting the prompt for every file below.
+      let accessToken = try await drive.getAccessToken()
+      if accessToken.isEmpty {
+        throw GDriveClientError.userNotAuthenticated
+      }
+
+      let spaces = backupOption == .appDataFolderWithFallback ? [true, false] : [backupOption.usesAppDataFolder]
+
+      for useAppDataFolder in spaces {
+        for filename in filenames {
+          let fileIds: [String]
+          do {
+            fileIds = try await drive.listFileIds(named: filename, useAppDataFolder: useAppDataFolder)
+          } catch {
+            // Keep today's fallback: a failure in the app data folder moves on, to the remaining
+            // filenames and then the user folder. Authentication failures apply to both spaces,
+            // so they end the read.
+            guard useAppDataFolder, backupOption == .appDataFolderWithFallback, !Self.isAuthenticationFailure(error) else {
+              throw error
+            }
+            self.logger.info("GDriveStorage.readFirstMatchingKey() - Listing the app data folder failed, moving on: \(error)")
+            appDataListingError = appDataListingError ?? error
             continue
           }
-          guard triedKeys.insert(content).inserted else {
-            continue
-          }
 
-          if try await matches(content) {
-            return content
+          for fileId in fileIds where triedFileIds.insert(fileId).inserted {
+            let content = try await drive.read(fileId).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard BackupSharePairs.isBackupKeyCandidate(content) else {
+              self.logger.info("GDriveStorage.readFirstMatchingKey() - Skipping file \(fileId): it does not contain a backup key.")
+              continue
+            }
+            guard triedKeys.insert(content).inserted else {
+              continue
+            }
+
+            let isMatch: Bool
+            do {
+              isMatch = try await matches(content)
+            } catch {
+              throw MatcherFailure(underlying: error)
+            }
+            if isMatch {
+              return content
+            }
           }
         }
       }
+    } catch let failure as MatcherFailure {
+      throw failure.underlying
+    } catch {
+      self.logger.error("GDriveStorage.readFirstMatchingKey() - Unable to read the backup files: \(error)")
+      throw GDriveStorageError.unableToReadFile
     }
 
+    if let appDataListingError {
+      self.logger.error("GDriveStorage.readFirstMatchingKey() - No accepted key, and the app data folder could not be listed: \(appDataListingError)")
+      throw GDriveStorageError.unableToReadFile
+    }
     if triedFileIds.isEmpty {
-      if let appDataListingError {
-        throw appDataListingError
-      }
       self.logger.error("GDriveStorage.readFirstMatchingKey() - No backup file found.")
       throw GDriveStorageError.unableToReadFile
     }
@@ -224,6 +252,11 @@ public class GDriveStorage: Storage, PortalStorage {
     }
 
     return nil
+  }
+
+  /// Carries an error thrown by a `readFirstMatchingKey` matcher past the Google Drive error mapping.
+  private struct MatcherFailure: Error {
+    let underlying: Error
   }
 
   /// Runs the interactive Google sign-in, requesting the Drive scopes required

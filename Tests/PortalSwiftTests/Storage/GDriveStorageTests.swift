@@ -548,6 +548,8 @@ private final class CandidateDriveClient: GDriveClientProtocol {
   /// File ids keyed by `"<filename>|<useAppDataFolder>"`, newest first.
   var files: [String: [String]] = [:]
   var listErrors: [Bool: Error] = [:]
+  /// Errors keyed by `"<filename>|<useAppDataFolder>"`, checked before `listErrors`.
+  var listErrorsByName: [String: Error] = [:]
   var contents: [String: String] = [:]
   private(set) var listCalls: [String] = []
   private(set) var readIds: [String] = []
@@ -566,7 +568,7 @@ private final class CandidateDriveClient: GDriveClientProtocol {
 
   func listFileIds(named filename: String, useAppDataFolder: Bool) async throws -> [String] {
     listCalls.append("\(filename)|\(useAppDataFolder)")
-    if let error = listErrors[useAppDataFolder] {
+    if let error = listErrorsByName["\(filename)|\(useAppDataFolder)"] ?? listErrors[useAppDataFolder] {
       throw error
     }
     return files["\(filename)|\(useAppDataFolder)"] ?? []
@@ -740,7 +742,7 @@ extension GDriveStorageTests {
     XCTAssertTrue(drive.listCalls.contains("\(defaultHash)|false"))
   }
 
-  func test_readFirstMatchingKey_willRethrowTheAppDataListingError_whenNoFileIsFoundAnywhere() async throws {
+  func test_readFirstMatchingKey_willThrowUnableToReadFile_whenTheAppDataFolderCannotBeListed_andNoFileIsFoundAnywhere() async throws {
     // given
     let drive = candidateStorage(.appDataFolderWithFallback)
     drive.listErrors[true] = PortalRequestsError.internalServerError("503 - ", url: "list")
@@ -751,8 +753,41 @@ extension GDriveStorageTests {
       XCTFail("Expected error not thrown when no backup file is found in either folder.")
     } catch {
       // then
-      XCTAssertEqual(error as? PortalRequestsError, .internalServerError("503 - ", url: "list"))
+      XCTAssertEqual(error as? GDriveStorageError, .unableToReadFile)
     }
+  }
+
+  func test_readFirstMatchingKey_willThrowUnableToReadFile_insteadOfNoMatch_whenTheAppDataFolderCannotBeListed() async throws {
+    // given the active key is in the app data folder, which fails to list, and the user folder
+    // still holds the key of a backup made before moving to the app data folder
+    let drive = candidateStorage(.appDataFolderWithFallback)
+    drive.listErrors[true] = PortalRequestsError.internalServerError("503 - ", url: "list")
+    drive.files["\(defaultHash)|false"] = ["pre-migration-file"]
+    drive.contents = ["pre-migration-file": keyA]
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in false }
+      XCTFail("Expected error not thrown when the app data folder could not be listed.")
+    } catch {
+      // then the listing failure is reported, not a wrong key
+      XCTAssertEqual(error as? GDriveStorageError, .unableToReadFile)
+    }
+  }
+
+  func test_readFirstMatchingKey_willKeepListingTheOtherAppDataFilenames_whenOneListingFails() async throws {
+    // given
+    let drive = candidateStorage(.appDataFolderWithFallback)
+    drive.listErrorsByName["\(defaultHash)|true"] = PortalRequestsError.internalServerError("503 - ", url: "list")
+    drive.files["\(iosHash)|true"] = ["ios-file"]
+    drive.contents = ["ios-file": keyB]
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+
+    // then
+    XCTAssertEqual(key, keyB)
+    XCTAssertEqual(drive.listCalls, ["\(defaultHash)|true", "\(iosHash)|true"])
   }
 
   func test_readFirstMatchingKey_willNotFallBackToTheUserFolder_whenAuthenticationFails() async throws {
@@ -766,7 +801,7 @@ extension GDriveStorageTests {
       XCTFail("Expected error not thrown when Drive authentication fails.")
     } catch {
       // then
-      XCTAssertEqual(error as? GDriveClientError, .userNotAuthenticated)
+      XCTAssertEqual(error as? GDriveStorageError, .unableToReadFile)
       XCTAssertEqual(drive.listCalls, ["\(defaultHash)|true"])
     }
   }
@@ -782,7 +817,7 @@ extension GDriveStorageTests {
       XCTFail("Expected error not thrown when listing Drive fails.")
     } catch {
       // then
-      XCTAssertEqual(error as? PortalRequestsError, .internalServerError("503 - ", url: "list"))
+      XCTAssertEqual(error as? GDriveStorageError, .unableToReadFile)
     }
   }
 
@@ -816,7 +851,7 @@ extension GDriveStorageTests {
       XCTFail("Expected error not thrown when the Google access token is empty.")
     } catch {
       // then
-      XCTAssertEqual(error as? GDriveClientError, .userNotAuthenticated)
+      XCTAssertEqual(error as? GDriveStorageError, .unableToReadFile)
       XCTAssertEqual(drive.listCalls, [])
     }
   }
