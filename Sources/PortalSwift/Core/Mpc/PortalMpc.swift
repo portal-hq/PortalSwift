@@ -184,6 +184,12 @@ public class PortalMpc: PortalMpcProtocol {
     let traceId = generateTraceId()
 
     do {
+      // Read the client fresh: the active backup it lists is the one this backup replaces, and
+      // that backup must stay recoverable until this one completes.
+      let client = try await self.fetchVerifiedClient(traceId: traceId)
+      let replacedBackupSharePairIds = BackupSharePairs.activeBackupSharePairIds(in: client, for: method)
+      let isCipherTextStoredByPortal = client.environment?.backupWithPortalEnabled ?? false
+
       // Obtain the signing share.
       let shares = try await keychain?.getShares() ?? [:]
       usingProgressCallback?(MpcStatus(status: .readingShare, done: false))
@@ -217,7 +223,7 @@ public class PortalMpc: PortalMpcProtocol {
               }
 
               generateResponse["ED25519"] = try await PortalMpcGeneratedShare(
-                id: mpcShare.backupSharePairId ?? "",
+                id: Self.requiredBackupSharePairId(mpcShare, curve: .ED25519),
                 share: shareString
               )
             } catch {
@@ -236,7 +242,7 @@ public class PortalMpc: PortalMpcProtocol {
               }
 
               generateResponse["SECP256K1"] = try await PortalMpcGeneratedShare(
-                id: mpcShare.backupSharePairId ?? "",
+                id: Self.requiredBackupSharePairId(mpcShare, curve: .SECP256K1),
                 share: shareString
               )
             } catch {
@@ -257,30 +263,35 @@ public class PortalMpc: PortalMpcProtocol {
       usingProgressCallback?(MpcStatus(status: .encryptingShare, done: false))
       let encryptResult = try await storage.encrypt(responseString)
 
+      // The backup share pairs this backup created, one per curve, in a stable order.
+      let shareIds = generateResponse.keys.sorted().compactMap { generateResponse[$0]?.id }
+
+      // The key is stored next to the active backup's key, labelled with this backup's pairs.
       usingProgressCallback?(MpcStatus(status: .storingShare, done: false))
-      let success = try await storage.write(encryptResult.key)
+      let success = try await storage.write(encryptResult.key, backupSharePairIds: shareIds)
       if !success {
         throw MpcError.unexpectedErrorOnBackup("Unable to write encryption key.")
       }
 
       // Update the share statuses
-      let shareIds = generateResponse.values.map { share in
-        share.id
-      }
       try await self.api?.updateShareStatus(.backup, status: .STORED_CLIENT_BACKUP_SHARE_KEY, sharePairIds: shareIds, traceId: traceId)
 
-      guard let client = try await api?.client else {
-        throw MpcError.clientInformationUnavailable
-      }
-
-      if client.environment?.backupWithPortalEnabled ?? false {
-        for share in generateResponse.values {
-          let successful = try await api?.storeClientCipherText(share.id, cipherText: encryptResult.cipherText, traceId: traceId) ?? false
-
-          if !successful {
-            self.logger.error("[PortalMpc] Unable to store client cipherText.")
-            throw MpcError.unableToStoreClientCipherText
-          }
+      if isCipherTextStoredByPortal {
+        // Storing the cipher text completes each pair, and Portal makes this backup the active
+        // one once every pair is completed.
+        let completion = try await storeCipherTextWithPortal(
+          method,
+          backupSharePairIds: shareIds,
+          cipherText: encryptResult.cipherText,
+          traceId: traceId
+        )
+        if completion == .completed {
+          await finishCompletedBackup(
+            storage,
+            backupSharePairIds: shareIds,
+            replacedBackupSharePairIds: replacedBackupSharePairIds,
+            traceId: traceId
+          )
         }
       }
 
@@ -294,11 +305,214 @@ public class PortalMpc: PortalMpcProtocol {
       usingProgressCallback?(MpcStatus(status: .done, done: true))
 
       // Return the Backup response
-      return PortalMpcBackupResponse(cipherText: encryptResult.cipherText, shareIds: shareIds, traceId: traceId)
+      return PortalMpcBackupResponse(
+        cipherText: encryptResult.cipherText,
+        shareIds: shareIds,
+        traceId: traceId,
+        completeBackup: { [self] in
+          try await self.completeBackup(
+            method,
+            storage: storage,
+            backupSharePairIds: shareIds,
+            replacedBackupSharePairIds: replacedBackupSharePairIds,
+            isCipherTextStoredByPortal: isCipherTextStoredByPortal,
+            traceId: traceId
+          )
+        }
+      )
     } catch {
       await walletModificationOperationGuard.release()
       throw error
     }
+  }
+
+  // MARK: - Backup completion
+
+  /// Completes exactly this backup's pairs, then confirms Portal lists them as the active backup.
+  ///
+  /// It never completes pairs by backup method, which could complete another backup. When
+  /// Portal stores the cipher text, the pairs were completed with it, so this only confirms
+  /// them: completing them by status could complete a pair whose cipher text was never stored.
+  /// Safe to call again: completed pairs stay as they are, and pairs a newer backup replaced
+  /// fail with the API's 404 without deleting anything.
+  private func completeBackup(
+    _ method: BackupMethods,
+    storage: PortalStorage,
+    backupSharePairIds: [String],
+    replacedBackupSharePairIds: [String],
+    isCipherTextStoredByPortal: Bool,
+    traceId: String
+  ) async throws {
+    try await walletModificationOperationGuard.acquire(for: "completeBackup")
+
+    do {
+      let completion = isCipherTextStoredByPortal
+        ? try await confirmBackupCompleted(method, backupSharePairIds: backupSharePairIds, traceId: traceId)
+        : try await completeBackupSharePairs(method, backupSharePairIds: backupSharePairIds, traceId: traceId)
+
+      if completion == .completed {
+        await finishCompletedBackup(
+          storage,
+          backupSharePairIds: backupSharePairIds,
+          replacedBackupSharePairIds: replacedBackupSharePairIds,
+          traceId: traceId
+        )
+      }
+
+      try await self.api?.refreshClient(traceId: traceId)
+      try await self.keychain?.loadMetadata()
+
+      await walletModificationOperationGuard.release()
+    } catch {
+      await walletModificationOperationGuard.release()
+      throw error
+    }
+  }
+
+  /// Stores the cipher text of every pair, which completes each of them. A failed request may
+  /// still have been committed, so its outcome is read back before failing.
+  private func storeCipherTextWithPortal(
+    _ method: BackupMethods,
+    backupSharePairIds: [String],
+    cipherText: String,
+    traceId: String
+  ) async throws -> BackupCompletion {
+    for backupSharePairId in backupSharePairIds {
+      do {
+        let successful = try await api?.storeClientCipherText(backupSharePairId, cipherText: cipherText, traceId: traceId) ?? false
+        if !successful {
+          self.logger.error("[PortalMpc] Unable to store client cipherText.")
+          throw MpcError.unableToStoreClientCipherText
+        }
+      } catch {
+        let storedCipherText = try? await api?.getClientCipherText(backupSharePairId, traceId: traceId)
+        guard storedCipherText == cipherText else {
+          throw error
+        }
+      }
+    }
+
+    return try await confirmBackupCompleted(method, backupSharePairIds: backupSharePairIds, traceId: traceId)
+  }
+
+  /// Marks exactly these pairs as stored. A failed request may still have been committed, so
+  /// the client is read back before failing.
+  private func completeBackupSharePairs(
+    _ method: BackupMethods,
+    backupSharePairIds: [String],
+    traceId: String
+  ) async throws -> BackupCompletion {
+    do {
+      try await api?.updateShareStatus(.backup, status: .STORED_CLIENT_BACKUP_SHARE, sharePairIds: backupSharePairIds, traceId: traceId)
+    } catch {
+      if await readBackupCompletion(method, backupSharePairIds: backupSharePairIds, traceId: traceId) == .completed {
+        return .completed
+      }
+      throw error
+    }
+
+    return try await confirmBackupCompleted(method, backupSharePairIds: backupSharePairIds, traceId: traceId)
+  }
+
+  /// Called once the request that completes the pairs has succeeded. Throws only when Portal
+  /// lists other pairs as the active backup. When the client cannot be read, the completion
+  /// stands but is unconfirmed: it returns `.unknown`, and the replaced backup's keys are kept.
+  private func confirmBackupCompleted(
+    _ method: BackupMethods,
+    backupSharePairIds: [String],
+    traceId: String
+  ) async throws -> BackupCompletion {
+    let completion = await readBackupCompletion(method, backupSharePairIds: backupSharePairIds, traceId: traceId)
+    if completion == .incomplete {
+      throw MpcError.backupCompletionNotConfirmed(backupSharePairIds.joined(separator: ", "))
+    }
+    return completion
+  }
+
+  private func readBackupCompletion(
+    _ method: BackupMethods,
+    backupSharePairIds: [String],
+    traceId: String
+  ) async -> BackupCompletion {
+    guard let api = self.api else {
+      return .unknown
+    }
+
+    do {
+      let client = try await api.getClient(traceId: traceId)
+      return BackupSharePairs.completion(of: backupSharePairIds, for: method, in: client)
+    } catch {
+      self.logger.warn("[PortalMpc] Unable to read the backup completion: \(error)")
+      return .unknown
+    }
+  }
+
+  /// Only call it once Portal lists `backupSharePairIds` as the active backup. Copies the new key
+  /// to the unlabelled key older SDK versions read, then deletes the replaced backup's keys once
+  /// Portal reports its pairs as deleted. Failures are logged: a key that is kept only takes up
+  /// storage.
+  private func finishCompletedBackup(
+    _ storage: PortalStorage,
+    backupSharePairIds: [String],
+    replacedBackupSharePairIds: [String],
+    traceId: String
+  ) async {
+    do {
+      try await storage.promoteBackupKey(backupSharePairIds: backupSharePairIds)
+    } catch {
+      self.logger.warn("[PortalMpc] Unable to promote the backup key: \(error)")
+    }
+
+    var deletedBackupSharePairIds: [String] = []
+    for backupSharePairId in replacedBackupSharePairIds where !backupSharePairIds.contains(backupSharePairId) {
+      if await isBackupSharePairDeleted(backupSharePairId, traceId: traceId) {
+        deletedBackupSharePairIds.append(backupSharePairId)
+      }
+    }
+    guard !deletedBackupSharePairIds.isEmpty else {
+      return
+    }
+
+    do {
+      try await storage.deleteBackupKeys(backupSharePairIds: deletedBackupSharePairIds)
+    } catch {
+      self.logger.warn("[PortalMpc] Unable to delete the replaced backup keys: \(error)")
+    }
+  }
+
+  /// The cipher text read returns 404 only when no backup share pair with that id exists for the
+  /// client; pair ids are never reused. A pending or legacy pair answers without a cipher text,
+  /// which is not a deletion.
+  private func isBackupSharePairDeleted(_ backupSharePairId: String, traceId: String) async -> Bool {
+    do {
+      _ = try await api?.getClientCipherText(backupSharePairId, traceId: traceId)
+      return false
+    } catch let error as PortalRequestsError {
+      return error.httpStatusCode == 404
+    } catch {
+      return false
+    }
+  }
+
+  /// Reads the client fresh from Portal, not from the cache, and requires at least one wallet.
+  private func fetchVerifiedClient(traceId: String) async throws -> ClientResponse {
+    guard let api = self.api else {
+      throw MpcError.clientInformationUnavailable
+    }
+
+    let client = try await api.getClient(traceId: traceId)
+    guard !client.wallets.isEmpty else {
+      throw MpcError.clientInformationUnavailable
+    }
+
+    return client
+  }
+
+  private static func requiredBackupSharePairId(_ share: MpcShare, curve: PortalCurve) throws -> String {
+    guard let backupSharePairId = share.backupSharePairId, !backupSharePairId.isEmpty else {
+      throw MpcError.unableToDeriveBackupSharePairId(curve.rawValue)
+    }
+    return backupSharePairId
   }
 
   public func eject(

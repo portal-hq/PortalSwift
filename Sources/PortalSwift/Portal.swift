@@ -878,16 +878,60 @@ public final class Portal: PortalProtocol {
   /// - Throws: Various backup method-specific errors if the backup process fails
   ///
   /// - Note: The backup process is not complete until the storageCallback is executed successfully.
-  ///   The callback updates the server state and refreshes local metadata.
+  ///   The callback marks exactly this backup's share pairs as stored, confirms Portal lists
+  ///   them as the active backup, and refreshes local metadata. Until then, the previous backup
+  ///   stays the active one and stays recoverable. To store the cipher text yourself, prefer
+  ///   `backupWalletWithResult`, which also returns the backup share pair ids.
   public func backupWallet(
     _ method: BackupMethods,
     usingProgressCallback: ((MpcStatus) -> Void)? = nil
   ) async throws -> (cipherText: String, storageCallback: () async throws -> Void) {
-    // Run backup
+    let result = try await backupWalletWithResult(method, usingProgressCallback: usingProgressCallback)
+
+    return (
+      cipherText: result.cipherText,
+      storageCallback: result.storageCallback
+    )
+  }
+
+  /// Backs up the wallet like `backupWallet`, and also returns the backup share pairs the backup
+  /// created, for apps that store the cipher text themselves.
+  ///
+  /// Portal keeps the previous backup as the active one until this backup completes, so an
+  /// interrupted backup leaves the previous one recoverable:
+  /// - **Portal-Managed Backups:** Portal stores the cipher text, and the backup is already
+  ///   complete when this returns. `storageCallback` only confirms it again.
+  /// - **Self-Managed Backups:** store `cipherText` next to the current one (keyed by
+  ///   `backupSharePairIds` if you can), call `storageCallback`, and only then make it the
+  ///   current one. `storageCallback` marks exactly these pairs as stored and confirms Portal
+  ///   lists them as the active backup. Calling it again is safe.
+  ///
+  /// - Parameters:
+  ///   - method: The backup method to use.
+  ///   - usingProgressCallback: Optional callback to track the backup progress.
+  /// - Returns: The cipher text, the backup share pair ids (one per curve) and the storage callback.
+  public func backupWalletWithResult(
+    _ method: BackupMethods,
+    usingProgressCallback: ((MpcStatus) -> Void)? = nil
+  ) async throws -> PortalBackupWalletResult {
     let response = try await mpc.backup(method, usingProgressCallback: usingProgressCallback)
 
-    // Build the storage callback — reuse the backup operation's trace ID for correlation.
-    let storageCallback: () async throws -> Void = {
+    return PortalBackupWalletResult(
+      cipherText: response.cipherText,
+      backupSharePairIds: response.shareIds,
+      storageCallback: storageCallback(for: response)
+    )
+  }
+
+  /// The callback that completes a backup: the MPC layer's own when it built one, otherwise one
+  /// that marks the response's share pairs as stored, as earlier versions did.
+  private func storageCallback(for response: PortalMpcBackupResponse) -> () async throws -> Void {
+    if let completeBackup = response.completeBackup {
+      return completeBackup
+    }
+
+    // Reuse the backup operation's trace ID for correlation.
+    return {
       try await self.api.updateShareStatus(
         .backup,
         status: .STORED_CLIENT_BACKUP_SHARE,
@@ -897,11 +941,6 @@ public final class Portal: PortalProtocol {
       try await self.api.refreshClient(traceId: response.traceId)
       try await self.keychain.loadMetadata()
     }
-
-    return (
-      cipherText: response.cipherText,
-      storageCallback: storageCallback
-    )
   }
 
   /// Creates a new wallet and generates addresses for supported chains.
@@ -1155,21 +1194,10 @@ public final class Portal: PortalProtocol {
     // Run generateSolanaWalletAndBackupShares
     let result = try await mpc.generateSolanaWalletAndBackupShares(backupMethod: method, usingProgressCallback: usingProgressCallback)
 
-    // Build the storage callback — reuse the backup operation's trace ID for correlation.
-    let storageCallback: () async throws -> Void = {
-      try await self.api.updateShareStatus(
-        .backup,
-        status: .STORED_CLIENT_BACKUP_SHARE,
-        sharePairIds: result.backupResponse.shareIds,
-        traceId: result.backupResponse.traceId
-      )
-      try await self.api.refreshClient(traceId: result.backupResponse.traceId)
-    }
-
     return (
       solanaAddress: result.solanaAddress,
       cipherText: result.backupResponse.cipherText,
-      storageCallback: storageCallback
+      storageCallback: storageCallback(for: result.backupResponse)
     )
   }
 

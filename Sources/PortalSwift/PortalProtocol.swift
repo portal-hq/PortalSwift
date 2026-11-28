@@ -87,6 +87,7 @@ public protocol PortalProtocol {
   func setPasskeyConfiguration(relyingParty: String, webAuthnHost: String) throws
   func setPassword(_ value: String) throws
   func backupWallet(_ method: BackupMethods, usingProgressCallback: ((MpcStatus) -> Void)?) async throws -> (cipherText: String, storageCallback: () async throws -> Void)
+  func backupWalletWithResult(_ method: BackupMethods, usingProgressCallback: ((MpcStatus) -> Void)?) async throws -> PortalBackupWalletResult
   func createWallet(usingProgressCallback: ((MpcStatus) -> Void)?) async throws -> PortalCreateWalletResponse
   func createSolanaWallet(usingProgressCallback: ((MpcStatus) -> Void)?) async throws -> String
   func eject(_ method: BackupMethods, withCipherText: String?, andOrganizationBackupShare: String?) async throws -> String
@@ -255,5 +256,15 @@ public extension PortalProtocol {
   @discardableResult
   func onSessionInvalidated(_: @escaping @MainActor () -> Void) -> PortalSessionInvalidationHandle {
     .spent
+  }
+
+  /// Default for conformers that only implement `backupWallet` (wrappers and test doubles): the
+  /// same backup, without the backup share pair ids, which only `Portal` knows.
+  func backupWalletWithResult(
+    _ method: BackupMethods,
+    usingProgressCallback: ((MpcStatus) -> Void)?
+  ) async throws -> PortalBackupWalletResult {
+    let (cipherText, storageCallback) = try await backupWallet(method, usingProgressCallback: usingProgressCallback)
+    return PortalBackupWalletResult(cipherText: cipherText, backupSharePairIds: [], storageCallback: storageCallback)
   }
 }

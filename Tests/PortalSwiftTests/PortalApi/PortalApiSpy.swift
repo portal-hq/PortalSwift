@@ -87,10 +87,14 @@ class PortalApiSpy: PortalApiProtocol {
   var getClientCallsCount: Int = 0
   var getClientTraceIdParam: String?
 
+  var getClientReturnValue: ClientResponse?
+  var getClientTraceIdParams: [String?] = []
+
   public func getClient(traceId: String?) async throws -> ClientResponse {
     getClientCallsCount += 1
     getClientTraceIdParam = traceId
-    return ClientResponse.stub()
+    getClientTraceIdParams.append(traceId)
+    return getClientReturnValue ?? ClientResponse.stub()
   }
 
   // Get Client Cipher Text method tracking

@@ -229,11 +229,11 @@ final class TraceIdTests: XCTestCase {
 
     _ = try await mpc.generate()
 
-    assertSharedTraceId(
-      try reqId(fromMetadata: mobileSpy.mobileGenerateEd25519MetadataParam),
-      try reqId(fromMetadata: mobileSpy.mobileGenerateSecp256k1MetadataParam),
-      try XCTUnwrap(apiSpy.updateShareStatusTraceIdParam),
-      try XCTUnwrap(apiSpy.refreshClientTraceIdParam)
+    try assertSharedTraceId(
+      reqId(fromMetadata: mobileSpy.mobileGenerateEd25519MetadataParam),
+      reqId(fromMetadata: mobileSpy.mobileGenerateSecp256k1MetadataParam),
+      XCTUnwrap(apiSpy.updateShareStatusTraceIdParam),
+      XCTUnwrap(apiSpy.refreshClientTraceIdParam)
     )
   }
 
@@ -259,11 +259,11 @@ final class TraceIdTests: XCTestCase {
     XCTAssertEqual(mobileSpy.mobileGenerateEd25519CallsCount, 0)
     XCTAssertEqual(mobileSpy.mobileGenerateSecp256k1CallsCount, 0)
 
-    assertSharedTraceId(
-      try reqId(fromMetadata: apiSpy.generatePreGeneratedSharesMetadataParam),
-      try XCTUnwrap(apiSpy.generatePreGeneratedSharesTraceIdParam),
-      try XCTUnwrap(apiSpy.updateShareStatusTraceIdParam),
-      try XCTUnwrap(apiSpy.refreshClientTraceIdParam)
+    try assertSharedTraceId(
+      reqId(fromMetadata: apiSpy.generatePreGeneratedSharesMetadataParam),
+      XCTUnwrap(apiSpy.generatePreGeneratedSharesTraceIdParam),
+      XCTUnwrap(apiSpy.updateShareStatusTraceIdParam),
+      XCTUnwrap(apiSpy.refreshClientTraceIdParam)
     )
   }
 
@@ -275,6 +275,7 @@ final class TraceIdTests: XCTestCase {
     apiSpy.mockClient = ClientResponse.stub(
       environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true)
     )
+    apiSpy.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud)
     let keychainSpy = PortalKeychainSpy()
     keychainSpy.getSharesReturnValue = try MockConstants.mockGenerateResponse
     let storageSpy = PortalStorageSpy()
@@ -292,14 +293,16 @@ final class TraceIdTests: XCTestCase {
     XCTAssertEqual(mobileSpy.mobileBackupEd25519CallsCount, 1)
     XCTAssertEqual(mobileSpy.mobileBackupSecp256k1CallsCount, 1)
 
-    assertSharedTraceId(
+    try assertSharedTraceId(
       response.traceId,
-      try reqId(fromMetadata: mobileSpy.mobileBackupEd25519MetadataParam),
-      try reqId(fromMetadata: mobileSpy.mobileBackupSecp256k1MetadataParam),
-      try XCTUnwrap(apiSpy.updateShareStatusTraceIdParam),
-      try XCTUnwrap(apiSpy.storeClientCipherTextTraceIdParam),
-      try XCTUnwrap(apiSpy.refreshClientTraceIdParam)
+      reqId(fromMetadata: mobileSpy.mobileBackupEd25519MetadataParam),
+      reqId(fromMetadata: mobileSpy.mobileBackupSecp256k1MetadataParam),
+      XCTUnwrap(apiSpy.updateShareStatusTraceIdParam),
+      XCTUnwrap(apiSpy.storeClientCipherTextTraceIdParam),
+      XCTUnwrap(apiSpy.refreshClientTraceIdParam)
     )
+    // The client is read fresh before the backup and again to confirm its completion.
+    XCTAssertEqual(apiSpy.getClientTraceIdParams, [response.traceId, response.traceId])
   }
 
   func test_portalMpc_recover_sharesTraceIdAcrossMpcMetadataAndApiCalls() async throws {
@@ -325,12 +328,12 @@ final class TraceIdTests: XCTestCase {
     XCTAssertEqual(mobileSpy.mobileRecoverSigningEd25519CallsCount, 1)
     XCTAssertEqual(mobileSpy.mobileRecoverSigningSecp256k1CallsCount, 1)
 
-    assertSharedTraceId(
-      try reqId(fromMetadata: mobileSpy.mobileRecoverSigningEd25519MetadataParam),
-      try reqId(fromMetadata: mobileSpy.mobileRecoverSigningSecp256k1MetadataParam),
-      try XCTUnwrap(apiSpy.getClientCipherTextTraceIdParam),
-      try XCTUnwrap(apiSpy.updateShareStatusTraceIdParam),
-      try XCTUnwrap(apiSpy.refreshClientTraceIdParam)
+    try assertSharedTraceId(
+      reqId(fromMetadata: mobileSpy.mobileRecoverSigningEd25519MetadataParam),
+      reqId(fromMetadata: mobileSpy.mobileRecoverSigningSecp256k1MetadataParam),
+      XCTUnwrap(apiSpy.getClientCipherTextTraceIdParam),
+      XCTUnwrap(apiSpy.updateShareStatusTraceIdParam),
+      XCTUnwrap(apiSpy.refreshClientTraceIdParam)
     )
   }
 
@@ -351,10 +354,10 @@ final class TraceIdTests: XCTestCase {
 
     _ = try await mpc.eject(.iCloud)
 
-    assertSharedTraceId(
-      try XCTUnwrap(apiSpy.getClientCipherTextTraceIdParam),
-      try XCTUnwrap(apiSpy.prepareEjectTraceIdParam),
-      try XCTUnwrap(apiSpy.ejectTraceIdParam)
+    try assertSharedTraceId(
+      XCTUnwrap(apiSpy.getClientCipherTextTraceIdParam),
+      XCTUnwrap(apiSpy.prepareEjectTraceIdParam),
+      XCTUnwrap(apiSpy.ejectTraceIdParam)
     )
   }
 
@@ -378,10 +381,10 @@ final class TraceIdTests: XCTestCase {
     // the shared operation trace ID is set before that point.
     _ = try? await mpc.generateSolanaWallet()
 
-    assertSharedTraceId(
-      try reqId(fromMetadata: mobileSpy.mobileGenerateEd25519MetadataParam),
-      try XCTUnwrap(apiSpy.updateShareStatusTraceIdParam),
-      try XCTUnwrap(apiSpy.refreshClientTraceIdParam)
+    try assertSharedTraceId(
+      reqId(fromMetadata: mobileSpy.mobileGenerateEd25519MetadataParam),
+      XCTUnwrap(apiSpy.updateShareStatusTraceIdParam),
+      XCTUnwrap(apiSpy.refreshClientTraceIdParam)
     )
   }
 
@@ -401,11 +404,11 @@ final class TraceIdTests: XCTestCase {
 
     _ = try await sut.upgradeTo7702(chainId: "eip155:11155111")
 
-    assertSharedTraceId(
-      try XCTUnwrap(apiMock.getStatusTraceId),
-      try XCTUnwrap(apiMock.buildAuthorizationListTraceId),
-      try XCTUnwrap(portalMock.rawSignTraceId),
-      try XCTUnwrap(apiMock.buildAuthorizationTransactionTraceId)
+    try assertSharedTraceId(
+      XCTUnwrap(apiMock.getStatusTraceId),
+      XCTUnwrap(apiMock.buildAuthorizationListTraceId),
+      XCTUnwrap(portalMock.rawSignTraceId),
+      XCTUnwrap(apiMock.buildAuthorizationTransactionTraceId)
     )
   }
 

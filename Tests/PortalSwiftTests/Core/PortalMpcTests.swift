@@ -257,6 +257,7 @@ extension PortalMpcTests {
     let portalApiMock = PortalApiMock()
     portalApiMock.storeClientCipherTextReturnValue = true
     portalApiMock.client = ClientResponse.stub(environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true))
+    portalApiMock.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud)
     initPortalMpcWithDefaultStorageAnd(portalApi: portalApiMock)
 
     // and given
@@ -311,6 +312,7 @@ extension PortalMpcTests {
     // given
     let portalApiSpy = PortalApiSpy()
     portalApiSpy.mockClient = ClientResponse.stub()
+    portalApiSpy.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud)
     initPortalMpcWithDefaultStorageAnd(portalApi: portalApiSpy)
 
     // and given

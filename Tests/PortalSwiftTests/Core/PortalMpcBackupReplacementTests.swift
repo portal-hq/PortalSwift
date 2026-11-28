@@ -1,0 +1,714 @@
+//
+//  PortalMpcBackupReplacementTests.swift
+//  PortalSwift
+//
+//  Created by Portal Labs, Inc.
+//  Copyright © 2026 Portal Labs, Inc. All rights reserved.
+//
+
+@testable import PortalSwift
+import XCTest
+
+/// Re-backups keep the previous backup recoverable until the new one completes: the new key is
+/// stored next to the active one, completion is confirmed with Portal, and only then is the
+/// previous key replaced.
+final class PortalMpcBackupReplacementTests: XCTestCase {
+  var api: BackupReplacementApi!
+  var storage: LabelledKeyStorage!
+  var mobile: MobileSpy!
+  /// `PortalMpc` holds the API and the keychain weakly, so the test keeps them alive.
+  var keychain: MockPortalKeychain!
+  var mpc: PortalMpc!
+  var statuses: [MpcStatuses] = []
+
+  let newIds = ["new-ed", "new-secp"]
+  let oldIds = ["old-ed", "old-secp"]
+
+  override func setUpWithError() throws {
+    api = BackupReplacementApi()
+    storage = LabelledKeyStorage()
+    mobile = MobileSpy()
+    mobile.mobileBackupEd25519ReturnValue = try Self.rotateResult(backupSharePairId: "new-ed")
+    mobile.mobileBackupSecp256k1ReturnValue = try Self.rotateResult(backupSharePairId: "new-secp")
+    keychain = MockPortalKeychain()
+    mpc = PortalMpc(credentials: MockCredentials(), api: api, keychain: keychain, mobile: mobile)
+    mpc.registerBackupMethod(.iCloud, withStorage: storage)
+    statuses = []
+  }
+
+  override func tearDownWithError() throws {
+    api = nil
+    storage = nil
+    mobile = nil
+    keychain = nil
+    mpc = nil
+  }
+
+  // MARK: - Helpers
+
+  /// A client whose active iCloud backup is `ids` (ED25519 pair first).
+  func client(active ids: [String], portalManaged: Bool) -> ClientResponse {
+    ClientResponse.stubWithActiveBackup(
+      .iCloud,
+      ed25519PairId: ids[0],
+      secp256k1PairId: ids[1],
+      backupWithPortalEnabled: portalManaged
+    )
+  }
+
+  /// The client before the backup lists the old pairs, every later read the new ones.
+  func givenTheBackupCompletes(portalManaged: Bool) {
+    api.getClientResults = [
+      .success(client(active: oldIds, portalManaged: portalManaged)),
+      .success(client(active: newIds, portalManaged: portalManaged))
+    ]
+  }
+
+  func givenTheOldPairsAreDeleted() {
+    for id in oldIds {
+      api.cipherTextReadErrors[id] = PortalRequestsError.clientError("404 - {\"message\":\"backupSharePair does not exist.\"}", url: id)
+    }
+  }
+
+  func backup() async throws -> PortalMpcBackupResponse {
+    try await mpc.backup(.iCloud) { status in
+      self.statuses.append(status.status)
+    }
+  }
+
+  static func rotateResult(backupSharePairId: String?) throws -> String {
+    var object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(MockConstants.mockRotateResult.utf8)) as? [String: Any])
+    var data = try XCTUnwrap(object["data"] as? [String: Any])
+    var share = try XCTUnwrap(data["share"] as? [String: Any])
+    share["backupSharePairId"] = backupSharePairId
+    data["share"] = share
+    object["data"] = data
+    let encoded = try JSONSerialization.data(withJSONObject: object)
+    return try XCTUnwrap(String(data: encoded, encoding: .utf8))
+  }
+}
+
+// MARK: - backup keeps the active backup until completion
+
+extension PortalMpcBackupReplacementTests {
+  func test_backup_willStoreTheNewKeyUnderItsOwnPairIds_withoutTouchingTheActiveKey() async throws {
+    // given a self-managed backup, which completes only through the storage callback
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+
+    // and given
+    let response = try await backup()
+
+    // then
+    XCTAssertEqual(storage.writes.map(\.backupSharePairIds), [newIds])
+    XCTAssertEqual(response.shareIds, newIds)
+    XCTAssertEqual(storage.promotions, [])
+    XCTAssertEqual(storage.deletions, [])
+    XCTAssertEqual(api.updateShareStatusCalls.map(\.status), [.STORED_CLIENT_BACKUP_SHARE_KEY])
+    XCTAssertEqual(api.storedCipherTextIds, [])
+  }
+
+  func test_backup_willThrow_withoutWritingAKey_whenTheMpcBackupReturnsNoPairId() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    mobile.mobileBackupSecp256k1ReturnValue = try Self.rotateResult(backupSharePairId: nil)
+
+    do {
+      // and given
+      _ = try await backup()
+      XCTFail("Expected error not thrown when the MPC backup returns no backup share pair id.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .unableToDeriveBackupSharePairId("SECP256K1"))
+      XCTAssertEqual(storage.writes.count, 0)
+    }
+  }
+
+  func test_backup_willThrow_withoutWritingAKey_whenTheClientHasNoWallets() async throws {
+    // given
+    api.getClientResults = [.success(ClientResponse.stub(wallets: []))]
+
+    do {
+      // and given
+      _ = try await backup()
+      XCTFail("Expected error not thrown when the client has no wallets.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .clientInformationUnavailable)
+      XCTAssertEqual(storage.writes.count, 0)
+      XCTAssertEqual(mobile.mobileBackupSecp256k1CallsCount, 0)
+    }
+  }
+
+  func test_backup_willReleaseTheWalletLock_whenTheStorageWriteFails() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    storage.writeError = MpcError.unexpectedErrorOnBackup("write failed")
+
+    // and given
+    _ = try? await backup()
+    storage.writeError = nil
+    _ = try await backup()
+
+    // then
+    XCTAssertEqual(storage.writes.count, 1)
+  }
+}
+
+// MARK: - Portal-managed backups
+
+extension PortalMpcBackupReplacementTests {
+  func test_backup_portalManaged_willStoreEveryCipherText_confirm_thenPromoteAndDeleteTheReplacedKeys() async throws {
+    // given
+    givenTheBackupCompletes(portalManaged: true)
+    givenTheOldPairsAreDeleted()
+
+    // and given
+    _ = try await backup()
+
+    // then
+    XCTAssertEqual(api.storedCipherTextIds, newIds)
+    XCTAssertEqual(storage.promotions, [newIds])
+    XCTAssertEqual(storage.deletions, [oldIds])
+    XCTAssertEqual(statuses.last, .done)
+  }
+
+  func test_backup_portalManaged_willKeepAReplacedKey_unlessPortalReportsItsPairAsDeleted() async throws {
+    // given only the ED25519 pair is gone; the other read answers with a cipher text
+    givenTheBackupCompletes(portalManaged: true)
+    api.cipherTextReadErrors["old-ed"] = PortalRequestsError.clientError("404 - ", url: "old-ed")
+    api.cipherTexts["old-secp"] = "old-cipher"
+
+    // and given
+    _ = try await backup()
+
+    // then
+    XCTAssertEqual(storage.deletions, [["old-ed"]])
+  }
+
+  func test_backup_portalManaged_willKeepAReplacedKey_whenItsPairAnswersWithoutACipherText() async throws {
+    // given a pending or legacy pair answers `{cipherText: null}`, which fails to decode
+    givenTheBackupCompletes(portalManaged: true)
+    for id in oldIds {
+      api.cipherTextReadErrors[id] = DecodingError.valueNotFound(String.self, .init(codingPath: [], debugDescription: "null"))
+    }
+
+    // and given
+    _ = try await backup()
+
+    // then
+    XCTAssertEqual(storage.promotions, [newIds])
+    XCTAssertEqual(storage.deletions, [])
+  }
+
+  func test_backup_portalManaged_willThrowAndKeepTheReplacedKeys_whenPortalStillListsThePreviousBackup() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: true))]
+    givenTheOldPairsAreDeleted()
+
+    do {
+      // and given
+      _ = try await backup()
+      XCTFail("Expected error not thrown when Portal still lists the previous backup.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .backupCompletionNotConfirmed("new-ed, new-secp"))
+      XCTAssertEqual(storage.promotions, [])
+      XCTAssertEqual(storage.deletions, [])
+      XCTAssertFalse(statuses.contains(.done))
+    }
+  }
+
+  func test_backup_portalManaged_willResolveWithoutCleanup_whenTheCompletionCannotBeReadBack() async throws {
+    // given
+    api.getClientResults = [
+      .success(client(active: oldIds, portalManaged: true)),
+      .failure(URLError(.notConnectedToInternet))
+    ]
+    givenTheOldPairsAreDeleted()
+
+    // and given
+    _ = try await backup()
+
+    // then
+    XCTAssertEqual(storage.promotions, [])
+    XCTAssertEqual(storage.deletions, [])
+    XCTAssertEqual(statuses.last, .done)
+  }
+
+  func test_backup_portalManaged_willStoreNoFurtherCipherText_andNotReportDone_afterAFailedStore() async throws {
+    // given
+    givenTheBackupCompletes(portalManaged: true)
+    api.storeErrors["new-ed"] = URLError(.timedOut)
+
+    do {
+      // and given
+      _ = try await backup()
+      XCTFail("Expected error not thrown when storing the cipher text fails.")
+    } catch {
+      // then
+      XCTAssertEqual((error as? URLError)?.code, .timedOut)
+      XCTAssertEqual(api.storeAttempts, ["new-ed"])
+      XCTAssertEqual(storage.promotions, [])
+      XCTAssertFalse(statuses.contains(.done))
+    }
+  }
+
+  func test_backup_portalManaged_willRejectWithoutCleanup_whenTheSecondPairFailsToStore() async throws {
+    // given
+    givenTheBackupCompletes(portalManaged: true)
+    givenTheOldPairsAreDeleted()
+    api.storeErrors["new-secp"] = URLError(.networkConnectionLost)
+
+    do {
+      // and given
+      _ = try await backup()
+      XCTFail("Expected error not thrown when the second pair fails to store.")
+    } catch {
+      // then
+      XCTAssertEqual(api.storeAttempts, newIds)
+      XCTAssertEqual(storage.promotions, [])
+      XCTAssertEqual(storage.deletions, [])
+    }
+  }
+
+  func test_backup_portalManaged_willTreatALostStoreResponseAsStored_whenPortalHoldsThisCipherText() async throws {
+    // given the request was committed but its response was lost
+    givenTheBackupCompletes(portalManaged: true)
+    api.storeErrors["new-ed"] = URLError(.networkConnectionLost)
+    api.commitDespiteStoreError = true
+
+    // and given
+    _ = try await backup()
+
+    // then
+    XCTAssertEqual(api.storeAttempts, newIds)
+    XCTAssertEqual(storage.promotions, [newIds])
+  }
+
+  func test_backup_portalManaged_willRejectALostStoreResponse_whenPortalHoldsAnotherCipherText() async throws {
+    // given
+    givenTheBackupCompletes(portalManaged: true)
+    api.storeErrors["new-ed"] = URLError(.networkConnectionLost)
+    api.cipherTexts["new-ed"] = "another-cipher-text"
+
+    do {
+      // and given
+      _ = try await backup()
+      XCTFail("Expected error not thrown when Portal holds another cipher text.")
+    } catch {
+      // then
+      XCTAssertEqual((error as? URLError)?.code, .networkConnectionLost)
+      XCTAssertEqual(api.storeAttempts, ["new-ed"])
+    }
+  }
+
+  func test_backup_portalManaged_willReadTheClientFresh_withTheOperationsTraceId() async throws {
+    // given
+    givenTheBackupCompletes(portalManaged: true)
+
+    // and given
+    let response = try await backup()
+
+    // then
+    XCTAssertEqual(api.getClientTraceIds, [response.traceId, response.traceId])
+    XCTAssertTrue(api.cipherTextReadTraceIds.allSatisfy { $0 == response.traceId })
+  }
+}
+
+// MARK: - storage callback
+
+extension PortalMpcBackupReplacementTests {
+  func test_completeBackup_willCompleteExactlyThisBackup_thenPromoteAndDeleteTheReplacedKeys() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let response = try await backup()
+    api.getClientResults = [.success(client(active: newIds, portalManaged: false))]
+    givenTheOldPairsAreDeleted()
+
+    // and given
+    try await XCTUnwrap(response.completeBackup)()
+
+    // then
+    XCTAssertEqual(api.updateShareStatusCalls.last?.status, .STORED_CLIENT_BACKUP_SHARE)
+    XCTAssertEqual(api.updateShareStatusCalls.last?.ids, newIds)
+    XCTAssertEqual(storage.promotions, [newIds])
+    XCTAssertEqual(storage.deletions, [oldIds])
+    XCTAssertEqual(api.refreshClientCallsCount, 2)
+  }
+
+  func test_completeBackup_willKeepTheReplacedKeys_whenTheCompletionFails_andCompleteOnARetry() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let response = try await backup()
+    let completeBackup = try XCTUnwrap(response.completeBackup)
+    api.updateShareStatusError = URLError(.timedOut)
+    givenTheOldPairsAreDeleted()
+
+    // and given the first attempt fails and Portal still lists the previous backup
+    do {
+      try await completeBackup()
+      XCTFail("Expected error not thrown when the completion request fails.")
+    } catch {
+      XCTAssertEqual((error as? URLError)?.code, .timedOut)
+      XCTAssertEqual(storage.promotions, [])
+      XCTAssertEqual(storage.deletions, [])
+    }
+
+    // and given the retry succeeds
+    api.updateShareStatusError = nil
+    api.getClientResults = [.success(client(active: newIds, portalManaged: false))]
+    try await completeBackup()
+
+    // then
+    XCTAssertEqual(storage.promotions, [newIds])
+    XCTAssertEqual(storage.deletions, [oldIds])
+  }
+
+  func test_completeBackup_willSucceed_whenALostCompletionResponseWasCommitted() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let response = try await backup()
+    api.updateShareStatusError = URLError(.networkConnectionLost)
+    api.getClientResults = [.success(client(active: newIds, portalManaged: false))]
+
+    // and given
+    try await XCTUnwrap(response.completeBackup)()
+
+    // then
+    XCTAssertEqual(storage.promotions, [newIds])
+  }
+
+  func test_completeBackup_willPropagateA404_andKeepTheReplacedKeys_whenANewerBackupReplacedThePairs() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let response = try await backup()
+    let notFound = PortalRequestsError.clientError("404 - {\"message\":\"Backup share pair does not exist\"}", url: "pairs")
+    api.updateShareStatusError = notFound
+    api.getClientResults = [.success(client(active: ["newer-ed", "newer-secp"], portalManaged: false))]
+
+    do {
+      // and given
+      try await XCTUnwrap(response.completeBackup)()
+      XCTFail("Expected error not thrown when a newer backup replaced the pairs.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? PortalRequestsError, notFound)
+      XCTAssertEqual(storage.promotions, [])
+      XCTAssertEqual(storage.deletions, [])
+    }
+  }
+
+  func test_completeBackup_willThrowBackupCompletionNotConfirmed_whenPortalListsAnotherBackup() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let response = try await backup()
+
+    do {
+      // and given Portal accepted the request but still lists the previous backup
+      try await XCTUnwrap(response.completeBackup)()
+      XCTFail("Expected error not thrown when Portal does not list the backup as active.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .backupCompletionNotConfirmed("new-ed, new-secp"))
+      XCTAssertEqual(storage.promotions, [])
+    }
+  }
+
+  func test_completeBackup_willResolveWithoutCleanup_whenTheCompletionCannotBeReadBack() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let response = try await backup()
+    api.getClientResults = [.failure(URLError(.notConnectedToInternet))]
+    givenTheOldPairsAreDeleted()
+
+    // and given
+    try await XCTUnwrap(response.completeBackup)()
+
+    // then
+    XCTAssertEqual(api.updateShareStatusCalls.last?.status, .STORED_CLIENT_BACKUP_SHARE)
+    XCTAssertEqual(storage.promotions, [])
+    XCTAssertEqual(storage.deletions, [])
+  }
+
+  func test_completeBackup_willLeaveTheSameState_whenCalledTwice() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let response = try await backup()
+    let completeBackup = try XCTUnwrap(response.completeBackup)
+    api.getClientResults = [.success(client(active: newIds, portalManaged: false))]
+    givenTheOldPairsAreDeleted()
+
+    // and given
+    try await completeBackup()
+    try await completeBackup()
+
+    // then
+    XCTAssertEqual(storage.promotions, [newIds, newIds])
+    XCTAssertEqual(api.updateShareStatusCalls.filter { $0.status == .STORED_CLIENT_BACKUP_SHARE }.map(\.ids), [newIds, newIds])
+  }
+
+  func test_completeBackup_portalManaged_willOnlyConfirm_withoutSendingTheCompletionRequest() async throws {
+    // given
+    givenTheBackupCompletes(portalManaged: true)
+    let response = try await backup()
+    let callsAfterBackup = api.updateShareStatusCalls.count
+
+    // and given
+    try await XCTUnwrap(response.completeBackup)()
+
+    // then
+    XCTAssertEqual(api.updateShareStatusCalls.count, callsAfterBackup)
+  }
+
+  func test_completeBackup_willThrowWalletModificationAlreadyInProgress_whileAnotherOperationRuns() async throws {
+    // given
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let response = try await backup()
+    let completeBackup = try XCTUnwrap(response.completeBackup)
+    let gate = Gate()
+    api.updateShareStatusGate = gate
+    api.getClientResults = [.success(client(active: newIds, portalManaged: false))]
+
+    // and given a first completion is waiting on Portal
+    let first = Task { try await completeBackup() }
+    await gate.waitUntilEntered()
+
+    do {
+      try await completeBackup()
+      XCTFail("Expected error not thrown while another completion runs.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .walletModificationAlreadyInProgress)
+    }
+
+    // and the first one still finishes and releases the lock
+    gate.open()
+    try await first.value
+    try await completeBackup()
+  }
+}
+
+// MARK: - Portal storage callback
+
+extension PortalMpcBackupReplacementTests {
+  func test_portalBackupWalletWithResult_willReturnThePairIds_andRunTheMpcCompletion() async throws {
+    // given
+    var completeBackupCallsCount = 0
+    let mpcSpy = PortalMpcSpy()
+    mpcSpy.backupReturnValue = PortalMpcBackupResponse(
+      cipherText: "cipher",
+      shareIds: newIds,
+      traceId: "trace",
+      completeBackup: { completeBackupCallsCount += 1 }
+    )
+    let portalApiSpy = PortalApiSpy()
+    let portal = try Portal(
+      MockConstants.mockApiKey,
+      withRpcConfig: ["eip155:11155111": "https://\(MockConstants.mockHost)/test-rpc"],
+      api: portalApiSpy,
+      binary: MockMobileWrapper(),
+      gDrive: MockGDriveStorage(),
+      iCloud: MockICloudStorage(),
+      keychain: MockPortalKeychain(),
+      mpc: mpcSpy,
+      passwords: MockPasswordStorage()
+    )
+
+    // and given
+    let result = try await portal.backupWalletWithResult(.iCloud)
+    try await result.storageCallback()
+    let (_, storageCallback) = try await portal.backupWallet(.iCloud)
+    try await storageCallback()
+
+    // then
+    XCTAssertEqual(result.cipherText, "cipher")
+    XCTAssertEqual(result.backupSharePairIds, newIds)
+    XCTAssertEqual(completeBackupCallsCount, 2)
+    XCTAssertEqual(portalApiSpy.updateShareStatusCallsCount, 0)
+  }
+}
+
+// MARK: - Test doubles
+
+/// A one-shot gate a test opens once the code under test is waiting on it. Once opened, it lets
+/// every later caller through.
+final class Gate: @unchecked Sendable {
+  private var continuation: CheckedContinuation<Void, Never>?
+  private var enteredContinuation: CheckedContinuation<Void, Never>?
+  private var entered = false
+  private var opened = false
+  private let lock = NSLock()
+
+  func wait() async {
+    await withCheckedContinuation { continuation in
+      lock.lock()
+      if opened {
+        lock.unlock()
+        continuation.resume()
+        return
+      }
+      self.continuation = continuation
+      entered = true
+      let enteredContinuation = self.enteredContinuation
+      self.enteredContinuation = nil
+      lock.unlock()
+      enteredContinuation?.resume()
+    }
+  }
+
+  func waitUntilEntered() async {
+    await withCheckedContinuation { continuation in
+      lock.lock()
+      if entered {
+        lock.unlock()
+        continuation.resume()
+      } else {
+        enteredContinuation = continuation
+        lock.unlock()
+      }
+    }
+  }
+
+  func open() {
+    lock.lock()
+    opened = true
+    let continuation = self.continuation
+    self.continuation = nil
+    lock.unlock()
+    continuation?.resume()
+  }
+}
+
+/// A Portal API whose client reads, cipher-text reads and stores, and completion requests are
+/// scripted per test.
+final class BackupReplacementApi: PortalApiMock {
+  /// Successive `getClient` results; the last one repeats.
+  var getClientResults: [Swift.Result<ClientResponse, Error>] = []
+  private(set) var getClientTraceIds: [String?] = []
+
+  var cipherTexts: [String: String] = [:]
+  var cipherTextReadErrors: [String: Error] = [:]
+  private(set) var cipherTextReadTraceIds: [String?] = []
+
+  var storeErrors: [String: Error] = [:]
+  /// Stores the cipher text even when the request then fails, like a lost response.
+  var commitDespiteStoreError = false
+  private(set) var storeAttempts: [String] = []
+  private(set) var storedCipherTextIds: [String] = []
+
+  var updateShareStatusError: Error?
+  var updateShareStatusGate: Gate?
+  private(set) var updateShareStatusCalls: [(status: SharePairUpdateStatus, ids: [String])] = []
+
+  override func getClient(traceId: String?) async throws -> ClientResponse {
+    getClientTraceIds.append(traceId)
+    guard let next = getClientResults.first else {
+      return ClientResponse.stub()
+    }
+    if getClientResults.count > 1 {
+      getClientResults.removeFirst()
+    }
+    return try next.get()
+  }
+
+  override func getClientCipherText(_ backupSharePairId: String, traceId: String?) async throws -> String {
+    cipherTextReadTraceIds.append(traceId)
+    if let error = cipherTextReadErrors[backupSharePairId] {
+      throw error
+    }
+    return cipherTexts[backupSharePairId] ?? ""
+  }
+
+  override func storeClientCipherText(_ backupSharePairId: String, cipherText: String, traceId _: String?) async throws -> Bool {
+    storeAttempts.append(backupSharePairId)
+    if let error = storeErrors[backupSharePairId] {
+      if commitDespiteStoreError {
+        cipherTexts[backupSharePairId] = cipherText
+      }
+      throw error
+    }
+    cipherTexts[backupSharePairId] = cipherText
+    storedCipherTextIds.append(backupSharePairId)
+    return true
+  }
+
+  override func updateShareStatus(_ type: PortalSharePairType, status: SharePairUpdateStatus, sharePairIds: [String], traceId: String?) async throws {
+    try await super.updateShareStatus(type, status: status, sharePairIds: sharePairIds, traceId: traceId)
+    updateShareStatusCalls.append((status, sharePairIds))
+    if status == .STORED_CLIENT_BACKUP_SHARE {
+      await updateShareStatusGate?.wait()
+      if let error = updateShareStatusError {
+        throw error
+      }
+    }
+  }
+}
+
+/// A storage that records labelled writes, promotions and deletions.
+final class LabelledKeyStorage: PortalStorage {
+  var api: PortalApiProtocol?
+  var encryption: PortalEncryptionProtocol = MockPortalEncryption()
+
+  var writeError: Error?
+  private(set) var writes: [(value: String, backupSharePairIds: [String])] = []
+  private(set) var promotions: [[String]] = []
+  private(set) var deletions: [[String]] = []
+
+  /// Keys `readFirstMatchingKey` offers, in order.
+  var candidateKeys: [String] = []
+  /// The plaintext each key decrypts to, or the error it fails with.
+  var decryptResults: [String: Swift.Result<String, Error>] = [:]
+  private(set) var readFirstMatchingKeyPairIds: [[String]] = []
+  private(set) var triedKeys: [String] = []
+
+  func decrypt(_: String, withKey key: String) async throws -> String {
+    triedKeys.append(key)
+    guard let result = decryptResults[key] else {
+      throw PortalMpcError(PortalError(code: 0, id: BackupSharePairs.decryptFailedErrorId, message: "Failed to decrypt"))
+    }
+    return try result.get()
+  }
+
+  func delete() async throws -> Bool { true }
+
+  func encrypt(_: String) async throws -> EncryptData {
+    EncryptData(key: "new-key", cipherText: "new-cipher-text")
+  }
+
+  func read() async throws -> String {
+    candidateKeys.first ?? ""
+  }
+
+  func validateOperations() async throws -> Bool { true }
+
+  func write(_ value: String) async throws -> Bool {
+    try await write(value, backupSharePairIds: [])
+  }
+
+  func write(_ value: String, backupSharePairIds: [String]) async throws -> Bool {
+    if let writeError {
+      throw writeError
+    }
+    writes.append((value, backupSharePairIds))
+    return true
+  }
+
+  func readFirstMatchingKey(
+    backupSharePairIds: [String],
+    matches: (String) async throws -> Bool
+  ) async throws -> String? {
+    readFirstMatchingKeyPairIds.append(backupSharePairIds)
+    for key in candidateKeys where try await matches(key) {
+      return key
+    }
+    return nil
+  }
+
+  func promoteBackupKey(backupSharePairIds: [String]) async throws {
+    promotions.append(backupSharePairIds)
+  }
+
+  func deleteBackupKeys(backupSharePairIds: [String]) async throws {
+    deletions.append(backupSharePairIds)
+  }
+}
