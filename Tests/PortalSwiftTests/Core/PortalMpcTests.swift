@@ -466,6 +466,8 @@ extension PortalMpcTests {
     // given
     let portalApiMock = PortalApiMock()
     portalApiMock.client = nil
+    // The client is read fresh; one without wallets is as unusable as none.
+    portalApiMock.getClientReturnValue = ClientResponse.stub(wallets: [])
     initPortalMpcWithDefaultStorageAnd(portalApi: portalApiMock)
 
     do {
@@ -487,6 +489,8 @@ extension PortalMpcTests {
     let portalApiMock = PortalApiMock()
     portalApiMock.client = ClientResponse.stub(environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true))
     mockICloudMock.decryptReturnValue = UnitTestMockConstants.decodedShare
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    portalApiMock.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud, ed25519PairId: "cm0piz2ln000917zs8kkn5ery", secp256k1PairId: "cm0piz4i7000216y1ap8rggcb")
     initPortalMpcWith(
       credentials: credentials,
       portalApi: portalApiMock,
@@ -513,6 +517,8 @@ extension PortalMpcTests {
     let portalApiMock = PortalApiMock()
     portalApiMock.client = ClientResponse.stub(environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true))
     mockICloudMock.decryptReturnValue = UnitTestMockConstants.decodedShare
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    portalApiMock.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud, ed25519PairId: "cm0piz2ln000917zs8kkn5ery", secp256k1PairId: "cm0piz4i7000216y1ap8rggcb")
     initPortalMpcWith(
       portalApi: portalApiMock,
       iCloudStorage: mockICloudMock
@@ -532,6 +538,8 @@ extension PortalMpcTests {
     let portalApiMock = PortalApiMock()
     portalApiMock.client = ClientResponse.stub(environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true))
     mockICloudMock.decryptReturnValue = UnitTestMockConstants.decodedShare
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    portalApiMock.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud, ed25519PairId: "cm0piz2ln000917zs8kkn5ery", secp256k1PairId: "cm0piz4i7000216y1ap8rggcb")
     initPortalMpcWith(
       portalApi: portalApiMock,
       iCloudStorage: mockICloudMock
@@ -619,6 +627,8 @@ extension PortalMpcTests {
     let portalApiMock = PortalApiMock()
     portalApiMock.client = ClientResponse.stub(environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true))
     mockICloudMock.decryptReturnValue = UnitTestMockConstants.decodedShare
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    portalApiMock.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud, ed25519PairId: "cm0piz2ln000917zs8kkn5ery", secp256k1PairId: "cm0piz4i7000216y1ap8rggcb")
     initPortalMpcWith(
       portalApi: portalApiMock,
       mobile: mobileSpy,
@@ -640,6 +650,8 @@ extension PortalMpcTests {
     let portalApiMock = PortalApiMock()
     portalApiMock.client = ClientResponse.stub(environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true))
     mockICloudMock.decryptReturnValue = UnitTestMockConstants.decodedShare
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    portalApiMock.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud, ed25519PairId: "cm0piz2ln000917zs8kkn5ery", secp256k1PairId: "cm0piz4i7000216y1ap8rggcb")
     initPortalMpcWith(
       portalApi: portalApiMock,
       mobile: mobileSpy,
@@ -662,6 +674,8 @@ extension PortalMpcTests {
     let mockICloudMock = PortalStorageMock()
     portalApiMock.client = ClientResponse.stub(environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true))
     mockICloudMock.decryptReturnValue = UnitTestMockConstants.decodedShare
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    portalApiMock.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud, ed25519PairId: "cm0piz2ln000917zs8kkn5ery", secp256k1PairId: "cm0piz4i7000216y1ap8rggcb")
     initPortalMpcWith(
       portalApi: portalApiMock,
       iCloudStorage: mockICloudMock
@@ -1510,6 +1524,8 @@ extension PortalMpcTests {
   func test_recover_willThrowCorrectError_whenApiClientIsNil() async throws {
     // given
     let portalApiMock = PortalApiMock()
+    // The client is read fresh; one without wallets is as unusable as none.
+    portalApiMock.getClientReturnValue = ClientResponse.stub(wallets: [])
 
     initPortalMpcWith(
       portalApi: portalApiMock
@@ -1549,6 +1565,8 @@ extension PortalMpcTests {
     portalApiMock.client = ClientResponse.stub(environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true))
     let iCloudStorageMock = ICloudStorageMock()
     iCloudStorageMock.decryptReturnValue = try MockConstants.mockMpcShareString
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    portalApiMock.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud)
     initPortalMpcWith(
       portalApi: portalApiMock,
       iCloudStorage: iCloudStorageMock
@@ -1723,6 +1741,8 @@ extension PortalMpcTests {
     portalApiMock.client = ClientResponse.stub(environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true))
     let iCloudStorageMock = ICloudStorageMock()
     iCloudStorageMock.decryptReturnValue = try UnitTestMockConstants.mockGenerateResponseString
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    portalApiMock.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud)
 
     initPortalMpcWith(
       portalApi: portalApiMock,
@@ -1743,6 +1763,8 @@ extension PortalMpcTests {
     portalApiMock.client = ClientResponse.stub(environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true))
     let iCloudStorageMock = ICloudStorageMock()
     iCloudStorageMock.decryptReturnValue = try UnitTestMockConstants.mockGenerateResponseString
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    portalApiMock.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud)
 
     initPortalMpcWith(
       portalApi: portalApiMock,
@@ -1764,6 +1786,8 @@ extension PortalMpcTests {
     portalApiMock.client = ClientResponse.stub(environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true))
     let iCloudStorageMock = ICloudStorageMock()
     iCloudStorageMock.decryptReturnValue = try UnitTestMockConstants.mockGenerateResponseString
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    portalApiMock.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud)
 
     initPortalMpcWith(
       portalApi: portalApiMock,

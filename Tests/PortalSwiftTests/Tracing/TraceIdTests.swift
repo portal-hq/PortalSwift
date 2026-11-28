@@ -315,6 +315,8 @@ final class TraceIdTests: XCTestCase {
     )
     let storageSpy = PortalStorageSpy()
     storageSpy.decryptReturnValue = try UnitTestMockConstants.mockGenerateResponseString
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    apiSpy.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud)
     let mpc = PortalMpc(
       apiKey: MockConstants.mockApiKey,
       api: apiSpy,
@@ -344,6 +346,8 @@ final class TraceIdTests: XCTestCase {
     )
     let storageSpy = PortalStorageSpy()
     storageSpy.decryptReturnValue = UnitTestMockConstants.decodedShare
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    apiSpy.getClientReturnValue = ClientResponse.stubWithActiveBackup(.iCloud, ed25519PairId: "cm0piz2ln000917zs8kkn5ery", secp256k1PairId: "cm0piz4i7000216y1ap8rggcb")
     let mpc = PortalMpc(
       apiKey: MockConstants.mockApiKey,
       api: apiSpy,

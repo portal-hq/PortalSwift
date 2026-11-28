@@ -94,7 +94,8 @@ class PortalApiSpy: PortalApiProtocol {
     getClientCallsCount += 1
     getClientTraceIdParam = traceId
     getClientTraceIdParams.append(traceId)
-    return getClientReturnValue ?? ClientResponse.stub()
+    // A fresh read returns the client the test configured, like the cached one.
+    return getClientReturnValue ?? mockClient ?? ClientResponse.stub()
   }
 
   // Get Client Cipher Text method tracking

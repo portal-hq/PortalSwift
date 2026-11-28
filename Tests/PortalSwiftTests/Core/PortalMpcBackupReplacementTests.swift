@@ -528,6 +528,220 @@ extension PortalMpcBackupReplacementTests {
   }
 }
 
+// MARK: - recovery key selection
+
+extension PortalMpcBackupReplacementTests {
+  var activeKey: String { String(repeating: "a", count: 64) }
+  var pendingKey: String { String(repeating: "b", count: 64) }
+
+  /// Decrypted backup shares in the iOS format, naming `ids` (ED25519 first).
+  func plaintext(naming ids: [String]) -> String {
+    func share(_ id: String) -> [String: Any] {
+      let inner = try! JSONSerialization.data(withJSONObject: ["backupSharePairId": id, "share": "share-data"])
+      return ["id": id, "share": String(data: inner, encoding: .utf8)!]
+    }
+    let data = try! JSONSerialization.data(withJSONObject: ["ED25519": share(ids[0]), "SECP256K1": share(ids[1])])
+    return String(data: data, encoding: .utf8)!
+  }
+
+  func givenARecoverableBackup(portalManaged: Bool = true) {
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: portalManaged))]
+    api.cipherTexts = ["old-secp": "old-cipher-text"]
+    mobile.mobileFormatSharesReturnValue = "{\"data\":{\"SECP256K1\":{\"id\":\"backup-share-id\",\"share\":\"backup-share-data\"}}}"
+    mobile.mobileRecoverSigningSecp256k1ReturnValue = (try? MockConstants.mockRotateResult) ?? ""
+  }
+
+  func test_recover_willUseTheActiveBackupsKey_evenWhenANewerPendingKeyIsStored() async throws {
+    // given an interrupted re-backup stored its key, which the storage offers first
+    givenARecoverableBackup()
+    storage.candidateKeys = [pendingKey, activeKey]
+    storage.decryptResults = [activeKey: .success(plaintext(naming: oldIds))]
+
+    // and given
+    _ = try await mpc.recover(.iCloud)
+
+    // then
+    XCTAssertEqual(storage.triedKeys, [pendingKey, activeKey])
+    XCTAssertEqual(storage.readFirstMatchingKeyPairIds, [oldIds])
+    let formattedPlaintext = try XCTUnwrap(mobile.mobileFormatSharesSharesJSONParam)
+    XCTAssertEqual(Set(BackupSharePairs.decryptedBackupSharePairIds(formattedPlaintext)), Set(oldIds))
+  }
+
+  func test_recover_willFetchTheSecp256k1WalletsCipherText_whenItIsListedBeforeAnotherWallet() async throws {
+    // given
+    givenARecoverableBackup()
+    api.getClientResults = [.success(ClientResponse.stub(
+      environment: .stub(backupWithPortalEnabled: true),
+      wallets: [
+        .stub(id: "secp256k1-wallet", backupSharePairs: [.stub(backupMethod: .iCloud, id: "old-secp")], curve: .SECP256K1),
+        .stub(id: "ed25519-wallet", backupSharePairs: [.stub(backupMethod: .iCloud, id: "old-ed")], curve: .ED25519)
+      ]
+    ))]
+    storage.candidateKeys = [activeKey]
+    storage.decryptResults = [activeKey: .success(plaintext(naming: oldIds))]
+
+    // and given
+    _ = try await mpc.recover(.iCloud)
+
+    // then
+    XCTAssertEqual(api.cipherTextReadIds, ["old-secp"])
+  }
+
+  func test_recover_willStop_atADecryptFailureThatIsNotAWrongKey() async throws {
+    // given
+    givenARecoverableBackup()
+    storage.candidateKeys = ["not-hex", activeKey]
+    let badRequest = PortalMpcError(PortalError(code: 0, id: "BAD_REQUEST", message: "Failed to hex decode key"))
+    storage.decryptResults = ["not-hex": .failure(badRequest), activeKey: .success(plaintext(naming: oldIds))]
+
+    do {
+      // and given
+      _ = try await mpc.recover(.iCloud)
+      XCTFail("Expected error not thrown when a key fails for another reason than being wrong.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? PortalMpcError, badRequest)
+      XCTAssertEqual(storage.triedKeys, ["not-hex"])
+    }
+  }
+
+  func test_recover_willReportTheWrongKeyFailure_whenNoStoredKeyDecrypts() async throws {
+    // given
+    givenARecoverableBackup()
+    storage.candidateKeys = [pendingKey]
+
+    do {
+      // and given
+      _ = try await mpc.recover(.iCloud)
+      XCTFail("Expected error not thrown when no stored key decrypts the backup.")
+    } catch {
+      // then
+      XCTAssertEqual((error as? PortalMpcError)?.id, BackupSharePairs.decryptFailedErrorId)
+      XCTAssertEqual(mobile.mobileRecoverSigningSecp256k1CallsCount, 0)
+    }
+  }
+
+  func test_recover_willThrowFailedToGetBackupFromStorage_whenTheStorageOffersNoKey() async throws {
+    // given
+    givenARecoverableBackup()
+
+    do {
+      // and given
+      _ = try await mpc.recover(.iCloud)
+      XCTFail("Expected error not thrown when the storage offers no key.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .failedToGetBackupFromStorage)
+    }
+  }
+
+  func test_recover_willRejectABackupWhosePairsNeverCompleted() async throws {
+    // given a self-managed app supplies the cipher text of a backup that never completed
+    givenARecoverableBackup(portalManaged: false)
+    storage.candidateKeys = [pendingKey]
+    storage.decryptResults = [pendingKey: .success(plaintext(naming: newIds))]
+
+    do {
+      // and given
+      _ = try await mpc.recover(.iCloud, withCipherText: "pending-cipher-text")
+      XCTFail("Expected error not thrown when the backup's pairs are not completed.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .backupSharePairNotActive("new-secp, new-ed"))
+      XCTAssertEqual(mobile.mobileRecoverSigningSecp256k1CallsCount, 0)
+    }
+  }
+
+  func test_recover_willRequireThePairOfEveryCurveToBeCompleted() async throws {
+    // given
+    givenARecoverableBackup()
+    storage.candidateKeys = [activeKey]
+    storage.decryptResults = [activeKey: .success(plaintext(naming: ["new-ed", "old-secp"]))]
+
+    do {
+      // and given
+      _ = try await mpc.recover(.iCloud)
+      XCTFail("Expected error not thrown when one curve's pair is not completed.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .backupSharePairNotActive("new-ed"))
+    }
+  }
+
+  func test_recover_willLeavePasswordRecoveryUnchanged() async throws {
+    // given a password backup whose pairs Portal does not list as completed
+    givenARecoverableBackup(portalManaged: false)
+    let passwordStorage = LabelledKeyStorage()
+    passwordStorage.candidateKeys = ["user-password"]
+    passwordStorage.decryptResults = ["user-password": .success(plaintext(naming: newIds))]
+    mpc.registerBackupMethod(.Password, withStorage: passwordStorage)
+
+    // and given
+    _ = try await mpc.recover(.Password, withCipherText: "password-cipher-text")
+
+    // then
+    XCTAssertEqual(passwordStorage.readFirstMatchingKeyPairIds, [])
+    XCTAssertEqual(passwordStorage.triedKeys, ["user-password"])
+  }
+}
+
+// MARK: - eject
+
+extension PortalMpcBackupReplacementTests {
+  func test_eject_portalManaged_willRejectABackupWhosePairsAreNotActive() async throws {
+    // given
+    givenARecoverableBackup()
+    api.prepareEjectReturnValue = "organization-share"
+    storage.candidateKeys = [activeKey]
+    storage.decryptResults = [activeKey: .success(plaintext(naming: newIds))]
+
+    do {
+      // and given
+      _ = try await mpc.eject(.iCloud)
+      XCTFail("Expected error not thrown when the backup's pairs are not active.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .backupSharePairNotActive("new-secp, new-ed"))
+      XCTAssertEqual(api.cipherTextReadIds, ["old-secp"])
+    }
+  }
+
+  func test_eject_selfManaged_willSkipThePairCheck() async throws {
+    // given the app supplies the cipher text and organization share
+    givenARecoverableBackup(portalManaged: false)
+    storage.candidateKeys = [activeKey]
+    storage.decryptResults = [activeKey: .success(plaintext(naming: newIds))]
+
+    // and given
+    let privateKeys = try await mpc.eject(.iCloud, withCipherText: "app-cipher-text", andOrganizationBackupShare: "organization-share")
+
+    // then
+    XCTAssertNotNil(privateKeys[.eip155])
+  }
+
+  func test_eject_willThrowWalletModificationAlreadyInProgress_whileABackupCompletes() async throws {
+    // given a backup's completion is waiting on Portal
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
+    let response = try await backup()
+    let gate = Gate()
+    api.updateShareStatusGate = gate
+    let completion = Task { try await XCTUnwrap(response.completeBackup)() }
+    await gate.waitUntilEntered()
+
+    do {
+      // and given
+      _ = try await mpc.eject(.iCloud, withCipherText: "cipher-text", andOrganizationBackupShare: "organization-share")
+      XCTFail("Expected error not thrown while a backup completes.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .walletModificationAlreadyInProgress)
+    }
+
+    gate.open()
+    _ = try? await completion.value
+  }
+}
+
 // MARK: - Test doubles
 
 /// A one-shot gate a test opens once the code under test is waiting on it. Once opened, it lets
@@ -611,7 +825,10 @@ final class BackupReplacementApi: PortalApiMock {
     return try next.get()
   }
 
+  private(set) var cipherTextReadIds: [String] = []
+
   override func getClientCipherText(_ backupSharePairId: String, traceId: String?) async throws -> String {
+    cipherTextReadIds.append(backupSharePairId)
     cipherTextReadTraceIds.append(traceId)
     if let error = cipherTextReadErrors[backupSharePairId] {
       throw error
