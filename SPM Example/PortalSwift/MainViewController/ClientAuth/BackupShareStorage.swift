@@ -106,7 +106,7 @@ func resolveBackupShareStorage(
 /// `resolveBackupShareStorage`, which refuses a blank id.
 ///
 /// With `backupSharePairId`, the custodian returns the cipher text stored for that backup share
-/// pair; without it, the first one stored for the method.
+/// pair; without it, one stored for the method, in no defined order.
 func custodianCipherTextFetchPath(
   for storage: BackupShareStorage,
   backupMethod: BackupMethods,
@@ -130,10 +130,29 @@ func custodianCipherTextFetchPath(
 /// SECP256K1 wallet's completed pair, then any other wallet's. Every pair of one backup holds
 /// the same cipher text, and Portal keeps the previous backup active until a new one completes.
 func activeBackupSharePairId(in client: ClientResponse, for backupMethod: BackupMethods) -> String? {
-  let wallets = client.wallets.filter { $0.curve == .SECP256K1 } + client.wallets.filter { $0.curve != .SECP256K1 }
-  return wallets.lazy.compactMap { wallet in
-    wallet.backupSharePairs.first { $0.status == .completed && $0.backupMethod == backupMethod }?.id
-  }.first
+  activeBackupSharePairId(in: client, for: backupMethod, curve: .SECP256K1)
+    ?? client.wallets.lazy.compactMap { wallet in
+      wallet.backupSharePairs.first { $0.status == .completed && $0.backupMethod == backupMethod }?.id
+    }.first
+}
+
+/// The completed backup share pair for `backupMethod` of the `curve` wallet: the pair of the
+/// active backup on that curve.
+func activeBackupSharePairId(in client: ClientResponse, for backupMethod: BackupMethods, curve: PortalCurve) -> String? {
+  client.wallets.lazy
+    .filter { $0.curve == curve }
+    .compactMap { wallet in
+      wallet.backupSharePairs.first { $0.status == .completed && $0.backupMethod == backupMethod }?.id
+    }.first
+}
+
+/// Whether a custodian request failed with a 404, which this demo custodian answers when it has
+/// nothing stored under a backup share pair.
+private func isNotFound(_ error: Error) -> Bool {
+  guard case let .clientError(message, _) = error as? PortalRequestsError else {
+    return false
+  }
+  return message.hasPrefix("404")
 }
 
 /// Stores the cipher text at the demo custodian once per backup share pair the backup created.
@@ -176,14 +195,14 @@ func storeCipherTextAtCustodian(
 /// Reads the cipher text of the active backup from the demo custodian, or `nil` when Portal
 /// keeps it.
 ///
-/// The active pair is read from a fresh client, because the SDK recovers with the key of the
-/// backup Portal lists as active right now. A custodian that has no cipher text for that pair
+/// Pass a client read fresh (`portal.api.getClient()`), because the SDK recovers with the key of
+/// the backup Portal lists as active right now. A custodian that has no cipher text for that pair
 /// (one stored before cipher texts were keyed by pair) answers 404, and only then is the
 /// method's cipher text read instead; any other failure is thrown.
 func fetchCipherTextFromCustodian(
   storage: BackupShareStorage,
   backupMethod: BackupMethods,
-  api: PortalApiProtocol,
+  client: ClientResponse,
   custodianServerUrl: String,
   requests: PortalRequestsProtocol
 ) async throws -> String? {
@@ -199,16 +218,49 @@ func fetchCipherTextFromCustodian(
     return try await requests.execute(request: request, mappingInResponse: CipherTextResult.self).cipherText
   }
 
-  let client = try await api.getClient()
   if let backupSharePairId = activeBackupSharePairId(in: client, for: backupMethod),
      let byPairPath = custodianCipherTextFetchPath(for: storage, backupMethod: backupMethod, backupSharePairId: backupSharePairId)
   {
     do {
       return try await fetch(byPairPath)
-    } catch let error as PortalRequestsError {
-      guard case let .clientError(message, _) = error, message.hasPrefix("404") else {
-        throw error
-      }
+    } catch where isNotFound(error) {
+      // Stored before cipher texts were keyed by pair: read the method's instead.
+    }
+  }
+
+  return try await fetch(byMethodPath)
+}
+
+/// Reads the organization backup share of the active backup on `curve` from the demo custodian,
+/// for a self-managed eject. It must come from the same backup as the cipher text: the custodian
+/// keeps every backup's share, so the newest one for the method can belong to a re-backup that
+/// never completed. A 404 for the pair (a share stored before shares were keyed by pair) falls
+/// back to the method's newest share.
+func fetchOrganizationShareFromCustodian(
+  exchangeUserId: String,
+  backupMethod: BackupMethods,
+  curve: PortalCurve,
+  client: ClientResponse,
+  custodianServerUrl: String,
+  requests: PortalRequestsProtocol
+) async throws -> String {
+  let byMethodPath = "/mobile/\(exchangeUserId)/org-share/fetch?backupMethod=\(backupMethod.rawValue)-\(curve.rawValue)"
+
+  func fetch(_ path: String) async throws -> String {
+    guard let url = URL(string: "\(custodianServerUrl)\(path)") else {
+      throw URLError(.badURL)
+    }
+    let request = PortalAPIRequest.custodian(url: url)
+    return try await requests.execute(request: request, mappingInResponse: OrgShareResult.self).orgShare
+  }
+
+  if let backupSharePairId = activeBackupSharePairId(in: client, for: backupMethod, curve: curve),
+     let encodedPairId = backupSharePairId.addingPercentEncoding(withAllowedCharacters: .alphanumerics)
+  {
+    do {
+      return try await fetch("\(byMethodPath)&backupSharePairId=\(encodedPairId)")
+    } catch where isNotFound(error) {
+      // Stored before shares were keyed by pair: read the method's newest instead.
     }
   }
 

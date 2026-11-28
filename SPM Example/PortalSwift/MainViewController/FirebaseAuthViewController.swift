@@ -423,7 +423,7 @@ class FirebaseAuthViewController: UIViewController {
         cipherText = try await fetchCipherTextFromCustodian(
           storage: storage,
           backupMethod: .Firebase,
-          api: portal.api,
+          client: await portal.api.getClient(),
           custodianServerUrl: config.custodianServerUrl,
           requests: requests
         )
@@ -486,35 +486,35 @@ class FirebaseAuthViewController: UIViewController {
         let backupWithPortal = client.environment?.backupWithPortalEnabled ?? false
 
         if !backupWithPortal {
-          // Self-managed: fetch cipher text and org shares from custodian server
+          // Self-managed: fetch the active backup's cipher text and org shares from the custodian,
+          // from the same fresh client.
+          let activeClient = try await portal.api.getClient()
           cipherText = try await fetchCipherTextFromCustodian(
             storage: .custodian(exchangeUserId: user.exchangeUserId),
             backupMethod: .Firebase,
-            api: portal.api,
+            client: activeClient,
             custodianServerUrl: config.custodianServerUrl,
             requests: requests
           )
 
-          guard let organizationBackupShareUrl = URL(
-            string: "\(config.custodianServerUrl)/mobile/\(user.exchangeUserId)/org-share/fetch?backupMethod=\(BackupMethods.Firebase.rawValue)-SECP256K1"
-          ) else {
-            throw URLError(.badURL)
-          }
-          let organizationBackupShareRequest = PortalAPIRequest.custodian(url: organizationBackupShareUrl)
-          let organizationBackupShareResponse = try await requests.execute(request: organizationBackupShareRequest, mappingInResponse: OrgShareResult.self)
-          organizationShare = organizationBackupShareResponse.orgShare
+          organizationShare = try await fetchOrganizationShareFromCustodian(
+            exchangeUserId: user.exchangeUserId,
+            backupMethod: .Firebase,
+            curve: .SECP256K1,
+            client: activeClient,
+            custodianServerUrl: config.custodianServerUrl,
+            requests: requests
+          )
 
           // Try to get Solana org share
-          guard let organizationSolanaBackupShareUrl = URL(
-            string: "\(config.custodianServerUrl)/mobile/\(user.exchangeUserId)/org-share/fetch?backupMethod=\(BackupMethods.Firebase.rawValue)-ED25519"
-          ) else {
-            throw URLError(.badURL)
-          }
-          let organizationSolanaBackupShareRequest = PortalAPIRequest.custodian(url: organizationSolanaBackupShareUrl)
-          let organizationSolanaBackupShareResponse = try? await requests.execute(request: organizationSolanaBackupShareRequest, mappingInResponse: OrgShareResult.self)
-          if let organizationSolanaBackupShareResponse {
-            organizationSolanaShare = organizationSolanaBackupShareResponse.orgShare
-          }
+          organizationSolanaShare = try? await fetchOrganizationShareFromCustodian(
+            exchangeUserId: user.exchangeUserId,
+            backupMethod: .Firebase,
+            curve: .ED25519,
+            client: activeClient,
+            custodianServerUrl: config.custodianServerUrl,
+            requests: requests
+          )
         } else {
           // Portal-managed: call prepare-eject for each wallet
           var walletId: String?
