@@ -12,6 +12,23 @@ Possible Types of changes include:
 - Improved
 - Upgraded
 
+## 8.3.0 - Unreleased
+
+### Added
+
+- `backupWalletWithResult(_:usingProgressCallback:)` backs up the wallet and also returns the backup share pair IDs, for apps that store the cipher text themselves.
+- New `MpcError` cases: `backupCompletionNotConfirmed`, `backupSharePairNotActive`, and `unableToDeriveBackupSharePairId`.
+
+### Improved
+
+- Running a backup again keeps the previous backup recoverable until the new backup completes, with Google Drive, iCloud, local storage, Passkey, and Password.
+    - Google Drive and iCloud keep the previous backup's key next to the new one, and recovery reads the key of the active backup.
+    - `storageCallback` completes exactly this backup and confirms Portal lists it as the active backup. Calling it again is safe.
+
+### Changed
+
+- Ejecting a wallet throws `MpcError.walletModificationAlreadyInProgress` while a backup, a recovery, or a backup's `storageCallback` is running, as backup and recovery already do.
+
 ## 8.2.0 - 2026-11-23
 
 ### Added
