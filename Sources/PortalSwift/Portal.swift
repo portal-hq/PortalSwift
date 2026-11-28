@@ -890,6 +890,8 @@ public final class Portal: PortalProtocol {
   ///     for the active backup, and run the backup again.
   ///   - Any other error: the backup may still have completed. Keep both cipher texts and call
   ///     the callback again, which is safe to repeat.
+  ///   If Portal accepts the completion but can't be read back, the callback resolves without
+  ///   confirming it; the next backup that completes resolves that.
   ///   To store the cipher text yourself, prefer `backupWalletWithResult`, which also returns
   ///   the backup share pair ids.
   public func backupWallet(
@@ -1170,9 +1172,11 @@ public final class Portal: PortalProtocol {
   ///   `backupSharePairIds` `backupWalletWithResult` returned, then read the client
   ///   (`portal.api.getClient()`) and use the cipher text stored for the SECP256K1 wallet's
   ///   completed backup share pair for the method. A cipher text of a backup that never
-  ///   completed fails with `MpcError.backupSharePairNotActive` for Google Drive, and with a
-  ///   decryption error for the other methods. Cipher texts stored before they were keyed by
-  ///   pair need a fallback, such as the one stored for the method.
+  ///   completed fails with `MpcError.backupSharePairNotActive` for Google Drive and with a
+  ///   decryption error for iCloud, local storage, Passkey, and Firebase. Password backups are
+  ///   not checked by the SDK, so Portal rejects one that never completed during recovery.
+  ///   Cipher texts stored before they were keyed by pair need a fallback, such as the one
+  ///   stored for the method.
   public func recoverWallet(
     _ method: BackupMethods,
     withCipherText: String? = nil,
