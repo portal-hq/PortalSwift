@@ -1255,8 +1255,14 @@ public enum MpcStatuses: String {
 /// A list of errors MPC can throw.
 public enum MpcError: LocalizedError, Equatable {
   case addressNotFound(_ message: String)
+  /// Portal does not list this backup's share pairs as the active backup after storing it. The
+  /// previous backup stays the active one. The associated value lists the pair ids.
+  case backupCompletionNotConfirmed(_ backupSharePairIds: String)
   case backupMethodNotRegistered(_ message: String)
   case backupNoLongerSupported(_ message: String)
+  /// The decrypted backup belongs to share pairs that are not completed, such as those of a
+  /// backup that never completed. The associated value lists the pair ids.
+  case backupSharePairNotActive(_ backupSharePairIds: String)
   case clientInformationUnavailable
   case failedToEncryptClientBackupShare(_ message: String)
   case failedToGetBackupFromStorage
@@ -1272,6 +1278,8 @@ public enum MpcError: LocalizedError, Equatable {
   case signingRecoveryError(_ message: String)
   case unableToAuthenticate
   case unableToDecodeShare
+  /// The MPC backup returned no backup share pair id for the curve.
+  case unableToDeriveBackupSharePairId(_ curve: String)
   case unableToEjectWallet(String)
   case unableToRetrieveClient(String)
   case unableToStoreClientCipherText
