@@ -533,3 +533,291 @@ extension GDriveStorageTests {
     XCTAssertEqual(portalEncryption.decryptWithPrivateKeyPrivateKeyParam, privateKey)
   }
 }
+
+// MARK: - readFirstMatchingKey tests
+
+/// A Drive client that lists files per filename and space, and returns file contents by id.
+private final class CandidateDriveClient: GDriveClientProtocol {
+  var auth: GoogleAuth?
+  var clientId: String?
+  var folder: String = ""
+  var backupOption: GDriveBackupOption?
+  var view: UIViewController?
+
+  var accessToken = MockConstants.mockGoogleAccessToken
+  /// File ids keyed by `"<filename>|<useAppDataFolder>"`, newest first.
+  var files: [String: [String]] = [:]
+  var listErrors: [Bool: Error] = [:]
+  var contents: [String: String] = [:]
+  private(set) var listCalls: [String] = []
+  private(set) var readIds: [String] = []
+
+  func delete(_: String) async throws -> Bool { true }
+  func getAccessToken() async throws -> String { accessToken }
+  func getIdForFilename(_: String, useAppDataFolder _: Bool) async throws -> String { throw GDriveClientError.noFileFound }
+  func validateOperations() async throws -> Bool { true }
+  func write(_: String, withContent _: String) async throws -> Bool { true }
+  func recoverFiles(for _: [String: String], useAppDataFolder _: Bool) async throws -> [String: String] { [:] }
+
+  func read(_ id: String) async throws -> String {
+    readIds.append(id)
+    return contents[id] ?? ""
+  }
+
+  func listFileIds(named filename: String, useAppDataFolder: Bool) async throws -> [String] {
+    listCalls.append("\(filename)|\(useAppDataFolder)")
+    if let error = listErrors[useAppDataFolder] {
+      throw error
+    }
+    return files["\(filename)|\(useAppDataFolder)"] ?? []
+  }
+}
+
+extension GDriveStorageTests {
+  /// The MobileSpy hashes: every variant is "347847577" except the iOS one.
+  private var defaultHash: String { "347847577" }
+  private var iosHash: String { "b04be2b5803a6aec128101a506baafb34a90d16bba8d30133c9f5bd21236ff82" }
+  private var keyA: String { String(repeating: "a", count: 64) }
+  private var keyB: String { String(repeating: "b", count: 64) }
+  private var keyC: String { String(repeating: "c", count: 64) }
+
+  private func candidateStorage(_ backupOption: GDriveBackupOption = .appDataFolder) -> CandidateDriveClient {
+    let drive = CandidateDriveClient()
+    initGDriveStorage(driveClient: drive)
+    storage?.backupOption = backupOption
+    return drive
+  }
+
+  func test_readFirstMatchingKey_willReturnTheFirstAcceptedKey_tryingFilesNewestFirst() async throws {
+    // given
+    let drive = candidateStorage()
+    drive.files["\(defaultHash)|true"] = ["pending-backup", "active-backup"]
+    drive.contents = ["pending-backup": keyA, "active-backup": keyB]
+    var tried: [String] = []
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: ["active"]) { candidate in
+      tried.append(candidate)
+      return candidate == self.keyB
+    }
+
+    // then
+    XCTAssertEqual(key, keyB)
+    XCTAssertEqual(tried, [keyA, keyB])
+  }
+
+  func test_readFirstMatchingKey_willTryEveryFilenameVariant_defaultFirst() async throws {
+    // given
+    let drive = candidateStorage()
+    drive.files["\(iosHash)|true"] = ["ios-file"]
+    drive.contents = ["ios-file": keyC]
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+
+    // then
+    XCTAssertEqual(key, keyC)
+    XCTAssertEqual(drive.listCalls, ["\(defaultHash)|true", "\(iosHash)|true"])
+  }
+
+  func test_readFirstMatchingKey_willSkipFilesWithoutABackupKey_andTrimTheContent() async throws {
+    // given
+    let drive = candidateStorage()
+    drive.files["\(defaultHash)|true"] = ["not-a-key", "key-with-newline"]
+    drive.contents = ["not-a-key": "test_value", "key-with-newline": "\(keyA)\n"]
+    var tried: [String] = []
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { candidate in
+      tried.append(candidate)
+      return true
+    }
+
+    // then
+    XCTAssertEqual(key, keyA)
+    XCTAssertEqual(tried, [keyA])
+  }
+
+  func test_readFirstMatchingKey_willTryEachKeyOnce_andReturnNil_whenNoKeyIsAccepted() async throws {
+    // given
+    let drive = candidateStorage()
+    drive.files["\(defaultHash)|true"] = ["copy-1", "copy-2"]
+    drive.files["\(iosHash)|true"] = ["copy-1"]
+    drive.contents = ["copy-1": keyA, "copy-2": keyA]
+    var matcherCallsCount = 0
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in
+      matcherCallsCount += 1
+      return false
+    }
+
+    // then
+    XCTAssertNil(key)
+    XCTAssertEqual(matcherCallsCount, 1)
+    XCTAssertEqual(drive.readIds, ["copy-1", "copy-2"])
+  }
+
+  func test_readFirstMatchingKey_willThrowUnableToReadFile_whenNoFileExists() async throws {
+    // given
+    _ = candidateStorage()
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+      XCTFail("Expected error not thrown when no backup file exists.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? GDriveStorageError, .unableToReadFile)
+    }
+  }
+
+  func test_readFirstMatchingKey_willThrowUnableToReadFile_whenNoFileHoldsABackupKey() async throws {
+    // given
+    let drive = candidateStorage()
+    drive.files["\(defaultHash)|true"] = ["empty"]
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+      XCTFail("Expected error not thrown when no backup file holds a key.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? GDriveStorageError, .unableToReadFile)
+    }
+  }
+
+  func test_readFirstMatchingKey_willTryTheUserFolderAfterTheAppDataFolder_withTheFallbackOption() async throws {
+    // given
+    let drive = candidateStorage(.appDataFolderWithFallback)
+    drive.files["\(defaultHash)|true"] = ["app-data-file"]
+    drive.files["\(defaultHash)|false"] = ["user-file"]
+    drive.contents = ["app-data-file": keyA, "user-file": keyB]
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { $0 == self.keyB }
+
+    // then
+    XCTAssertEqual(key, keyB)
+    XCTAssertEqual(drive.listCalls, ["\(defaultHash)|true", "\(iosHash)|true", "\(defaultHash)|false"])
+  }
+
+  func test_readFirstMatchingKey_willListOnlyTheAppDataFolder_withTheAppDataFolderOption() async throws {
+    // given
+    let drive = candidateStorage(.appDataFolder)
+
+    // and given
+    _ = try? await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+
+    // then
+    XCTAssertEqual(drive.listCalls, ["\(defaultHash)|true", "\(iosHash)|true"])
+  }
+
+  func test_readFirstMatchingKey_willListOnlyTheUserFolder_withTheGDriveFolderOption() async throws {
+    // given
+    let drive = candidateStorage(.gdriveFolder(folderName: "folder"))
+
+    // and given
+    _ = try? await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+
+    // then
+    XCTAssertEqual(drive.listCalls, ["\(defaultHash)|false", "\(iosHash)|false"])
+  }
+
+  func test_readFirstMatchingKey_willContinueToTheUserFolder_whenListingTheAppDataFolderFails() async throws {
+    // given
+    let drive = candidateStorage(.appDataFolderWithFallback)
+    drive.listErrors[true] = PortalRequestsError.internalServerError("503 - ", url: "list")
+    drive.files["\(defaultHash)|false"] = ["user-file"]
+    drive.contents = ["user-file": keyB]
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+
+    // then
+    XCTAssertEqual(key, keyB)
+    XCTAssertEqual(drive.listCalls.first, "\(defaultHash)|true")
+    XCTAssertTrue(drive.listCalls.contains("\(defaultHash)|false"))
+  }
+
+  func test_readFirstMatchingKey_willRethrowTheAppDataListingError_whenNoFileIsFoundAnywhere() async throws {
+    // given
+    let drive = candidateStorage(.appDataFolderWithFallback)
+    drive.listErrors[true] = PortalRequestsError.internalServerError("503 - ", url: "list")
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+      XCTFail("Expected error not thrown when no backup file is found in either folder.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? PortalRequestsError, .internalServerError("503 - ", url: "list"))
+    }
+  }
+
+  func test_readFirstMatchingKey_willNotFallBackToTheUserFolder_whenAuthenticationFails() async throws {
+    // given
+    let drive = candidateStorage(.appDataFolderWithFallback)
+    drive.listErrors[true] = GDriveClientError.userNotAuthenticated
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+      XCTFail("Expected error not thrown when Drive authentication fails.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? GDriveClientError, .userNotAuthenticated)
+      XCTAssertEqual(drive.listCalls, ["\(defaultHash)|true"])
+    }
+  }
+
+  func test_readFirstMatchingKey_willPropagateAListingError_withoutTheFallbackOption() async throws {
+    // given
+    let drive = candidateStorage(.appDataFolder)
+    drive.listErrors[true] = PortalRequestsError.internalServerError("503 - ", url: "list")
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+      XCTFail("Expected error not thrown when listing Drive fails.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? PortalRequestsError, .internalServerError("503 - ", url: "list"))
+    }
+  }
+
+  func test_readFirstMatchingKey_willPropagateAnErrorFromTheMatcher() async throws {
+    // given
+    let drive = candidateStorage()
+    drive.files["\(defaultHash)|true"] = ["first", "second"]
+    drive.contents = ["first": keyA, "second": keyB]
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in
+        throw MpcError.unableToDecodeShare
+      }
+      XCTFail("Expected error not thrown when the matcher fails.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .unableToDecodeShare)
+      XCTAssertEqual(drive.readIds, ["first"])
+    }
+  }
+
+  func test_readFirstMatchingKey_willFailOnce_beforeAnyDriveRequest_whenTheAccessTokenIsEmpty() async throws {
+    // given
+    let drive = candidateStorage()
+    drive.accessToken = ""
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+      XCTFail("Expected error not thrown when the Google access token is empty.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? GDriveClientError, .userNotAuthenticated)
+      XCTAssertEqual(drive.listCalls, [])
+    }
+  }
+}

@@ -150,6 +150,82 @@ public class GDriveStorage: Storage, PortalStorage {
     return try await self.drive.write(filename, withContent: value)
   }
 
+  /// Tries every backup file this client may have written and returns the first key `matches`
+  /// accepts, or nil when files hold keys but none is accepted.
+  ///
+  /// A re-backup uploads its file next to the previous backup's, and the previous backup stays
+  /// the active one until the new one completes, so the newest file is not always the right one.
+  /// Candidates are tried one at a time: the app data folder first, then, with
+  /// `.appDataFolderWithFallback`, the user folder; within a space every filename variant
+  /// (`default` first) and every file with that name, newest first. Read-only: nothing is moved
+  /// or deleted.
+  public func readFirstMatchingKey(
+    backupSharePairIds _: [String],
+    matches: (String) async throws -> Bool
+  ) async throws -> String? {
+    let filenames = try await getCandidateFilenames()
+
+    // One up-front token fetch so a missing or declined consent fails the whole read once,
+    // instead of re-presenting the prompt for every file below.
+    let accessToken = try await drive.getAccessToken()
+    if accessToken.isEmpty {
+      throw GDriveClientError.userNotAuthenticated
+    }
+
+    let spaces = backupOption == .appDataFolderWithFallback ? [true, false] : [backupOption.usesAppDataFolder]
+    var triedFileIds = Set<String>()
+    var triedKeys = Set<String>()
+    var appDataListingError: Error?
+
+    for useAppDataFolder in spaces {
+      for filename in filenames {
+        let fileIds: [String]
+        do {
+          fileIds = try await drive.listFileIds(named: filename, useAppDataFolder: useAppDataFolder)
+        } catch {
+          // Keep today's fallback: a failure in the app data folder moves on to the user folder,
+          // and is reported only if no file is found there either. Authentication failures
+          // apply to both spaces, so they end the read.
+          guard useAppDataFolder, backupOption == .appDataFolderWithFallback, !Self.isAuthenticationFailure(error) else {
+            throw error
+          }
+          self.logger.info("GDriveStorage.readFirstMatchingKey() - Listing the app data folder failed, trying the user folder: \(error)")
+          appDataListingError = error
+          break
+        }
+
+        for fileId in fileIds where triedFileIds.insert(fileId).inserted {
+          let content = try await drive.read(fileId).trimmingCharacters(in: .whitespacesAndNewlines)
+          guard BackupSharePairs.isBackupKeyCandidate(content) else {
+            self.logger.info("GDriveStorage.readFirstMatchingKey() - Skipping file \(fileId): it does not contain a backup key.")
+            continue
+          }
+          guard triedKeys.insert(content).inserted else {
+            continue
+          }
+
+          if try await matches(content) {
+            return content
+          }
+        }
+      }
+    }
+
+    if triedFileIds.isEmpty {
+      if let appDataListingError {
+        throw appDataListingError
+      }
+      self.logger.error("GDriveStorage.readFirstMatchingKey() - No backup file found.")
+      throw GDriveStorageError.unableToReadFile
+    }
+    if triedKeys.isEmpty {
+      self.logger.error("GDriveStorage.readFirstMatchingKey() - No backup file contains a backup key.")
+      throw GDriveStorageError.unableToReadFile
+    }
+
+    return nil
+  }
+
   /// Runs the interactive Google sign-in, requesting the Drive scopes required
   /// by the configured backup option in the sign-in sheet itself. Returns only
   /// after the user has answered the consent prompt and every required scope
@@ -212,6 +288,25 @@ public class GDriveStorage: Storage, PortalStorage {
       throw GDriveStorageError.unableToFetchDefaultHash
     }
     return defaultHash
+  }
+
+  /// Every filename variant a Portal SDK may have written for this client, `default` first, then
+  /// the platform variants in a fixed order, without duplicates.
+  private func getCandidateFilenames() async throws -> [String] {
+    let hashes = try await getFilenameHashes()
+    var seen = Set<String>()
+    let ordered = [hashes["default"]] + hashes.keys.sorted().filter { $0 != "default" }.map { hashes[$0] }
+
+    return ordered.compactMap { $0 }.filter { seen.insert($0).inserted }
+  }
+
+  private static func isAuthenticationFailure(_ error: Error) -> Bool {
+    switch error as? GDriveClientError {
+    case .userNotAuthenticated, .authenticationNotInitialized:
+      return true
+    default:
+      return false
+    }
   }
 
   private func fetchFileHashes(custodianId: String, clientId: String) async throws -> [String: String] {

@@ -326,6 +326,188 @@ extension GDriveClientTests {
   }
 }
 
+// MARK: - write without replacing tests
+
+extension GDriveClientTests {
+  private func encodedFile(_ id: String) throws -> Data {
+    try JSONEncoder().encode(GDriveFile(kind: "drive#file", id: id, name: "\(id).txt", mimeType: "text/plain"))
+  }
+
+  func test_write_willUploadANewFile_withoutLookingUpOrDeletingAnExistingOne() async throws {
+    // given
+    let portalRequestSpy = PortalRequestsSpy()
+    portalRequestSpy.returnData = try encodedFile("app-data-folder-or-new-file")
+    initGDriveClient(requests: portalRequestSpy)
+    client?.backupOption = .appDataFolder
+
+    // and given
+    let success = try await client?.write(MockConstants.mockGDriveFileName, withContent: "new-key") ?? false
+
+    // then
+    XCTAssertTrue(success)
+    XCTAssertEqual(portalRequestSpy.postMultiPartDataCallsCount, 1)
+    XCTAssertEqual(portalRequestSpy.deleteCallsCount, 0)
+    XCTAssertFalse(portalRequestSpy.executeRequestHistory.contains { $0.method == .delete })
+    XCTAssertFalse(portalRequestSpy.executeRequestHistory.contains { $0.url.absoluteString.contains("q=") })
+  }
+
+  func test_write_willThrow_withoutRetryingTheUpload_whenTheUploadFails() async throws {
+    // given
+    let portalRequestSpy = PortalRequestsSpy()
+    portalRequestSpy.returnData = try encodedFile("app-data-folder")
+    portalRequestSpy.postMultiPartDataThrowableErrorSequence = [PortalRequestsError.internalServerError("500 - ", url: "upload")]
+    initGDriveClient(requests: portalRequestSpy)
+    client?.backupOption = .appDataFolder
+
+    do {
+      // and given
+      _ = try await client?.write(MockConstants.mockGDriveFileName, withContent: "new-key")
+      XCTFail("Expected error not thrown when the Drive upload fails.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? PortalRequestsError, .internalServerError("500 - ", url: "upload"))
+      XCTAssertEqual(portalRequestSpy.postMultiPartDataCallsCount, 1)
+      XCTAssertFalse(portalRequestSpy.executeRequestHistory.contains { $0.method == .delete })
+    }
+  }
+}
+
+// MARK: - listFileIds tests
+
+extension GDriveClientTests {
+  private func encodedPage(_ ids: [String], nextPageToken: String? = nil) throws -> Data {
+    try JSONEncoder().encode(GDriveFilesListResponse(
+      kind: "drive#fileList",
+      incompleteSearch: false,
+      files: ids.map { GDriveFile(kind: "drive#file", id: $0, name: "name.txt", mimeType: "text/plain") },
+      nextPageToken: nextPageToken
+    ))
+  }
+
+  func test_listFileIds_willListEveryPage_newestFirst() async throws {
+    // given
+    let portalRequestSpy = PortalRequestsSpy()
+    portalRequestSpy.executeReturnDataSequence = try [
+      encodedPage(["newest", "older"], nextPageToken: "page+2/=&"),
+      encodedPage(["oldest"])
+    ]
+    initGDriveClient(requests: portalRequestSpy)
+
+    // and given
+    let fileIds = try await client?.listFileIds(named: "hash", useAppDataFolder: false)
+
+    // then
+    XCTAssertEqual(fileIds, ["newest", "older", "oldest"])
+    let urls = portalRequestSpy.executeRequestHistory.map(\.url.absoluteString)
+    XCTAssertEqual(urls.count, 2)
+    XCTAssertTrue(urls[0].contains("corpora=user"))
+    XCTAssertTrue(urls[0].contains("q=name='hash.txt'"))
+    XCTAssertTrue(urls[0].contains("orderBy=modifiedTime%20desc"))
+    XCTAssertTrue(urls[0].contains("pageSize=100"))
+    XCTAssertFalse(urls[0].contains("pageToken"))
+    XCTAssertTrue(urls[1].contains("pageToken=page%2B2%2F%3D%26"))
+  }
+
+  func test_listFileIds_willQueryTheAppDataFolder_whenAsked() async throws {
+    // given
+    let portalRequestSpy = PortalRequestsSpy()
+    portalRequestSpy.returnData = try encodedPage(["only"])
+    initGDriveClient(requests: portalRequestSpy)
+
+    // and given
+    _ = try await client?.listFileIds(named: "hash", useAppDataFolder: true)
+
+    // then
+    XCTAssertTrue(portalRequestSpy.executeRequestParam?.url.absoluteString.contains("spaces=appDataFolder") ?? false)
+  }
+
+  func test_listFileIds_willReturnNothing_whenNoFileMatches() async throws {
+    // given
+    let portalRequestSpy = PortalRequestsSpy()
+    portalRequestSpy.returnData = try encodedPage([])
+    initGDriveClient(requests: portalRequestSpy)
+
+    // and given
+    let fileIds = try await client?.listFileIds(named: "hash", useAppDataFolder: false)
+
+    // then
+    XCTAssertEqual(fileIds, [])
+  }
+
+  func test_listFileIds_willPropagateAFailedPage() async throws {
+    // given
+    let portalRequestSpy = PortalRequestsSpy()
+    portalRequestSpy.executeReturnDataSequence = try [encodedPage(["first"], nextPageToken: "next")]
+    portalRequestSpy.executeThrowableErrorSequence = [nil, PortalRequestsError.internalServerError("503 - ", url: "list")]
+    initGDriveClient(requests: portalRequestSpy)
+
+    do {
+      // and given
+      _ = try await client?.listFileIds(named: "hash", useAppDataFolder: false)
+      XCTFail("Expected error not thrown when a page of the Drive listing fails.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? PortalRequestsError, .internalServerError("503 - ", url: "list"))
+    }
+  }
+
+  func test_listFileIds_willThrowCorrectError_whenThereIsNoAuth() async throws {
+    // given
+    client?.auth = nil
+
+    do {
+      // and given
+      _ = try await client?.listFileIds(named: "hash", useAppDataFolder: false)
+      XCTFail("Expected error not thrown when calling GDriveClient.listFileIds() when there is no auth object.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? GDriveClientError, GDriveClientError.authenticationNotInitialized("Please call Portal.setGDriveConfiguration() to configure GoogleDrive"))
+    }
+  }
+
+  func test_listFileIds_willDecodeADriveListResponse() async throws {
+    // given a response as Drive sends it, with fields this SDK does not read
+    let portalRequestSpy = PortalRequestsSpy()
+    portalRequestSpy.returnData = Data("""
+    {"kind":"drive#fileList","nextPageToken":"","incompleteSearch":false,"files":[{"kind":"drive#file","mimeType":"text/plain","id":"file-1","name":"hash.txt","resourceKey":"r"}]}
+    """.utf8)
+    initGDriveClient(requests: portalRequestSpy)
+
+    // and given
+    let fileIds = try await client?.listFileIds(named: "hash", useAppDataFolder: false)
+
+    // then
+    XCTAssertEqual(fileIds, ["file-1"])
+    XCTAssertEqual(portalRequestSpy.executeCallsCount, 1)
+  }
+
+  func test_listFileIds_default_willReturnTheNewestFileOnly_forClientsThatCannotList() async throws {
+    // given
+    let spy = GDriveClientSpy()
+    spy.getIdForFilenameReturnValue = "newest"
+
+    // and given
+    let fileIds = try await (spy as GDriveClientProtocol).listFileIds(named: "hash", useAppDataFolder: true)
+
+    // then
+    XCTAssertEqual(fileIds, ["newest"])
+    XCTAssertEqual(spy.getIdForFilenameFilenameParam, "hash")
+    XCTAssertEqual(spy.getIdForFilenameUseAppDataFolderParam, true)
+  }
+
+  func test_listFileIds_default_willReturnNothing_whenNoFileIsFound() async throws {
+    // given
+    let spy = GDriveClientSpy()
+    spy.getIdForFilenameThrowableError = GDriveClientError.noFileFound
+
+    // and given
+    let fileIds = try await (spy as GDriveClientProtocol).listFileIds(named: "hash", useAppDataFolder: true)
+
+    // then
+    XCTAssertEqual(fileIds, [])
+  }
+}
+
 // MARK: - createFolder tests
 
 extension GDriveClientTests {
@@ -946,11 +1128,10 @@ extension GDriveClientTests {
 // MARK: - write recovery tests
 
 extension GDriveClientTests {
-  func test_write_willNotFallBackToWriteFile_whenRecoverySignInIsDeclined() async throws {
-    // given Drive rejects the cached token during the existing-file lookup and
-    // the user declines the recovery sign-in: write() fetches the token at the
-    // top and again in getIdForFilename, the recovery re-check still yields the
-    // rejected token, and only the post-sign-out fetch comes back empty
+  func test_write_willFailOnce_withoutUploading_whenRecoverySignInIsDeclined() async throws {
+    // given Drive rejects the cached token while the upload folder is resolved
+    // and the user declines the recovery sign-in: the recovery re-check still
+    // yields the rejected token, and only the post-sign-out fetch comes back empty
     let portalRequestSpy = PortalRequestsSpy()
     portalRequestSpy.executeThrowableErrorSequence = [PortalRequestsError.unauthorized]
     initGDriveClient(requests: portalRequestSpy)
@@ -963,7 +1144,7 @@ extension GDriveClientTests {
       _ = try await client?.write(MockConstants.mockGDriveFileName, withContent: "content")
       XCTFail("Expected error not thrown when calling GDriveClient.write() after the recovery sign-in was declined.")
     } catch {
-      // then the "no existing file" fallback must not run and prompt a second time
+      // then write() fails once, without uploading or prompting a second time
       XCTAssertEqual(error as? GDriveClientError, GDriveClientError.userNotAuthenticated)
       XCTAssertEqual(auth.signOutCallsCount, 1)
       XCTAssertEqual(portalRequestSpy.executeCallsCount, 1)
