@@ -21,7 +21,7 @@ Possible Types of changes include:
 
 ### Improved
 
-- Running a backup again keeps the previous backup recoverable until the new backup completes, with Google Drive, iCloud, local storage, Passkey, Firebase, and Password.
+- Running a backup again keeps the previous backup recoverable until the new backup completes, with Google Drive, iCloud, local storage, Passkey, Firebase, and Password. With Self-Managed Backups, keep the previous cipher text until `storageCallback` succeeds.
     - Google Drive and iCloud keep the previous backup's key next to the new one, and recovery reads the key of the active backup.
     - `storageCallback` completes exactly this backup and confirms Portal lists it as the active backup. Calling it again is safe.
 
