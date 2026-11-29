@@ -488,17 +488,33 @@ class FirebaseAuthViewController: UIViewController {
         if !backupWithPortal {
           // Self-managed: fetch the active backup's cipher text and org shares from the custodian,
           // from the same fresh client.
-          let shares = try await fetchEjectSharesFromCustodian(
-            exchangeUserId: user.exchangeUserId,
+          let activeClient = try await portal.api.getClient()
+          cipherText = try await fetchCipherTextFromCustodian(
+            storage: .custodian(exchangeUserId: user.exchangeUserId),
             backupMethod: .Firebase,
-            client: portal.api.getClient(),
-            includeSolanaShare: true,
+            client: activeClient,
             custodianServerUrl: config.custodianServerUrl,
             requests: requests
           )
-          cipherText = shares.cipherText
-          organizationShare = shares.organizationShare
-          organizationSolanaShare = shares.organizationSolanaShare
+
+          organizationShare = try await fetchOrganizationShareFromCustodian(
+            exchangeUserId: user.exchangeUserId,
+            backupMethod: .Firebase,
+            curve: .SECP256K1,
+            client: activeClient,
+            custodianServerUrl: config.custodianServerUrl,
+            requests: requests
+          )
+
+          // Try to get Solana org share
+          organizationSolanaShare = try? await fetchOrganizationShareFromCustodian(
+            exchangeUserId: user.exchangeUserId,
+            backupMethod: .Firebase,
+            curve: .ED25519,
+            client: activeClient,
+            custodianServerUrl: config.custodianServerUrl,
+            requests: requests
+          )
         } else {
           // Portal-managed: call prepare-eject for each wallet
           var walletId: String?

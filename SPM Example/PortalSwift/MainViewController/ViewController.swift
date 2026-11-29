@@ -373,16 +373,23 @@ class ViewController: UIViewController, UITextFieldDelegate {
     if !backupWithPortal {
       // The active backup's cipher text and organization shares, from the same fresh client: a
       // re-backup that never completed leaves its own next to them.
-      let shares = try await fetchEjectSharesFromCustodian(
-        exchangeUserId: user.exchangeUserId,
+      let activeClient = try await portal.api.getClient()
+      cipherText = try await fetchCipherTextFromCustodian(
+        storage: .custodian(exchangeUserId: user.exchangeUserId),
         backupMethod: withBackupMethod,
-        client: portal.api.getClient(),
-        includeSolanaShare: false,
+        client: activeClient,
         custodianServerUrl: config.custodianServerUrl,
         requests: requests
       )
-      cipherText = shares.cipherText
-      organizationShare = shares.organizationShare
+
+      organizationShare = try await fetchOrganizationShareFromCustodian(
+        exchangeUserId: user.exchangeUserId,
+        backupMethod: withBackupMethod,
+        curve: .SECP256K1,
+        client: activeClient,
+        custodianServerUrl: config.custodianServerUrl,
+        requests: requests
+      )
     } else {
       var walletId: String? = nil
 
@@ -452,17 +459,32 @@ class ViewController: UIViewController, UITextFieldDelegate {
     if !backupWithPortal {
       // The active backup's cipher text and organization shares, from the same fresh client: a
       // re-backup that never completed leaves its own next to them.
-      let shares = try await fetchEjectSharesFromCustodian(
-        exchangeUserId: user.exchangeUserId,
+      let activeClient = try await portal.api.getClient()
+      cipherText = try await fetchCipherTextFromCustodian(
+        storage: .custodian(exchangeUserId: user.exchangeUserId),
         backupMethod: withBackupMethod,
-        client: portal.api.getClient(),
-        includeSolanaShare: true,
+        client: activeClient,
         custodianServerUrl: config.custodianServerUrl,
         requests: requests
       )
-      cipherText = shares.cipherText
-      organizationShare = shares.organizationShare
-      organizationSolanaShare = shares.organizationSolanaShare
+
+      organizationShare = try await fetchOrganizationShareFromCustodian(
+        exchangeUserId: user.exchangeUserId,
+        backupMethod: withBackupMethod,
+        curve: .SECP256K1,
+        client: activeClient,
+        custodianServerUrl: config.custodianServerUrl,
+        requests: requests
+      )
+
+      organizationSolanaShare = try? await fetchOrganizationShareFromCustodian(
+        exchangeUserId: user.exchangeUserId,
+        backupMethod: withBackupMethod,
+        curve: .ED25519,
+        client: activeClient,
+        custodianServerUrl: config.custodianServerUrl,
+        requests: requests
+      )
     } else {
       var walletId: String?
       var walletIdEd25519: String? = nil
