@@ -39,6 +39,15 @@ public class MockGDriveStorage: GDriveStorage {
     return true
   }
 
+  // Reads the single mock key instead of listing Drive files.
+  override public func readFirstMatchingKey(
+    backupSharePairIds _: [String],
+    matches: (String) async throws -> Bool
+  ) async throws -> String? {
+    let key = try await read()
+    return try await matches(key) ? key : nil
+  }
+
   override public func validateOperations() async throws -> Bool {
     return true
   }

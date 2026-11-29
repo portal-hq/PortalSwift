@@ -877,17 +877,89 @@ public final class Portal: PortalProtocol {
   ///
   /// - Throws: Various backup method-specific errors if the backup process fails
   ///
-  /// - Note: The backup process is not complete until the storageCallback is executed successfully.
-  ///   The callback updates the server state and refreshes local metadata.
+  /// - Note: With Portal-Managed Backups, the backup is complete when this returns. With
+  ///   Self-Managed Backups, it is not complete until the storageCallback succeeds: the callback
+  ///   marks exactly this backup's share pairs as stored, confirms Portal lists them as the
+  ///   active backup, and refreshes local metadata. Until a backup completes, Portal keeps the
+  ///   previous backup active. If the callback throws:
+  ///   - A 404 (`PortalRequestsError.clientError`): a newer backup replaced this one, so its
+  ///     cipher text can never become active. Keep the previous cipher text as the current one,
+  ///     and run the backup again.
+  ///   - `MpcError.backupCompletionNotConfirmed`: Portal accepted the completion but lists
+  ///     another backup as active. Keep both cipher texts, since recovery uses the one stored
+  ///     for the active backup, and run the backup again.
+  ///   - Any other error: the backup may still have completed. Keep both cipher texts and call
+  ///     the callback again, which is safe to repeat.
+  ///   If Portal accepts the completion but can't be read back, the callback resolves without
+  ///   confirming it; the next backup that completes resolves that.
+  ///   To store the cipher text yourself, prefer `backupWalletWithResult`, which also returns
+  ///   the backup share pair ids.
   public func backupWallet(
     _ method: BackupMethods,
     usingProgressCallback: ((MpcStatus) -> Void)? = nil
   ) async throws -> (cipherText: String, storageCallback: () async throws -> Void) {
-    // Run backup
+    let result = try await backupWalletWithResult(method, usingProgressCallback: usingProgressCallback)
+
+    return (
+      cipherText: result.cipherText,
+      storageCallback: result.storageCallback
+    )
+  }
+
+  /// Backs up the wallet like `backupWallet`, and also returns the backup share pairs the backup
+  /// created, for apps that store the cipher text themselves.
+  ///
+  /// Portal keeps the previous backup as the active one until this backup completes, so an
+  /// interrupted backup leaves the previous one recoverable:
+  /// - **Portal-Managed Backups:** Portal stores the cipher text, and the backup is already
+  ///   complete when this returns. `storageCallback` only confirms it again.
+  /// - **Self-Managed Backups:** store `cipherText` under every id in `backupSharePairIds`, next to
+  ///   the previous backup's cipher text, then call `storageCallback`. Recovery uses the cipher
+  ///   text stored for the active pair (see `recoverWallet`). If you also keep one cipher text per
+  ///   backup method, make this one current only once `api.getClient()` lists every id in
+  ///   `backupSharePairIds` as a completed pair for the method, since `storageCallback` also
+  ///   resolves when Portal can't be read back. `storageCallback` marks exactly these pairs as
+  ///   stored and confirms Portal lists them as the active backup. If the callback throws:
+  ///     - A 404 (`PortalRequestsError.clientError`): a newer backup replaced this one, so its
+  ///       cipher text can never become active. Keep the previous cipher text as the current
+  ///       one, and run the backup again.
+  ///     - `MpcError.backupCompletionNotConfirmed`: Portal accepted the completion but lists
+  ///       another backup as active. Keep both cipher texts, since recovery uses the one stored
+  ///       for the active backup, and run the backup again.
+  ///     - Any other error: the backup may still have completed. Keep both cipher texts and
+  ///       call the callback again, which is safe to repeat.
+  ///
+  /// - Parameters:
+  ///   - method: The backup method to use.
+  ///   - usingProgressCallback: Optional callback to track the backup progress.
+  /// - Returns: The cipher text, the backup share pair ids (one per curve) and the storage callback.
+  public func backupWalletWithResult(
+    _ method: BackupMethods,
+    usingProgressCallback: ((MpcStatus) -> Void)? = nil
+  ) async throws -> PortalBackupWalletResult {
     let response = try await mpc.backup(method, usingProgressCallback: usingProgressCallback)
 
-    // Build the storage callback — reuse the backup operation's trace ID for correlation.
-    let storageCallback: () async throws -> Void = {
+    return PortalBackupWalletResult(
+      cipherText: response.cipherText,
+      backupSharePairIds: response.shareIds,
+      storageCallback: storageCallback(for: response)
+    )
+  }
+
+  /// The callback that completes a backup: the MPC layer's own when it built one, otherwise one
+  /// that marks the response's share pairs as stored, as earlier versions did.
+  private func storageCallback(for response: PortalMpcBackupResponse) -> () async throws -> Void {
+    if let completeBackup = response.completeBackup {
+      // `PortalMpc` holds the API and the keychain weakly. The callback keeps this `Portal`, and
+      // with it both, alive until it runs, as the callback of earlier versions did.
+      return { [self] in
+        defer { withExtendedLifetime(self) {} }
+        try await completeBackup()
+      }
+    }
+
+    // Reuse the backup operation's trace ID for correlation.
+    return {
       try await self.api.updateShareStatus(
         .backup,
         status: .STORED_CLIENT_BACKUP_SHARE,
@@ -897,11 +969,6 @@ public final class Portal: PortalProtocol {
       try await self.api.refreshClient(traceId: response.traceId)
       try await self.keychain.loadMetadata()
     }
-
-    return (
-      cipherText: response.cipherText,
-      storageCallback: storageCallback
-    )
   }
 
   /// Creates a new wallet and generates addresses for supported chains.
@@ -995,6 +1062,11 @@ public final class Portal: PortalProtocol {
   ///
   /// - Note: This method only returns the Ethereum private key. For multi-chain support,
   ///   use `ejectPrivateKeys()` instead.
+  ///
+  /// - Note: With Self-Managed Backups, pass the cipher text and the organization backup share of
+  ///   the same backup: the one Portal lists as active, whose SECP256K1 backup share pair you can
+  ///   read from `portal.api.getClient()`. After an interrupted re-backup, the newest
+  ///   organization share can belong to the backup that never completed.
   public func eject(
     _ method: BackupMethods,
     withCipherText: String? = nil,
@@ -1043,6 +1115,11 @@ public final class Portal: PortalProtocol {
   ///
   /// - Note: This is the multi-chain version of `eject()`. Use this method when you need to
   ///   retrieve private keys for multiple chains simultaneously.
+  ///
+  /// - Note: With Self-Managed Backups, pass the cipher text and the organization backup shares of
+  ///   the same backup: the one Portal lists as active, whose backup share pair per wallet you can
+  ///   read from `portal.api.getClient()`. After an interrupted re-backup, the newest
+  ///   organization shares can belong to the backup that never completed.
   public func ejectPrivateKeys(
     _ method: BackupMethods,
     withCipherText: String? = nil,
@@ -1093,6 +1170,17 @@ public final class Portal: PortalProtocol {
   ///
   /// - Note: The callback is invoked multiple times during the recovery process,
   ///   allowing you to update your UI with the current progress.
+  ///
+  /// - Note: Recovery uses the backup Portal lists as active for the method. With Self-Managed
+  ///   Backups, pass the cipher text of that backup: store each cipher text under every id in the
+  ///   `backupSharePairIds` `backupWalletWithResult` returned, then read the client
+  ///   (`portal.api.getClient()`) and use the cipher text stored for the SECP256K1 wallet's
+  ///   completed backup share pair for the method. A cipher text of a backup that never
+  ///   completed fails with `MpcError.backupSharePairNotActive` for Google Drive and with a
+  ///   decryption error for iCloud, local storage, Passkey, and Firebase. Password backups are
+  ///   not checked by the SDK, so Portal rejects one that never completed during recovery.
+  ///   Cipher texts stored before they were keyed by pair need a fallback, such as the one
+  ///   stored for the method.
   public func recoverWallet(
     _ method: BackupMethods,
     withCipherText: String? = nil,
@@ -1148,28 +1236,18 @@ public final class Portal: PortalProtocol {
   /// - Important: This function is only for v3 to v4 migration purposes.
   ///   New implementations should use `createWallet()` instead.
   ///
-  /// - Note: The backup process is not complete until the storageCallback is executed successfully.
+  /// - Note: With Self-Managed Backups, the backup process is not complete until the storageCallback
+  ///   succeeds. With Portal-Managed Backups, it is complete when this returns.
   public func generateSolanaWalletAndBackupShares(
     _ method: BackupMethods, usingProgressCallback: ((MpcStatus) -> Void)? = nil
   ) async throws -> (solanaAddress: String, cipherText: String, storageCallback: () async throws -> Void) {
     // Run generateSolanaWalletAndBackupShares
     let result = try await mpc.generateSolanaWalletAndBackupShares(backupMethod: method, usingProgressCallback: usingProgressCallback)
 
-    // Build the storage callback — reuse the backup operation's trace ID for correlation.
-    let storageCallback: () async throws -> Void = {
-      try await self.api.updateShareStatus(
-        .backup,
-        status: .STORED_CLIENT_BACKUP_SHARE,
-        sharePairIds: result.backupResponse.shareIds,
-        traceId: result.backupResponse.traceId
-      )
-      try await self.api.refreshClient(traceId: result.backupResponse.traceId)
-    }
-
     return (
       solanaAddress: result.solanaAddress,
       cipherText: result.backupResponse.cipherText,
-      storageCallback: storageCallback
+      storageCallback: storageCallback(for: result.backupResponse)
     )
   }
 

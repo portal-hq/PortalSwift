@@ -55,6 +55,21 @@ public protocol GDriveClientProtocol {
   func validateOperations() async throws -> Bool
   func write(_ filename: String, withContent: String) async throws -> Bool
   func recoverFiles(for hashes: [String: String], useAppDataFolder: Bool) async throws -> [String: String]
+  /// The ids of every file named `filename` (without its `.txt` extension) in the space, newest
+  /// first, across every page of results. Trashed files are included, as `getIdForFilename`
+  /// includes them. Empty when no file matches.
+  func listFileIds(named filename: String, useAppDataFolder: Bool) async throws -> [String]
+}
+
+public extension GDriveClientProtocol {
+  /// Falls back to the newest file only, for clients that cannot list every file.
+  func listFileIds(named filename: String, useAppDataFolder: Bool) async throws -> [String] {
+    do {
+      return try await [getIdForFilename(filename, useAppDataFolder: useAppDataFolder)]
+    } catch GDriveClientError.noFileFound {
+      return []
+    }
+  }
 }
 
 public class GDriveClient: GDriveClientProtocol {
@@ -88,6 +103,9 @@ public class GDriveClient: GDriveClientProtocol {
   private var _view: UIViewController?
   private var baseUrl: String = "https://www.googleapis.com"
   private let boundary: String = "portal-backup-share"
+  private static let fileListPageSize = 100
+  /// Unreserved characters only, so a page token's `+`, `/`, `=` or `&` cannot change the query.
+  private static let queryValueAllowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
   private let decoder = JSONDecoder()
   private let logger = PortalLogger.shared
   private let requests: PortalRequestsProtocol
@@ -257,12 +275,13 @@ public class GDriveClient: GDriveClientProtocol {
       throw GDriveClientError.userNotAuthenticated
     }
 
-    guard try await self.write(mockFileName, withContent: mockContent) else {
+    // The id of the file just written: `write` no longer replaces a file with the same name, so
+    // looking the name up could find a test file an interrupted check left behind.
+    let useAppDataFolder = backupOption?.usesAppDataFolder ?? false
+    let fileId = try await writeFile(mockFileName + ".txt", withContent: mockContent, andAccessToken: accessToken, useAppDataFolder: useAppDataFolder)
+    guard !fileId.isEmpty else {
       throw GDriveClientError.unableToWriteToGDrive
     }
-
-    let useAppDataFolder = backupOption?.usesAppDataFolder ?? false
-    let fileId = try await getIdForFilename(mockFileName, useAppDataFolder: useAppDataFolder)
 
     let fileContents = try await read(fileId)
     guard fileContents == mockContent else {
@@ -287,24 +306,56 @@ public class GDriveClient: GDriveClientProtocol {
 
     let useAppDataFolder = backupOption?.usesAppDataFolder ?? false
 
-    do {
-      let existingFileId = try await getIdForFilename(filename, useAppDataFolder: useAppDataFolder)
-      guard try await self.delete(existingFileId) else {
-        throw GDriveClientError.unableToDeleteFromGDrive
+    // The new file is uploaded next to any file with the same name. Deleting the existing file
+    // first would remove the key of the backup that is still active until the new backup
+    // completes, so an interrupted re-backup would leave no recoverable backup. Recovery tries
+    // every file with the name (see `listFileIds`).
+    let fileId = try await writeFile(filenameWithExtension, withContent: withContent, andAccessToken: accessToken, useAppDataFolder: useAppDataFolder)
+
+    return !fileId.isEmpty
+  }
+
+  public func listFileIds(named filename: String, useAppDataFolder: Bool) async throws -> [String] {
+    guard let auth = auth else {
+      self.logger.error("GDriveClient.listFileIds() - Authentication not initialized. GDrive config has not been set yet.")
+      throw GDriveClientError.authenticationNotInitialized("Please call Portal.setGDriveConfiguration() to configure GoogleDrive")
+    }
+
+    let filenameWithExtension = filename + ".txt"
+    guard let query = "name='\(filenameWithExtension)'".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
+      throw GDriveClientError.unableToBuildGDriveQuery
+    }
+    let spaces = useAppDataFolder ? "spaces=appDataFolder" : "corpora=user"
+
+    var fileIds: [String] = []
+    var pageToken: String?
+
+    repeat {
+      let accessToken = await auth.getAccessToken()
+      if accessToken.isEmpty {
+        throw GDriveClientError.userNotAuthenticated
       }
 
-      let fileId = try await writeFile(filenameWithExtension, withContent: withContent, andAccessToken: accessToken, useAppDataFolder: useAppDataFolder)
+      var urlString = "\(baseUrl)/drive/v3/files?\(spaces)&q=\(query)&orderBy=modifiedTime%20desc&pageSize=\(Self.fileListPageSize)"
+      if let pageToken {
+        guard let encodedPageToken = pageToken.addingPercentEncoding(withAllowedCharacters: Self.queryValueAllowed) else {
+          throw GDriveClientError.unableToBuildGDriveQuery
+        }
+        urlString += "&pageToken=\(encodedPageToken)"
+      }
+      guard let url = URL(string: urlString) else {
+        throw URLError(.badURL)
+      }
 
-      return !fileId.isEmpty
-    } catch GDriveClientError.userNotAuthenticated {
-      // The fallback below exists for "no existing file to replace"; running it
-      // after a declined recovery sign-in would present the sheet a second time.
-      throw GDriveClientError.userNotAuthenticated
-    } catch {
-      let fileId = try await writeFile(filenameWithExtension, withContent: withContent, andAccessToken: accessToken, useAppDataFolder: useAppDataFolder)
+      let page = try await sendAuthorized(auth, accessToken) { token in
+        try await requests.execute(request: PortalAPIRequest(url: url, bearerToken: token), mappingInResponse: GDriveFilesListResponse.self)
+      }
 
-      return !fileId.isEmpty
-    }
+      fileIds.append(contentsOf: page.files.map(\.id))
+      pageToken = page.nextPageToken.flatMap { $0.isEmpty ? nil : $0 }
+    } while pageToken != nil
+
+    return fileIds
   }
 
   public func recoverFiles(for hashes: [String: String], useAppDataFolder: Bool) async throws -> [String: String] {
