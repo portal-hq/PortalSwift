@@ -231,38 +231,71 @@ func fetchCipherTextFromCustodian(
   return try await fetch(byMethodPath)
 }
 
-/// Reads the organization backup share of the active backup on `curve` from the demo custodian,
-/// for a self-managed eject. It must come from the same backup as the cipher text: the custodian
-/// keeps every backup's share, so the newest one for the method can belong to a re-backup that
-/// never completed. A 404 for the pair (a share stored before shares were keyed by pair) falls
-/// back to the method's newest share.
-func fetchOrganizationShareFromCustodian(
+/// The custodian shares a self-managed eject needs, all from the active backup.
+///
+/// The cipher text and the SECP256K1 organization share are read by the SECP256K1 wallet's active
+/// pair, and the ED25519 organization share, with `includeSolanaShare`, by the ED25519 wallet's.
+/// The custodian keeps every backup's shares, so reading by backup method alone can return those
+/// of a re-backup that never completed. If it has nothing for one of the pairs (a 404, for shares
+/// stored before they were keyed by pair), every share is read by backup method instead, so an
+/// eject never combines shares of two backups. The Solana share is optional: a failure to read it
+/// leaves it `nil`.
+func fetchEjectSharesFromCustodian(
   exchangeUserId: String,
   backupMethod: BackupMethods,
-  curve: PortalCurve,
   client: ClientResponse,
+  includeSolanaShare: Bool,
   custodianServerUrl: String,
   requests: PortalRequestsProtocol
-) async throws -> String {
-  let byMethodPath = "/mobile/\(exchangeUserId)/org-share/fetch?backupMethod=\(backupMethod.rawValue)-\(curve.rawValue)"
-
-  func fetch(_ path: String) async throws -> String {
+) async throws -> (cipherText: String, organizationShare: String, organizationSolanaShare: String?) {
+  func fetch<Response: Decodable>(_ path: String, as _: Response.Type) async throws -> Response {
     guard let url = URL(string: "\(custodianServerUrl)\(path)") else {
       throw URLError(.badURL)
     }
-    let request = PortalAPIRequest.custodian(url: url)
-    return try await requests.execute(request: request, mappingInResponse: OrgShareResult.self).orgShare
+    return try await requests.execute(request: PortalAPIRequest.custodian(url: url), mappingInResponse: Response.self)
   }
 
-  if let backupSharePairId = activeBackupSharePairId(in: client, for: backupMethod, curve: curve),
-     let encodedPairId = backupSharePairId.addingPercentEncoding(withAllowedCharacters: .alphanumerics)
-  {
+  func pairQuery(_ backupSharePairId: String?) throws -> String {
+    guard let backupSharePairId else {
+      return ""
+    }
+    guard let encodedPairId = backupSharePairId.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else {
+      throw URLError(.badURL)
+    }
+    return "&backupSharePairId=\(encodedPairId)"
+  }
+
+  func cipherText(_ backupSharePairId: String?) async throws -> String {
+    let path = try "/mobile/\(exchangeUserId)/cipher-text/fetch?backupMethod=\(backupMethod.rawValue)\(pairQuery(backupSharePairId))"
+    return try await fetch(path, as: CipherTextResult.self).cipherText
+  }
+
+  func organizationShare(_ curve: PortalCurve, _ backupSharePairId: String?) async throws -> String {
+    let path = try "/mobile/\(exchangeUserId)/org-share/fetch?backupMethod=\(backupMethod.rawValue)-\(curve.rawValue)\(pairQuery(backupSharePairId))"
+    return try await fetch(path, as: OrgShareResult.self).orgShare
+  }
+
+  if let secp256k1PairId = activeBackupSharePairId(in: client, for: backupMethod, curve: .SECP256K1) {
     do {
-      return try await fetch("\(byMethodPath)&backupSharePairId=\(encodedPairId)")
+      let secp256k1Share = try await organizationShare(.SECP256K1, secp256k1PairId)
+      let activeCipherText = try await cipherText(secp256k1PairId)
+      var solanaShare: String?
+      if includeSolanaShare, let ed25519PairId = activeBackupSharePairId(in: client, for: backupMethod, curve: .ED25519) {
+        do {
+          solanaShare = try await organizationShare(.ED25519, ed25519PairId)
+        } catch where !isNotFound(error) {
+          // Optional: the eject goes ahead without the Solana share. A 404 reads every share by
+          // backup method below.
+        }
+      }
+      return (activeCipherText, secp256k1Share, solanaShare)
     } catch where isNotFound(error) {
-      // Stored before shares were keyed by pair: read the method's newest instead.
+      // Stored before shares were keyed by pair: read every share by backup method instead.
     }
   }
 
-  return try await fetch(byMethodPath)
+  let secp256k1Share = try await organizationShare(.SECP256K1, nil)
+  let methodCipherText = try await cipherText(nil)
+  let solanaShare = includeSolanaShare ? try? await organizationShare(.ED25519, nil) : nil
+  return (methodCipherText, secp256k1Share, solanaShare)
 }
