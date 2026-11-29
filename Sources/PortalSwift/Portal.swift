@@ -913,9 +913,13 @@ public final class Portal: PortalProtocol {
   /// interrupted backup leaves the previous one recoverable:
   /// - **Portal-Managed Backups:** Portal stores the cipher text, and the backup is already
   ///   complete when this returns. `storageCallback` only confirms it again.
-  /// - **Self-Managed Backups:** store `cipherText` next to the current one, under every id in
-  ///   `backupSharePairIds`, call `storageCallback`, and only then make it the current one. `storageCallback` marks exactly these pairs as stored and confirms Portal
-  ///   lists them as the active backup. If the callback throws:
+  /// - **Self-Managed Backups:** store `cipherText` under every id in `backupSharePairIds`, next to
+  ///   the previous backup's cipher text, then call `storageCallback`. Recovery uses the cipher
+  ///   text stored for the active pair (see `recoverWallet`). If you also keep one cipher text per
+  ///   backup method, make this one current only once `api.getClient()` lists every id in
+  ///   `backupSharePairIds` as a completed pair for the method, since `storageCallback` also
+  ///   resolves when Portal can't be read back. `storageCallback` marks exactly these pairs as
+  ///   stored and confirms Portal lists them as the active backup. If the callback throws:
   ///     - A 404 (`PortalRequestsError.clientError`): a newer backup replaced this one, so its
   ///       cipher text can never become active. Keep the previous cipher text as the current
   ///       one, and run the backup again.
