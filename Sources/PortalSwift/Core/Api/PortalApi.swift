@@ -11,6 +11,9 @@ import Foundation
 public protocol PortalApiProtocol: AnyObject {
   var client: ClientResponse? { get async throws }
   var yieldxyz: PortalYieldXyzApiProtocol { get }
+  var yieldxyzPerps: PortalYieldXyzPerpsApiProtocol { get }
+  var yieldxyzBorrow: PortalYieldXyzBorrowApiProtocol { get }
+  var agg: PortalAggApiProtocol { get }
   var lifi: PortalLifiTradingApiProtocol { get }
   var zeroX: PortalZeroXTradingApiProtocol { get }
   var hypernative: PortalHypernativeApiProtocol { get }
@@ -18,6 +21,7 @@ public protocol PortalApiProtocol: AnyObject {
   var delegations: PortalDelegationsApiProtocol { get }
   var evmAccountType: PortalEvmAccountTypeApiProtocol { get }
   var noah: PortalNoahApiProtocol { get }
+  var meld: PortalMeldApiProtocol { get }
 
   func eject(traceId: String?) async throws -> String
   func fund(chainId: String, params: FundParams) async throws -> FundResponse
@@ -43,6 +47,10 @@ public protocol PortalApiProtocol: AnyObject {
   func getAssets(_ chainId: String) async throws -> AssetsResponse
   func getTransactionDetails(chain: String, signature: String) async throws -> GetTransactionDetailsResponse
   func getWalletCapabilities(traceId: String?) async throws -> WalletCapabilitiesResponse
+  /// The client's Passkey PRF credential record, or `nil` when the client has not enrolled one.
+  func getPasskeyPrfCredential(traceId: String?) async throws -> PasskeyPrfCredential?
+  /// Stores the client's Passkey PRF credential record and returns the record Portal holds.
+  func storePasskeyPrfCredential(_ credential: PasskeyPrfCredential, traceId: String?) async throws -> PasskeyPrfCredential
 
   // deprecated functions
   @available(*, deprecated, message: "This function has been moved to 'Portal'. Please use 'Portal.getBalances()' instead.") // this func need to be private thats why we deprecate it to move it to private later
@@ -112,6 +120,17 @@ public extension PortalApiProtocol {
 
   func getWalletCapabilities() async throws -> WalletCapabilitiesResponse {
     try await getWalletCapabilities(traceId: nil)
+  }
+
+  /// Default for conformers written before Passkey PRF existed, so adding the requirement does
+  /// not break them. `PortalApi` implements it.
+  func getPasskeyPrfCredential(traceId _: String?) async throws -> PasskeyPrfCredential? {
+    throw PasskeyPrfStorageError.apiUnsupported
+  }
+
+  /// Default for conformers written before Passkey PRF existed. `PortalApi` implements it.
+  func storePasskeyPrfCredential(_: PasskeyPrfCredential, traceId _: String?) async throws -> PasskeyPrfCredential {
+    throw PasskeyPrfStorageError.apiUnsupported
   }
 
   func buildEip155Transaction(chainId: String, params: BuildTransactionParam) async throws -> BuildEip115TransactionResponse {
@@ -191,6 +210,27 @@ public class PortalApi: PortalApiProtocol {
     requests: self.requests
   )
 
+  /// Access to Yield.xyz Perps integration functionality.
+  public lazy var yieldxyzPerps: PortalYieldXyzPerpsApiProtocol = PortalYieldXyzPerpsApi(
+    credentials: self.credentials,
+    apiHost: self.baseUrl.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: ""),
+    requests: self.requests
+  )
+
+  /// Access to Yield.xyz Borrow integration functionality.
+  public lazy var yieldxyzBorrow: PortalYieldXyzBorrowApiProtocol = PortalYieldXyzBorrowApi(
+    credentials: self.credentials,
+    apiHost: self.baseUrl.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: ""),
+    requests: self.requests
+  )
+
+  /// Access to the Agg prediction-markets integration: one method per route.
+  public lazy var agg: PortalAggApiProtocol = PortalAggApi(
+    credentials: self.credentials,
+    apiHost: self.baseUrl.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: ""),
+    requests: self.requests
+  )
+
   /// Access to Lifi trading integration functionality.
   public lazy var lifi: PortalLifiTradingApiProtocol = PortalLifiTradingApi(
     credentials: self.credentials,
@@ -235,6 +275,13 @@ public class PortalApi: PortalApiProtocol {
 
   /// Access to Noah ramps integration functionality.
   public lazy var noah: PortalNoahApiProtocol = PortalNoahApi(
+    credentials: self.credentials,
+    apiHost: self.baseUrl.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: ""),
+    requests: self.requests
+  )
+
+  /// Access to Meld ramps integration functionality.
+  public lazy var meld: PortalMeldApiProtocol = PortalMeldApi(
     credentials: self.credentials,
     apiHost: self.baseUrl.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: ""),
     requests: self.requests
@@ -432,6 +479,38 @@ public class PortalApi: PortalApiProtocol {
 
     throw URLError(.badURL)
   }
+
+  /// Reads the client's Passkey PRF credential record. A 404 means the client has not enrolled
+  /// one and is returned as `nil`; the record is unwrapped from Portal's `{ data, metadata }`
+  /// envelope.
+  public func getPasskeyPrfCredential(traceId: String? = nil) async throws -> PasskeyPrfCredential? {
+    let traceId = traceId ?? generateTraceId()
+    guard let url = URL(string: "\(baseUrl)\(Self.passkeyPrfCredentialPath)") else {
+      throw URLError(.badURL)
+    }
+
+    do {
+      let response = try await get(url, traceId: traceId, mappingInResponse: PasskeyPrfCredentialEnvelope.self)
+      return response.data
+    } catch let error as PortalRequestsError where error.statusCode == 404 {
+      // Not having enrolled yet is an answer, not a failure.
+      return nil
+    }
+  }
+
+  /// Stores the client's Passkey PRF credential record. The record is write-once: the PUT is
+  /// idempotent for the same credential and answers 409 when a different one is already stored.
+  public func storePasskeyPrfCredential(_ credential: PasskeyPrfCredential, traceId: String? = nil) async throws -> PasskeyPrfCredential {
+    let traceId = traceId ?? generateTraceId()
+    guard let url = URL(string: "\(baseUrl)\(Self.passkeyPrfCredentialPath)") else {
+      throw URLError(.badURL)
+    }
+
+    let response = try await put(url, andPayload: credential, traceId: traceId, mappingInResponse: PasskeyPrfCredentialEnvelope.self)
+    return response.data
+  }
+
+  static let passkeyPrfCredentialPath = "/api/v3/clients/me/passkey-prf-credential"
 
   public func getSources(_ swapsApiKey: String, forChainId: String) async throws -> [String: String] {
     let traceId = generateTraceId()
@@ -792,8 +871,12 @@ public class PortalApi: PortalApiProtocol {
    * Private functions
    *******************************************/
 
+  /// The end of the URL of the request that builds a `sendAsset` transaction; `PortalSendFailure`
+  /// recognises a failed build by it.
+  static let buildTransactionPathSuffix = "/assets/send/build-transaction"
+
   private func getBuildTransactionUrl(chainId: String) -> URL? {
-    return URL(string: "\(baseUrl)/api/v3/clients/me/chains/\(chainId)/assets/send/build-transaction")
+    return URL(string: "\(baseUrl)/api/v3/clients/me/chains/\(chainId)\(Self.buildTransactionPathSuffix)")
   }
 
   // Every helper resolves the bearer at the moment the request is built — never earlier, never

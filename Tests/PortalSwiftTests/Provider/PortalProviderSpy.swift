@@ -84,6 +84,12 @@ class PortalProviderSpy: PortalProviderProtocol {
   private(set) var requestOptionsMethodParam: PortalRequestMethod?
   private(set) var requestOptionsParamsParam: [AnyCodable]?
   private(set) var requestOptionsOptionsParam: RequestOptions?
+  /// Every call, in order.
+  private(set) var requestOptionsHistory: [(chainId: String, method: PortalRequestMethod, params: [AnyCodable]?, options: RequestOptions?)] = []
+  /// The `result` returned per method; `""` for a method not listed.
+  var requestOptionsReturnValues: [PortalRequestMethod: Any] = [:]
+  /// Thrown by every call when set.
+  var requestOptionsError: Error?
 
   func request(chainId: String, method: PortalRequestMethod, params: [AnyCodable]?, options: RequestOptions?) async throws -> PortalProviderResult {
     requestOptionsCallsCount += 1
@@ -91,7 +97,11 @@ class PortalProviderSpy: PortalProviderProtocol {
     requestOptionsMethodParam = method
     requestOptionsParamsParam = params
     requestOptionsOptionsParam = options
-    return PortalProviderResult(id: "", result: "")
+    requestOptionsHistory.append((chainId, method, params, options))
+    if let requestOptionsError {
+      throw requestOptionsError
+    }
+    return PortalProviderResult(id: "", result: requestOptionsReturnValues[method] ?? "")
   }
 
   // Tracking variables for the async `request` function with PortalRequestMethod
@@ -172,9 +182,15 @@ class PortalProviderSpy: PortalProviderProtocol {
   private(set) var getRpcUrlCallsCount = 0
   private(set) var getRpcUrlChainIdParam: String?
 
+  /// Thrown by `getRpcUrl` when set, as for a chain with no RPC endpoint configured.
+  var getRpcUrlError: Error?
+
   func getRpcUrl(_ chainId: String) throws -> String {
     getRpcUrlCallsCount += 1
     getRpcUrlChainIdParam = chainId
+    if let getRpcUrlError {
+      throw getRpcUrlError
+    }
     return ""
   }
 

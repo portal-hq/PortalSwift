@@ -2154,6 +2154,7 @@ extension PortalMpcTests {
 
 extension PortalMpcTests {
   @available(iOS 16, *)
+  @MainActor
   func test_setPasskeyAuthenticationAnchor_willThrowCorrectError_whenThereIsNoPassKeyStorage() async throws {
     // given
     initPortalMpcWith(
@@ -2165,15 +2166,16 @@ extension PortalMpcTests {
       _ = try await mpc?.setPasskeyAuthenticationAnchor(UIWindow())
     } catch {
       // then
-      XCTAssertEqual(error as? MpcError, MpcError.backupMethodNotRegistered("PortalMpc.setPasskeyAuthenticationAnchor() - Could not find an instance of `PasskeyStorage`. Please use `portal.registerBackupMethod()`"))
+      XCTAssertEqual(error as? MpcError, MpcError.backupMethodNotRegistered("PortalMpc.setPasskeyAuthenticationAnchor() - Could not find an instance of `PasskeyStorage` or `PasskeyPrfStorage`. Please use `portal.registerBackupMethod()`"))
     }
   }
 
   @available(iOS 16, *)
+  @MainActor
   func test_setPasskeyAuthenticationAnchor_willPassCorrectView_toPasskeyStorage() async throws {
     // given
     let passkeyStorage = PasskeyStorage()
-    let anchor = await UIWindow()
+    let anchor = UIWindow()
     initPortalMpcWith(
       passKeyStorage: passkeyStorage
     )

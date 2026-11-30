@@ -267,6 +267,9 @@ private final class StubPortal: PortalProtocol {
   lazy var yield: Yield = .init(api: self.api)
   lazy var ramps: Ramps = .init(api: self.api)
   lazy var trading: Trading = .init(api: self.api)
+  lazy var perps: Perps = .init(api: self.api)
+  lazy var borrow: Borrow = .init(api: self.api)
+  lazy var predictionMarkets: PredictionMarkets = .init(api: self.api)
   lazy var security: Security = .init(api: self.api)
   lazy var delegations: DelegationsProtocol = Delegations(api: self.api.delegations)
   lazy var evmAccountType: EvmAccountTypeProtocol = EvmAccountType(api: self.api.evmAccountType, portal: nil)
@@ -1176,6 +1179,16 @@ extension PortalCredentialsTests {
     handle.cancel()
     let fired = await waitUntil(timeout: 0.3) { recorder.deliveries > 0 }
     XCTAssertFalse(fired, "A conformer without a session has nothing to report.")
+  }
+
+  func test_PortalProtocol_setPasskeyPrfUser_defaultImplementation_willThrowNotRegistered() throws {
+    let conformer: PortalProtocol = try StubPortal()
+
+    XCTAssertThrowsError(try conformer.setPasskeyPrfUser(PasskeyPrfUser(name: "jane", displayName: "Jane"))) { error in
+      guard case MpcError.backupMethodNotRegistered = error else {
+        return XCTFail("Expected backupMethodNotRegistered, got \(error)")
+      }
+    }
   }
 
   @available(*, deprecated, message: "Reads the deprecated apiKey bridge on purpose.")

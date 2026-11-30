@@ -130,6 +130,8 @@ class ViewController: UIViewController, UITextFieldDelegate {
 
   @IBOutlet var passkeyBackupButton: UIButton?
   @IBOutlet var passkeyRecoverButton: UIButton?
+  @IBOutlet var passkeyPrfBackupButton: UIButton?
+  @IBOutlet var passkeyPrfRecoverButton: UIButton?
   @IBOutlet var passwordBackupButton: UIButton!
   @IBOutlet var passwordRecoverButton: UIButton!
   @IBOutlet var gdriveBackupButton: UIButton!
@@ -210,7 +212,10 @@ class ViewController: UIViewController, UITextFieldDelegate {
     static let toChainId = "eip155:143" // Monad Mainnet
     static let fromToken = "MON"
     static let toToken = "USDC"
-    static let fromAmount = "0.1"
+    /// LiFi requires `fromAmount` in the token's smallest (base) units as an integer string
+    /// (it must pass "isBigNumberish" validation), NOT a human-readable decimal like "0.1".
+    /// 0.1 MON (18 decimals) = 100000000000000000.
+    static let fromAmount = "100000000000000000"
   }
 
   // Set up the scroll view
@@ -1111,6 +1116,7 @@ class ViewController: UIViewController, UITextFieldDelegate {
       portal.setLogLevel(.debug)
       try portal.setGDriveConfiguration(clientId: config.googleClientId, backupOption: .appDataFolder)
       try portal.setGDriveView(self)
+      self.registerPasskeyPrfBackup(portal, relyingParty: config.relyingParty)
       // `viewDidAppear` re-applies this: the window is nil on the launch path, and a force unwrap
       // here used to crash the app when a restore beat the first layout.
       if let window = view.window {
@@ -1379,6 +1385,8 @@ class ViewController: UIViewController, UITextFieldDelegate {
           self.iCloudBackupButton?.isHidden = !walletExists || !isWalletOnDevice
           self.passkeyBackupButton?.isEnabled = walletExists && isWalletOnDevice
           self.passkeyBackupButton?.isHidden = !walletExists || !isWalletOnDevice
+          self.passkeyPrfBackupButton?.isEnabled = walletExists && isWalletOnDevice && self.isPasskeyPrfAvailable
+          self.passkeyPrfBackupButton?.isHidden = !walletExists || !isWalletOnDevice
           self.passwordBackupButton?.isEnabled = walletExists && isWalletOnDevice
           self.passwordBackupButton?.isHidden = !walletExists || !isWalletOnDevice
 
@@ -1392,6 +1400,8 @@ class ViewController: UIViewController, UITextFieldDelegate {
           self.iCloudRecoverButton?.isHidden = !walletExists
           self.passkeyRecoverButton?.isEnabled = availableRecoveryMethods.contains(.Passkey)
           self.passkeyRecoverButton?.isHidden = !walletExists
+          self.passkeyPrfRecoverButton?.isEnabled = availableRecoveryMethods.contains(.PasskeyPrf) && self.isPasskeyPrfAvailable
+          self.passkeyPrfRecoverButton?.isHidden = !walletExists
           self.passwordRecoverButton?.isEnabled = availableRecoveryMethods.contains(.Password)
           self.passwordRecoverButton?.isHidden = !walletExists
 
@@ -3732,17 +3742,12 @@ extension ViewController {
           return
         }
 
-        // LiFi /routes requires fromAmount in the token's smallest (base) units as an integer
-        // string (must pass "isBigNumberish" validation), NOT a human-readable decimal like "0.1".
-        // 0.1 MON (18 decimals) = 100000000000000000.
-        let amountInBaseUnits = "100000000000000000"
-
         let params = LifiTradeAssetParams(
           fromChain: TradingConfig.fromChainId,
           toChain: TradingConfig.toChainId,
           fromToken: TradingConfig.fromToken,
           toToken: TradingConfig.toToken,
-          amount: amountInBaseUnits,
+          amount: TradingConfig.fromAmount,
           fromAddress: address,
           onProgress: { [weak self] status, data in
             self?.logger.info("[LiFi tradeAsset] \(status.rawValue) - step: \(data.stepIndex.map(String.init) ?? "-")/\(data.totalSteps.map(String.init) ?? "-"), txHash: \(data.txHash ?? "-")")

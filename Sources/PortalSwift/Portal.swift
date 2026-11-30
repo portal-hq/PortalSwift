@@ -82,6 +82,122 @@ public final class Portal: PortalProtocol {
     }
   )
 
+  /// The Perps guard against executing one action twice at once. Initialized with the instance,
+  /// unlike the lazy `perps`: two threads reading `perps` first at the same time can each build one,
+  /// and both must share this guard.
+  private let perpsInFlightActions = YieldXyzInFlightActions()
+
+  /// Access to perpetual-futures functionality (Yield.xyz Perps).
+  public lazy var perps: Perps = .init(
+    api: self.api,
+    inFlightActions: self.perpsInFlightActions,
+    dependencies: YieldXyzPerpsExecutionDependencies(
+      getWalletAddress: { [weak self] in
+        guard let self else {
+          throw PortalClassError.clientNotAvailable
+        }
+        return await self.getAddress(YieldXyzPerps.defaultSigningChainId)
+      },
+      signTypedData: { [weak self] request in
+        guard let self else {
+          throw PortalClassError.clientNotAvailable
+        }
+        return try await self.signPerpsTypedData(request)
+      },
+      signAndSendTransaction: { [weak self] transaction, chainId, idempotencyKey in
+        guard let self else {
+          throw PortalClassError.clientNotAvailable
+        }
+        return try await self.signAndSendYieldXyzTransaction(transaction, chainId: chainId, idempotencyKey: idempotencyKey)
+      },
+      waitForConfirmation: { [weak self] txHash, chainId in
+        guard let self else {
+          throw PortalClassError.clientNotAvailable
+        }
+        // Up to 15 minutes, like the other Portal SDKs: a funding leg can wait on a congested chain.
+        let result = try await self.waitForTransactionConfirmation(txHash: txHash, chainId: chainId, maxAttempts: 225, waitingInSeconds: 4)
+        return result == .confirmed
+      },
+      isChainConfigured: { [weak self] chainId in
+        guard let self else {
+          return false
+        }
+        return await self.getRpcUrl(forChainId: chainId) != nil
+      }
+    )
+  )
+
+  /// The Borrow guard against executing one action twice at once, shared by every `borrow` built for
+  /// the same reason as `perpsInFlightActions`.
+  private let borrowInFlightActions = YieldXyzInFlightActions()
+
+  /// Access to lending functionality (Yield.xyz Borrow).
+  public lazy var borrow: Borrow = .init(
+    api: self.api,
+    inFlightActions: self.borrowInFlightActions,
+    dependencies: YieldXyzBorrowExecutionDependencies(
+      getWalletAddress: { [weak self] in
+        guard let self else {
+          throw PortalClassError.clientNotAvailable
+        }
+        return await self.getAddress(YieldXyzBorrow.walletChainId)
+      },
+      signAndSendTransaction: { [weak self] transaction, chainId, idempotencyKey in
+        guard let self else {
+          throw PortalClassError.clientNotAvailable
+        }
+        return try await self.signAndSendYieldXyzTransaction(transaction, chainId: chainId, idempotencyKey: idempotencyKey)
+      },
+      isChainConfigured: { [weak self] chainId in
+        guard let self else {
+          return false
+        }
+        return await self.getRpcUrl(forChainId: chainId) != nil
+      }
+    ),
+    // Used only when `api.yieldxyzBorrow` is a custom implementation: `PortalYieldXyzBorrowApi`
+    // serves its own lookup, which decodes only what Borrow needs. This one decodes the full
+    // `getTransactionDetails` response.
+    lookupEvmTransaction: { [weak self] chainId, hash in
+      guard let self else {
+        throw PortalClassError.clientNotAvailable
+      }
+      return try await YieldXyzEvmTransactionLookup(self.api.getTransactionDetails(chain: chainId, signature: hash))
+    }
+  )
+
+  /// Access to prediction-markets functionality (Agg).
+  public lazy var predictionMarkets: PredictionMarkets = .init(
+    api: self.api,
+    dependencies: AggDependencies(
+      getAddress: { [weak self] chainId in
+        await self?.getAddress(chainId)
+      },
+      personalSign: { [weak self] chainId, params in
+        guard let self else {
+          throw PortalClassError.clientNotAvailable
+        }
+        let response = try await self.request(chainId: chainId, method: .personal_sign, params: params)
+        guard let signature = response.result as? String else {
+          throw PortalClassError.invalidResponseTypeForRequest
+        }
+        return signature
+      },
+      isChainConfigured: { [weak self] chainId in
+        guard let self else {
+          return false
+        }
+        return await self.getRpcUrl(forChainId: chainId) != nil
+      },
+      sendAsset: { [weak self] chainId, params in
+        guard let self else {
+          throw PortalClassError.clientNotAvailable
+        }
+        return try await self.sendAsset(chainId: chainId, params: params).txHash
+      }
+    )
+  )
+
   /// Access to security-related functionality.
   public lazy var security: Security = .init(api: self.api)
 
@@ -600,9 +716,13 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: iCloud storage
   ///     - `.Password`: Password-protected storage
   ///     - `.Passkey`: Passkey authentication storage
+  ///     - `.PasskeyPrf`: A secret derived from a passkey through the WebAuthn PRF extension
+  ///       (`PasskeyPrfStorage`, iOS 18.4+). Not registered by default.
   ///     - `.Firebase`: Firebase authentication storage
-  ///     - `.local`: Local storage
-  ///     - `.Unknown`: Can be used for custom storage
+  ///     - `.local`: Local storage, or your own storage (wire value `CUSTOM`)
+  ///     - `.Unknown`: What Portal reports for a backup method this SDK version does not know.
+  ///       Register new custom storage under `.local`. Backups already made under `.Unknown` only
+  ///       recover with `.Unknown`, so keep that registration for them.
   ///   - withStorage: A custom implementation of `PortalStorage` protocol that handles
   ///     the storage operations for the specified backup method.
   ///
@@ -687,7 +807,8 @@ public final class Portal: PortalProtocol {
   ///
   /// - Throws: Errors if the passkey anchor configuration fails.
   ///
-  /// - Note: Required to be called before using passkey backup or recovery methods.
+  /// - Note: Required to be called before using passkey backup or recovery methods. Applies to
+  ///   both the `.Passkey` and `.PasskeyPrf` storages that are registered.
   @available(iOS 16, *)
   public func setPasskeyAuthenticationAnchor(_ anchor: ASPresentationAnchor) throws {
     try self.mpc.setPasskeyAuthenticationAnchor(anchor)
@@ -729,6 +850,18 @@ public final class Portal: PortalProtocol {
     try self.mpc.setPassword(value)
   }
 
+  /// Sets the user the Passkey PRF passkey is created for, for example the end user's account
+  /// name, so they can tell the passkey apart in their passkey provider.
+  ///
+  /// Defaults to `"<custodian name> Backup (PRF)"`. Only used when a `.PasskeyPrf` backup creates
+  /// the passkey: a client that already has one reuses it, and its labels cannot be changed.
+  /// Pass `nil` to go back to the default.
+  ///
+  /// - Throws: `MpcError.backupMethodNotRegistered` if no `PasskeyPrfStorage` is registered.
+  public func setPasskeyPrfUser(_ user: PasskeyPrfUser?) throws {
+    try self.mpc.setPasskeyPrfUser(user)
+  }
+
   // Wallet management helpers
 
   /// Creates a backup of the wallet using the specified backup method.
@@ -742,6 +875,7 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: Back up to iCloud
   ///     - `.Password`: Back up with password protection
   ///     - `.Passkey`: Back up with passkey authentication
+  ///     - `.PasskeyPrf`: Back up with a secret derived from a passkey (iOS 18.4+)
   ///     - `.local`: Back up to local storage
   ///   - usingProgressCallback: Optional callback to track the backup progress.
   ///     The callback receives an `MpcStatus` object containing:
@@ -863,6 +997,7 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: Authenticate using iCloud backup
   ///     - `.Password`: Authenticate using password
   ///     - `.Passkey`: Authenticate using passkey
+  ///     - `.PasskeyPrf`: Authenticate using the Passkey PRF passkey (iOS 18.4+)
   ///     - `.local`: Authenticate using local backup
   ///   - withCipherText: Optional cipher text from a previous backup. Required for some backup methods.
   ///   - andOrganizationBackupShare: Optional backup share provided by the organization.
@@ -910,6 +1045,7 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: Authenticate using iCloud backup
   ///     - `.Password`: Authenticate using password
   ///     - `.Passkey`: Authenticate using passkey
+  ///     - `.PasskeyPrf`: Authenticate using the Passkey PRF passkey (iOS 18.4+)
   ///     - `.local`: Authenticate using local backup
   ///   - withCipherText: Optional cipher text from a previous backup.
   ///   - andOrganizationBackupShare: Optional backup share provided by the organization for EVM chains.
@@ -954,6 +1090,7 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: Recover from iCloud backup
   ///     - `.Password`: Recover using password
   ///     - `.Passkey`: Recover using passkey
+  ///     - `.PasskeyPrf`: Recover using the Passkey PRF passkey (iOS 18.4+)
   ///     - `.local`: Recover from local backup
   ///   - withCipherText: Optional cipher text from a previous backup. Required for some backup methods.
   ///   - usingProgressCallback: Optional callback to track the recovery progress.
@@ -1009,6 +1146,7 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: Store in iCloud
   ///     - `.Password`: Protect with password
   ///     - `.Passkey`: Protect with passkey
+  ///     - `.PasskeyPrf`: Protect with a secret derived from a passkey (iOS 18.4+)
   ///     - `.local`: Store locally
   ///   - usingProgressCallback: Optional callback to track the wallet creation progress.
   ///     The callback receives an `MpcStatus` object containing:
@@ -1250,6 +1388,48 @@ public final class Portal: PortalProtocol {
     return txHash
   }
 
+  /// Signs EIP-712 typed data for a Yield.xyz Perps transaction with `eth_signTypedData_v4`.
+  /// - Returns: The signature, or `nil` when the user declined the signing request.
+  private func signPerpsTypedData(_ request: YieldXyzPerpsSignTypedDataRequest) async throws -> String? {
+    do {
+      let response = try await self.request(
+        chainId: request.chainId,
+        method: .eth_signTypedData_v4,
+        params: [request.address, request.typedData]
+      )
+      guard let signature = response.result as? String else {
+        throw PortalClassError.invalidResponseTypeForRequest
+      }
+      return signature
+    } catch ProviderSigningError.userDeclinedApproval {
+      return nil
+    }
+  }
+
+  /// Signs and broadcasts a Yield.xyz Perps or Borrow transaction via `eth_sendTransaction`.
+  /// - Returns: The hash `eth_sendTransaction` returned (a user operation hash for an
+  ///   account-abstracted client), or `nil` when the user declined the signing request.
+  private func signAndSendYieldXyzTransaction(
+    _ transaction: ETHTransactionParam,
+    chainId: String,
+    idempotencyKey: String?
+  ) async throws -> String? {
+    do {
+      let response = try await self.request(
+        chainId: chainId,
+        method: .eth_sendTransaction,
+        params: [transaction],
+        options: idempotencyKey.map { RequestOptions(idempotencyKey: $0) }
+      )
+      guard let txHash = response.result as? String else {
+        throw PortalClassError.invalidResponseTypeForRequest
+      }
+      return txHash
+    } catch ProviderSigningError.userDeclinedApproval {
+      return nil
+    }
+  }
+
   /// Polls `eth_getTransactionReceipt` until the transaction is mined and confirmed.
   /// - Parameters:
   ///   - txHash: The transaction hash to wait for.
@@ -1331,6 +1511,7 @@ public final class Portal: PortalProtocol {
   ///   - `.iCloud`: iCloud backup
   ///   - `.Password`: Password-protected backup
   ///   - `.Passkey`: Passkey backup
+  ///   - `.PasskeyPrf`: Passkey PRF backup
   ///   - `.local`: Local backup
   ///
   /// - Throws:
@@ -2714,6 +2895,7 @@ public final class Portal: PortalProtocol {
       "eip155:1": "https://\(apiHost)/rpc/v1/eip155/1", // Ethereum Mainnet
       "eip155:137": "https://\(apiHost)/rpc/v1/eip155/137", // Polygon Mainnet
       "eip155:8453": "https://\(apiHost)/rpc/v1/eip155/8453", // Base Mainnet
+      "eip155:42161": "https://\(apiHost)/rpc/v1/eip155/42161", // Arbitrum One
       "eip155:80002": "https://\(apiHost)/rpc/v1/eip155/80002", // Polygon Amoy
       "eip155:84532": "https://\(apiHost)/rpc/v1/eip155/84532", // Base Testnet
       "eip155:11155111": "https://\(apiHost)/rpc/v1/eip155/11155111", // Ethereum Sepolia
@@ -2762,11 +2944,22 @@ public enum BackupMethods: String, Codable {
   case local = "CUSTOM"
   case Password = "PASSWORD"
   case Passkey = "PASSKEY"
+  /// A secret derived from a passkey through the WebAuthn PRF extension (`PasskeyPrfStorage`).
+  case PasskeyPrf = "PASSKEY_PRF"
   case Firebase = "FIREBASE"
   case Unknown = "UNKNOWN"
 
   init?(fromString: String) {
     self.init(rawValue: fromString)
+  }
+
+  /// Decodes a backup method Portal reports, mapping a value this SDK version does not know to
+  /// `.Unknown` instead of failing. A client response is decoded as a whole, so one share pair
+  /// backed up with a method added after this release must not make the client unreadable.
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    let rawValue = try container.decode(String.self)
+    self = BackupMethods(rawValue: rawValue) ?? .Unknown
   }
 }
 
