@@ -32,7 +32,7 @@ Possible Types of changes include:
     - The `connect:` parameter of `PortalProvider.request(...)`, `updateChain(newChainId:)`, and `setChainId(value:)`, and of the matching `PortalProviderProtocol` requirements. Calls that passed `connect: nil` only need the argument removed.
     - The Portal Connect events `Events.PortalConnectChainChanged`, `Events.PortalConnectSigningRequested`, `Events.ConnectError`, `Events.PortalDappSessionRequested`, `Events.PortalDappSessionApproved`, and `Events.PortalDappSessionRejected`. A listener registered with one of their raw strings, such as `portal.on(event: "portalConnect_chainChanged")`, still compiles but never fires.
     - The Portal Connect WebSocket message types (`ConnectData`, `ConnectError`, `SessionRequestData`, and the related types) and their `MockConstants` fixtures.
-- The Starscream dependency, which only Portal Connect used.
+- **Breaking:** The Starscream dependency, which only Portal Connect used. Apps that `import Starscream` without declaring it themselves need to add it to their own dependencies.
 
 ### Improved
 
