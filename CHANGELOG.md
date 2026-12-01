@@ -29,7 +29,7 @@ Possible Types of changes include:
 
 - **Breaking:** `MpcError` has three new cases (see Added), so exhaustive `switch` statements over it need updating.
 - Backup, recovery, and ejection read the client from Portal first, and throw if it can't be read. With Portal-Managed Backups, `backupWallet` can throw `MpcError.backupCompletionNotConfirmed` after Portal stored the cipher text.
-- Ejecting a wallet and calling a backup's `storageCallback` throw `MpcError.walletModificationAlreadyInProgress` while another backup, recovery, eject, or `storageCallback` is running, as backup and recovery already do.
+- Calling a backup's `storageCallback` throws `MpcError.walletModificationAlreadyInProgress` while another backup, recovery, or `storageCallback` is running, as backup and recovery already do.
 
 ## 8.2.0 - 2026-11-23
 

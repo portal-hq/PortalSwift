@@ -661,31 +661,6 @@ public class PortalMpc: PortalMpcProtocol {
       throw MpcError.backupNoLongerSupported("[PortalMpc] Eject is no longer supported for this version of MPC. Please use `version = \"v6\"`.")
     }
 
-    // Eject reads the backup a re-backup may be replacing, so it never runs alongside a backup,
-    // a recovery or a backup's completion.
-    try await walletModificationOperationGuard.acquire(for: "eject")
-
-    do {
-      let privateKeys = try await self.ejectWithLock(
-        method,
-        withCipherText: withCipherText,
-        andOrganizationBackupShare: andOrganizationBackupShare,
-        andOrganizationSolanaBackupShare: andOrganizationSolanaBackupShare
-      )
-      await walletModificationOperationGuard.release()
-      return privateKeys
-    } catch {
-      await walletModificationOperationGuard.release()
-      throw error
-    }
-  }
-
-  private func ejectWithLock(
-    _ method: BackupMethods,
-    withCipherText: String?,
-    andOrganizationBackupShare: String?,
-    andOrganizationSolanaBackupShare: String?
-  ) async throws -> [PortalNamespace: String] {
     // A single trace ID is shared across follow-up API calls for this operation.
     let traceId = generateTraceId()
 

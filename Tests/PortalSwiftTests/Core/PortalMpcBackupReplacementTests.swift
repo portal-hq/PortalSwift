@@ -959,28 +959,6 @@ extension PortalMpcBackupReplacementTests {
     // then
     XCTAssertNotNil(privateKeys[.eip155])
   }
-
-  func test_eject_willThrowWalletModificationAlreadyInProgress_whileABackupCompletes() async throws {
-    // given a backup's completion is waiting on Portal
-    api.getClientResults = [.success(client(active: oldIds, portalManaged: false))]
-    let response = try await backup()
-    let gate = Gate()
-    api.updateShareStatusGate = gate
-    let completion = Task { try await XCTUnwrap(response.completeBackup)() }
-    await gate.waitUntilEntered()
-
-    do {
-      // and given
-      _ = try await mpc.eject(.iCloud, withCipherText: "cipher-text", andOrganizationBackupShare: "organization-share")
-      XCTFail("Expected error not thrown while a backup completes.")
-    } catch {
-      // then
-      XCTAssertEqual(error as? MpcError, .walletModificationAlreadyInProgress)
-    }
-
-    gate.open()
-    _ = try? await completion.value
-  }
 }
 
 // MARK: - Test doubles
