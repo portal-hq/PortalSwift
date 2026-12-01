@@ -340,8 +340,8 @@ public class PortalMpc: PortalMpcProtocol {
       throw MpcError.backupNoLongerSupported("[PortalMpc] Eject is no longer supported for this version of MPC. Please use `version = \"v6\"`.")
     }
 
-    // Eject reads the backup a backup may be replacing and ends MPC for the wallet on Portal, so
-    // it never runs alongside a generate, backup, or recovery.
+    // Eject reads the backup that a new backup may replace, and ends MPC for the wallet on Portal,
+    // so it never runs alongside a generate, backup, or recovery.
     try await walletModificationOperationGuard.acquire(for: "eject")
 
     do {
