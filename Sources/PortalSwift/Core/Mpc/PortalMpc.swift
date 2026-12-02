@@ -871,7 +871,7 @@ public class PortalMpc: PortalMpcProtocol {
   }
 
   /// Registers `withStorage` for `method` and hands it the API and, for the storages that call
-  /// Portal themselves (Passkey, Firebase), the credential. The credential object is injected,
+  /// Portal themselves (Passkey, Firebase, Auth0), the credential. The credential object is injected,
   /// never a token: registration must not resolve anything, and the storage resolves per request
   /// so it follows session rotation like the rest of the SDK. A storage of the wrong type for
   /// `method` is registered as-is rather than crashing.
@@ -888,6 +888,12 @@ public class PortalMpc: PortalMpcProtocol {
     if method == .Firebase {
       if let firebaseStorage = storage as? FirebaseStorage {
         firebaseStorage.credentials = self.credentials
+      }
+    }
+
+    if method == .Auth0 {
+      if let auth0Storage = storage as? Auth0Storage {
+        auth0Storage.credentials = self.credentials
       }
     }
 

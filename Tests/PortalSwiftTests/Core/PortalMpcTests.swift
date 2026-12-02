@@ -2911,6 +2911,35 @@ extension PortalMpcTests {
     XCTAssertEqual(storageSpy.validateOperationsCallsCount, 1, "A storage of the wrong type is registered as-is, never force-cast.")
   }
 
+  func test_registerBackupMethod_willInjectCredentialsIntoAuth0Storage() async throws {
+    // given
+    let credentials = MockCredentials(tokenValue: MpcCredentialFixtures.generateToken)
+    let apiMock = PortalApiMock()
+    initPortalMpcWith(credentials: credentials, portalApi: apiMock)
+    let storage = Auth0Storage(getToken: { "auth0" }, requests: PortalRequestsSpy())
+
+    // and given
+    mpc?.registerBackupMethod(.Auth0, withStorage: storage)
+
+    // then
+    XCTAssertTrue(storage.credentials === credentials)
+    XCTAssertTrue(storage.api === apiMock)
+  }
+
+  func test_registerBackupMethod_willNotCrash_whenAuth0MethodGetsNonAuth0Storage() async throws {
+    // given
+    let credentials = MockCredentials(tokenValue: MpcCredentialFixtures.generateToken)
+    let storageSpy = PortalStorageSpy()
+    initPortalMpcWith(credentials: credentials)
+
+    // and given
+    mpc?.registerBackupMethod(.Auth0, withStorage: storageSpy)
+    _ = try? await mpc?.backup(.Auth0)
+
+    // then
+    XCTAssertEqual(storageSpy.validateOperationsCallsCount, 1, "A storage of the wrong type is registered as-is, never force-cast.")
+  }
+
   func test_registerBackupMethod_willNotResolveToken_eagerly() async throws {
     // given
     let credentials = MockCredentials(tokenValue: MpcCredentialFixtures.generateToken)
@@ -2921,6 +2950,7 @@ extension PortalMpcTests {
     mpc?.registerBackupMethod(.Password, withStorage: MockPasswordStorage())
     mpc?.registerBackupMethod(.iCloud, withStorage: MockICloudStorage())
     mpc?.registerBackupMethod(.Firebase, withStorage: FirebaseStorage(getToken: { "fb" }, requests: PortalRequestsSpy()))
+    mpc?.registerBackupMethod(.Auth0, withStorage: Auth0Storage(getToken: { "auth0" }, requests: PortalRequestsSpy()))
     if #available(iOS 16, *) {
       mpc?.registerBackupMethod(.Passkey, withStorage: MockPasskeyStorage())
     }

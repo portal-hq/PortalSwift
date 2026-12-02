@@ -717,6 +717,7 @@ public final class Portal: PortalProtocol {
   ///     - `.Password`: Password-protected storage
   ///     - `.Passkey`: Passkey authentication storage
   ///     - `.Firebase`: Firebase authentication storage
+  ///     - `.Auth0`: Auth0 authentication storage
   ///     - `.local`: Local storage
   ///     - `.Unknown`: Can be used for custom storage
   ///   - withStorage: A custom implementation of `PortalStorage` protocol that handles
@@ -2997,6 +2998,7 @@ public enum BackupMethods: String, Codable {
   case Password = "PASSWORD"
   case Passkey = "PASSKEY"
   case Firebase = "FIREBASE"
+  case Auth0 = "AUTH0"
   case Unknown = "UNKNOWN"
 
   init?(fromString: String) {
