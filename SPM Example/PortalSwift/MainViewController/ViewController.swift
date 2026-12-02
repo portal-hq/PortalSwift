@@ -139,6 +139,7 @@ class ViewController: UIViewController, UITextFieldDelegate {
   @IBOutlet var iCloudRecoverButton: UIButton!
 
   @IBOutlet var firebaseAuthButton: UIButton!
+  private var auth0AuthButton: UIButton?
 
   // Client Auth. Implicitly unwrapped because that is what an `@IBOutlet` is; every other force
   // unwrap in this file's new code is a bug.
@@ -221,6 +222,9 @@ class ViewController: UIViewController, UITextFieldDelegate {
 
     // Set up UI components
     self.prepareUIComponents()
+
+    // Floating entry point for the Auth0 BYO Auth test screen.
+    self.setupAuth0EntryButton()
 
     // Set proper visibility states
     self.updateUIComponents()
@@ -1131,6 +1135,15 @@ class ViewController: UIViewController, UITextFieldDelegate {
         tbsHost: config.webAuthnHost
       ))
 
+      // Register Auth0 backup method. The token comes from Auth0Session, which the
+      // Auth0AuthViewController populates after an Auth0 Web Auth sign-in.
+      portal.registerBackupMethod(.Auth0, withStorage: Auth0Storage(
+        getToken: {
+          return try await Auth0Session.shared.freshIdToken()
+        },
+        tbsHost: config.webAuthnHost
+      ))
+
       // Never the credential itself: a Client API Key and a client session token are equally
       // sensitive, and the unified log is persistent and readable off-device.
       switch credentialSource {
@@ -1389,8 +1402,9 @@ class ViewController: UIViewController, UITextFieldDelegate {
           self.passwordBackupButton?.isEnabled = walletExists && isWalletOnDevice
           self.passwordBackupButton?.isHidden = !walletExists || !isWalletOnDevice
 
-          // Firebase Auth button (visible once portal is initialized)
+          // Firebase Auth & Auth0 Auth buttons (visible once portal is initialized)
           self.firebaseAuthButton?.isHidden = self.portal == nil
+          self.auth0AuthButton?.isHidden = self.portal == nil
 
           // Recover buttons
           self.gdriveRecoverButton?.isEnabled = availableRecoveryMethods.contains(.GoogleDrive)
@@ -2211,6 +2225,56 @@ class ViewController: UIViewController, UITextFieldDelegate {
     )
     firebaseVC.delegate = self
     let nav = UINavigationController(rootViewController: firebaseVC)
+    self.present(nav, animated: true)
+  }
+
+  // MARK: - Auth0 Auth & Backup
+
+  /// Adds a floating "Auth0 BYO Auth" button pinned to the visible frame of the
+  /// (scroll-view-based) root view, since the storyboard layout is full.
+  private func setupAuth0EntryButton() {
+    let button = UIButton(type: .system)
+    button.setTitle("Auth0 BYO Auth", for: .normal)
+    button.titleLabel?.font = .boldSystemFont(ofSize: 15)
+    button.backgroundColor = UIColor(red: 0.92, green: 0.36, blue: 0.20, alpha: 1.0)
+    button.setTitleColor(.white, for: .normal)
+    button.layer.cornerRadius = 8
+    button.accessibilityIdentifier = "openAuth0AuthButton"
+    button.translatesAutoresizingMaskIntoConstraints = false
+    button.isHidden = self.portal == nil
+    button.addTarget(self, action: #selector(handleOpenAuth0Auth), for: .touchUpInside)
+
+    self.auth0AuthButton = button
+    view.addSubview(button)
+
+    // Pin to the visible frame (not the scroll content) so it floats over the list.
+    if let scrollView = view as? UIScrollView {
+      NSLayoutConstraint.activate([
+        button.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -16),
+        button.bottomAnchor.constraint(equalTo: scrollView.frameLayoutGuide.bottomAnchor, constant: -28),
+      ])
+    } else {
+      NSLayoutConstraint.activate([
+        button.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+        button.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -28),
+      ])
+    }
+    NSLayoutConstraint.activate([
+      button.heightAnchor.constraint(equalToConstant: 44),
+      button.widthAnchor.constraint(equalToConstant: 170),
+    ])
+  }
+
+  @objc private func handleOpenAuth0Auth() {
+    let auth0VC = Auth0AuthViewController()
+    auth0VC.portal = self.portal
+    auth0VC.user = self.user
+    auth0VC.credentialSource = resolveCredentialSource(
+      clientAuthSession: ClientAuthCoordinator.shared.session,
+      user: self.user
+    )
+    auth0VC.delegate = self
+    let nav = UINavigationController(rootViewController: auth0VC)
     self.present(nav, animated: true)
   }
 
@@ -4191,6 +4255,15 @@ extension ViewController {
 @available(iOS 16.0, *)
 extension ViewController: FirebaseAuthDelegate {
   func firebaseAuthDidComplete(backup _: Bool) {
+    self.updateUIComponents()
+  }
+}
+
+// MARK: - Auth0AuthDelegate
+
+@available(iOS 16.0, *)
+extension ViewController: Auth0AuthDelegate {
+  func auth0AuthDidComplete(backup _: Bool) {
     self.updateUIComponents()
   }
 }
