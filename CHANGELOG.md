@@ -14,9 +14,30 @@ Possible Types of changes include:
 
 ## Unreleased
 
+### Added
+
+- Passkey PRF backup (`BackupMethods.PasskeyPrf`, iOS 18.4+): back up with a secret derived from a passkey, and recover with the same passkey on iOS, React Native, or web.
+    - Register `PasskeyPrfStorage(relyingParty:)` with `portal.registerBackupMethod(.PasskeyPrf, withStorage:)`. The app needs the relying party's domain in its `webcredentials` Associated Domains.
+    - `portal.setPasskeyPrfUser(_:)` names the passkey the first backup creates.
+    - Passkey failures throw `PortalPasskeyPrfError`; branch on its `reason`.
+
 ### Changed
 
+- `BackupMethods` gains `PasskeyPrf`. If you switch exhaustively over `BackupMethods`, add it.
 - Client Auth: a session saved by this version is not restored after the app is deleted and installed again, so `restoreSession()` returns `nil` and the reinstalled app starts signed out. Sessions saved by earlier versions are kept when the app is updated.
+
+### Removed
+
+- **Breaking:** Portal Connect is removed because its backend (`connect.portalhq.io`) shuts down on 2026-11-30. Apps that use any of the APIs below no longer compile and need to drop those calls.
+    - `PortalConnect` and `Portal.createPortalConnectInstance(webSocketServer:)`.
+    - The `connect:` parameter of `PortalProvider.request(...)`, `updateChain(newChainId:)`, and `setChainId(value:)`, and of the matching `PortalProviderProtocol` requirements. Calls that passed `connect: nil` only need the argument removed.
+    - The Portal Connect events `Events.PortalConnectChainChanged`, `Events.PortalConnectSigningRequested`, `Events.ConnectError`, `Events.PortalDappSessionRequested`, `Events.PortalDappSessionApproved`, and `Events.PortalDappSessionRejected`. A listener registered with one of their raw strings, such as `portal.on(event: "portalConnect_chainChanged")`, still compiles but never fires.
+    - The Portal Connect WebSocket message types (`ConnectData`, `ConnectError`, `SessionRequestData`, and the related types) and their `MockConstants` fixtures.
+- **Breaking:** The Starscream dependency, which only Portal Connect used. Apps that `import Starscream` without declaring it themselves need to add it to their own dependencies.
+
+### Improved
+
+- A client with a backup made by a method this SDK version doesn't know yet still loads; that method is reported as `.Unknown`.
 
 ## 8.2.0 - 2026-11-23
 
