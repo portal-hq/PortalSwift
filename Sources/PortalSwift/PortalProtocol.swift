@@ -86,6 +86,7 @@ public protocol PortalProtocol {
   @available(iOS 16, *)
   func setPasskeyConfiguration(relyingParty: String, webAuthnHost: String) throws
   func setPassword(_ value: String) throws
+  func setPasskeyPrfUser(_ user: PasskeyPrfUser?) throws
   func backupWallet(_ method: BackupMethods, usingProgressCallback: ((MpcStatus) -> Void)?) async throws -> (cipherText: String, storageCallback: () async throws -> Void)
   func backupWalletWithResult(_ method: BackupMethods, usingProgressCallback: ((MpcStatus) -> Void)?) async throws -> PortalBackupWalletResult
   func createWallet(usingProgressCallback: ((MpcStatus) -> Void)?) async throws -> PortalCreateWalletResponse
@@ -122,7 +123,6 @@ public protocol PortalProtocol {
   func getWalletCapabilities() async throws -> WalletCapabilitiesResponse
   func provisionWallet(cipherText: String, method: BackupMethods.RawValue, backupConfigs: BackupConfigs?, completion: @escaping (Result<String>) -> Void, progress: ((MpcStatus) -> Void)?)
   func rawSign(message: String, chainId: String, signatureApprovalMemo: String?, traceId: String?) async throws -> PortalProviderResult
-  func createPortalConnectInstance(webSocketServer: String) throws -> PortalConnect
   func receiveTestnetAsset(chainId: String, params: FundParams) async throws -> FundResponse
   func sendAsset(chainId: String, params: SendAssetParams) async throws -> SendAssetResponse
   func updateChain(newChainId: String)
@@ -195,6 +195,11 @@ public protocol PortalProtocol {
 
 // Proxy functions to avoid releasing breaking changes after adding new params
 public extension PortalProtocol {
+  /// Default for conformers written before Passkey PRF (API-key-only wrappers and test doubles).
+  func setPasskeyPrfUser(_: PasskeyPrfUser?) throws {
+    throw MpcError.backupMethodNotRegistered("Could not find an instance of `PasskeyPrfStorage`. Please use `portal.registerBackupMethod()`")
+  }
+
   init(
     _ apiKey: String,
     withRpcConfig: [String: String],

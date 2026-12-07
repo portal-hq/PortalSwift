@@ -12,24 +12,39 @@ Possible Types of changes include:
 - Improved
 - Upgraded
 
-## 8.3.0 - Unreleased
+## Unreleased
 
 ### Added
 
+- Passkey PRF backup (`BackupMethods.PasskeyPrf`, iOS 18.4+): back up with a secret derived from a passkey, and recover with the same passkey on iOS, React Native, or web.
+    - Register `PasskeyPrfStorage(relyingParty:)` with `portal.registerBackupMethod(.PasskeyPrf, withStorage:)`. The app needs the relying party's domain in its `webcredentials` Associated Domains.
+    - `portal.setPasskeyPrfUser(_:)` names the passkey the first backup creates.
+    - Passkey failures throw `PortalPasskeyPrfError`; branch on its `reason`.
 - `backupWalletWithResult(_:usingProgressCallback:)` backs up the wallet and also returns the backup share pair IDs, for apps that store the cipher text themselves.
 - New `MpcError` cases: `backupCompletionNotConfirmed`, `backupSharePairNotActive`, and `unableToDeriveBackupSharePairId`.
 
-### Improved
-
-- Running a backup again keeps the previous backup recoverable until the new backup completes, with Google Drive, iCloud, local storage, Passkey, Firebase, and Password. With Self-Managed Backups, keep the previous cipher text until `storageCallback` succeeds.
-    - Google Drive and iCloud keep the previous backup's key next to the new one, and recovery reads the key of the active backup.
-    - `storageCallback` completes exactly this backup and confirms Portal lists it as the active backup. Calling it again is safe.
-
 ### Changed
 
+- `BackupMethods` gains `PasskeyPrf`. If you switch exhaustively over `BackupMethods`, add it.
 - **Breaking:** `MpcError` has three new cases (see Added), so exhaustive `switch` statements over it need updating.
 - Backup, recovery, and ejection read the client from Portal first, and throw if it can't be read. With Portal-Managed Backups, `backupWallet` can throw `MpcError.backupCompletionNotConfirmed` after Portal stored the cipher text.
 - Calling a backup's `storageCallback` throws `MpcError.walletModificationAlreadyInProgress` while another backup, recovery, or `storageCallback` is running, as backup and recovery already do.
+
+### Removed
+
+- **Breaking:** Portal Connect is removed because its backend (`connect.portalhq.io`) shuts down on 2026-11-30. Apps that use any of the APIs below no longer compile and need to drop those calls.
+    - `PortalConnect` and `Portal.createPortalConnectInstance(webSocketServer:)`.
+    - The `connect:` parameter of `PortalProvider.request(...)`, `updateChain(newChainId:)`, and `setChainId(value:)`, and of the matching `PortalProviderProtocol` requirements. Calls that passed `connect: nil` only need the argument removed.
+    - The Portal Connect events `Events.PortalConnectChainChanged`, `Events.PortalConnectSigningRequested`, `Events.ConnectError`, `Events.PortalDappSessionRequested`, `Events.PortalDappSessionApproved`, and `Events.PortalDappSessionRejected`. A listener registered with one of their raw strings, such as `portal.on(event: "portalConnect_chainChanged")`, still compiles but never fires.
+    - The Portal Connect WebSocket message types (`ConnectData`, `ConnectError`, `SessionRequestData`, and the related types) and their `MockConstants` fixtures.
+- **Breaking:** The Starscream dependency, which only Portal Connect used. Apps that `import Starscream` without declaring it themselves need to add it to their own dependencies.
+
+### Improved
+
+- A client with a backup made by a method this SDK version doesn't know yet still loads; that method is reported as `.Unknown`.
+- Running a backup again keeps the previous backup recoverable until the new backup completes, with Google Drive, iCloud, local storage, Passkey, Passkey PRF, Firebase, and Password. With Self-Managed Backups, keep the previous cipher text until `storageCallback` succeeds.
+    - Google Drive and iCloud keep the previous backup's key next to the new one, and recovery reads the key of the active backup.
+    - `storageCallback` completes exactly this backup and confirms Portal lists it as the active backup. Calling it again is safe.
 
 ## 8.2.0 - 2026-11-23
 

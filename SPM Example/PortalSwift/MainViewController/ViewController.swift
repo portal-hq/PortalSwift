@@ -111,7 +111,6 @@ class ViewController: UIViewController, UITextFieldDelegate {
   @IBOutlet var generateButton: UIButton?
   @IBOutlet var generateSolanaButton: UIButton!
   @IBOutlet var logoutButton: UIButton?
-  @IBOutlet var portalConnectButton: UIButton?
 
   @IBOutlet var personalSignButton: UIButton?
   @IBOutlet var rawSignButton: UIButton?
@@ -131,6 +130,8 @@ class ViewController: UIViewController, UITextFieldDelegate {
 
   @IBOutlet var passkeyBackupButton: UIButton?
   @IBOutlet var passkeyRecoverButton: UIButton?
+  @IBOutlet var passkeyPrfBackupButton: UIButton?
+  @IBOutlet var passkeyPrfRecoverButton: UIButton?
   @IBOutlet var passwordBackupButton: UIButton!
   @IBOutlet var passwordRecoverButton: UIButton!
   @IBOutlet var gdriveBackupButton: UIButton!
@@ -260,10 +261,6 @@ class ViewController: UIViewController, UITextFieldDelegate {
   }
 
   override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
-    if let connectViewController = segue.destination as? ConnectViewController {
-      connectViewController.portal = self.portal
-    }
-
     if let webViewController = segue.destination as? WebViewController {
       webViewController.portal = self.portal
       webViewController.url = self.url?.text
@@ -1111,6 +1108,7 @@ class ViewController: UIViewController, UITextFieldDelegate {
       portal.setLogLevel(.debug)
       try portal.setGDriveConfiguration(clientId: config.googleClientId, backupOption: .appDataFolder)
       try portal.setGDriveView(self)
+      self.registerPasskeyPrfBackup(portal, relyingParty: config.relyingParty)
       // `viewDidAppear` re-applies this: the window is nil on the launch path, and a force unwrap
       // here used to crash the app when a restore beat the first layout.
       if let window = view.window {
@@ -1371,8 +1369,6 @@ class ViewController: UIViewController, UITextFieldDelegate {
           // dApp connection buttons
           self.dappBrowserButton?.isEnabled = walletExists && isWalletOnDevice
           self.dappBrowserButton?.isHidden = !walletExists || !isWalletOnDevice
-          self.portalConnectButton?.isEnabled = walletExists && isWalletOnDevice
-          self.portalConnectButton?.isHidden = !walletExists || !isWalletOnDevice
 
           // Backup buttons
           self.gdriveBackupButton?.isEnabled = walletExists && isWalletOnDevice
@@ -1381,6 +1377,8 @@ class ViewController: UIViewController, UITextFieldDelegate {
           self.iCloudBackupButton?.isHidden = !walletExists || !isWalletOnDevice
           self.passkeyBackupButton?.isEnabled = walletExists && isWalletOnDevice
           self.passkeyBackupButton?.isHidden = !walletExists || !isWalletOnDevice
+          self.passkeyPrfBackupButton?.isEnabled = walletExists && isWalletOnDevice && self.isPasskeyPrfAvailable
+          self.passkeyPrfBackupButton?.isHidden = !walletExists || !isWalletOnDevice
           self.passwordBackupButton?.isEnabled = walletExists && isWalletOnDevice
           self.passwordBackupButton?.isHidden = !walletExists || !isWalletOnDevice
 
@@ -1394,6 +1392,8 @@ class ViewController: UIViewController, UITextFieldDelegate {
           self.iCloudRecoverButton?.isHidden = !walletExists
           self.passkeyRecoverButton?.isEnabled = availableRecoveryMethods.contains(.Passkey)
           self.passkeyRecoverButton?.isHidden = !walletExists
+          self.passkeyPrfRecoverButton?.isEnabled = availableRecoveryMethods.contains(.PasskeyPrf) && self.isPasskeyPrfAvailable
+          self.passkeyPrfRecoverButton?.isHidden = !walletExists
           self.passwordRecoverButton?.isEnabled = availableRecoveryMethods.contains(.Password)
           self.passwordRecoverButton?.isHidden = !walletExists
 
@@ -2531,7 +2531,6 @@ class ViewController: UIViewController, UITextFieldDelegate {
           chainId: chainId,
           method: .rawSign,
           params: [AnyCodable("74657374")],
-          connect: nil,
           options: RequestOptions(signatureApprovalMemo: "test")
         )
 
@@ -2582,7 +2581,6 @@ class ViewController: UIViewController, UITextFieldDelegate {
           chainId: chainId,
           method: .eth_signUserOperation,
           params: [AnyCodable(userOp)],
-          connect: nil,
           options: nil
         )
 
