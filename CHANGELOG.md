@@ -37,6 +37,7 @@ Possible Types of changes include:
 ### Improved
 
 - A client with a backup made by a method this SDK version doesn't know yet still loads; that method is reported as `.Unknown`.
+- `.Passkey` backup, recovery, and eject only offer the passkeys Portal has on record for the user, instead of any passkey the device has for the domain.
 
 ## 8.2.0 - 2026-11-23
 
