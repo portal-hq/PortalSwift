@@ -334,7 +334,9 @@ public enum PasskeyStorageError: LocalizedError {
     case .noPresentationAnchor:
       return "No presentation anchor is set for the passkey prompt. Call `portal.setPasskeyAuthenticationAnchor(_:)` with the window to show it in."
     default:
-      return nil
+      // Same text as the shared `LocalizedError` default in Error+Extension.swift, which this
+      // property replaces for every case.
+      return "PortalSwift.\(String(describing: Self.self)).\(self)"
     }
   }
 }

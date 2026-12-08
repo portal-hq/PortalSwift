@@ -1357,6 +1357,21 @@ extension PasskeyStorageTests {
     XCTAssertEqual(spy.executeCallsCount, 0)
   }
 
+  func test_errorDescription_explainsNoPresentationAnchor_andKeepsTheSharedDefaultForOtherCases() {
+    // given
+    let otherCases: [PasskeyStorageError] = [.mustExtendStorageClass, .fileNotFound, .writeError, .readError, .noApiKey, .unableToRetrieveClient]
+
+    // then
+    for error in otherCases {
+      let expected = "PortalSwift.PasskeyStorageError.\(error)"
+      XCTAssertEqual(error.errorDescription, expected)
+      XCTAssertEqual(error.localizedDescription, expected)
+    }
+    let anchorDescription = PasskeyStorageError.noPresentationAnchor.errorDescription
+    XCTAssertEqual(anchorDescription, "No presentation anchor is set for the passkey prompt. Call `portal.setPasskeyAuthenticationAnchor(_:)` with the window to show it in.")
+    XCTAssertEqual(PasskeyStorageError.noPresentationAnchor.localizedDescription, anchorDescription)
+  }
+
   func test_read_willThrowNoPresentationAnchor_whenAnchorIsClearedBeforePrompt() async throws {
     // given
     let (storage, auth, spy) = try makeStorageLosingAnchor(at: "/passkeys/begin-login", responses: [encodedAuthenticationOptions()])
