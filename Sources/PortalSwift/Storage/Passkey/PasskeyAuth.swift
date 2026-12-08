@@ -16,12 +16,32 @@ public class PasskeyAuth: NSObject, ASAuthorizationControllerPresentationContext
 
   // Current active UI Window to present passkey modal too
   var authenticationAnchor: ASPresentationAnchor?
+  // The caller waiting for the next prompt. `PasskeyStorage` sets it just before it calls
+  // `signInWith` or `signUpWith`, which move it into that prompt's entry in `pendingPrompts`.
   var continuation: CheckedContinuation<String, Error>?
 
   // The domain of our relying party server.
   var domain: String
 
+  /// Builds the controller that runs a prompt's requests. Test seam; defaults to the system's
+  /// `ASAuthorizationController`.
+  var makeController: ([ASAuthorizationRequest]) -> ASAuthorizationController = { requests in
+    ASAuthorizationController(authorizationRequests: requests)
+  }
+
   private let logger = PortalLogger.shared
+
+  /// The prompts that are running, keyed by the controller that runs each one. One entry per
+  /// controller means overlapping prompts each resume their own caller, exactly once, from their
+  /// own controller's callback, and each prompt is shown in the anchor it started with.
+  private var pendingPrompts: [ObjectIdentifier: PendingPrompt] = [:]
+
+  private struct PendingPrompt {
+    // Held so the controller outlives its prompt and its identifier can't be reused meanwhile.
+    let controller: ASAuthorizationController
+    let anchor: ASPresentationAnchor
+    let continuation: CheckedContinuation<String, Error>
+  }
 
   deinit {
     self.logger.debug("[PasskeyAuth] PasskeyAuth is being deallocated")
@@ -56,10 +76,8 @@ public class PasskeyAuth: NSObject, ASAuthorizationControllerPresentationContext
     }
 
     // ASAuthorizationSecurityKeyPublicKeyCredentialRegistrationRequests here.
-    let authController = ASAuthorizationController(authorizationRequests: [registrationRequest])
-    authController.delegate = self
-    authController.presentationContextProvider = self
-    authController.performRequests()
+    let authController = self.makeController([registrationRequest])
+    self.start(authController, preferImmediatelyAvailableCredentials: false)
   }
 
   func signInWith(_ options: AuthenticationOptions, preferImmediatelyAvailableCredentials: Bool) {
@@ -69,27 +87,14 @@ public class PasskeyAuth: NSObject, ASAuthorizationControllerPresentationContext
     let assertionRequest = publicKeyCredentialProvider.createCredentialAssertionRequest(challenge: challenge)
 
     // Pass in any mix of supported sign-in request types.
-    let authController = ASAuthorizationController(authorizationRequests: [assertionRequest])
-    authController.delegate = self
-    authController.presentationContextProvider = self
-
-    if preferImmediatelyAvailableCredentials {
-      // If credentials are available, presents a modal sign-in sheet.
-      // If there are no locally saved credentials, no UI appears and
-      // the system passes ASAuthorizationError.Code.canceled to call
-      authController.performRequests(options: .preferImmediatelyAvailableCredentials)
-    } else {
-      // If credentials are available, presents a modal sign-in sheet.
-      // If there are no locally saved credentials, the system presents a QR code to allow signing in with a
-      // passkey from a nearby device.
-      authController.performRequests()
-    }
+    let authController = self.makeController([assertionRequest])
+    self.start(authController, preferImmediatelyAvailableCredentials: preferImmediatelyAvailableCredentials)
   }
 
-  public func authorizationController(controller _: ASAuthorizationController, didCompleteWithError error: Error) {
+  public func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
     guard let authorizationError = error as? ASAuthorizationError else {
       self.logger.error("Unexpected authorization error: \(error.localizedDescription)")
-      self.continuation?.resume(throwing: error)
+      self.takeContinuation(for: controller)?.resume(throwing: error)
       return
     }
 
@@ -97,45 +102,106 @@ public class PasskeyAuth: NSObject, ASAuthorizationControllerPresentationContext
       // Either the system doesn't find any credentials and the request ends silently, or the user cancels the request.
       // This is a good time to show a traditional login form, or ask the user to create an account.
       self.logger.info("Request canceled.")
-      self.continuation?.resume(throwing: authorizationError)
+      self.takeContinuation(for: controller)?.resume(throwing: authorizationError)
     } else {
       // Another ASAuthorization error.
       // Note: The userInfo dictionary contains useful information.
       self.logger.error("Error: \((error as NSError).userInfo)")
-      self.continuation?.resume(throwing: error as NSError)
+      self.takeContinuation(for: controller)?.resume(throwing: error as NSError)
     }
   }
 
-  public func presentationAnchor(for _: ASAuthorizationController) -> ASPresentationAnchor {
-    return self.authenticationAnchor!
+  public func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+    if let anchor = self.pendingPrompts[ObjectIdentifier(controller)]?.anchor {
+      return anchor
+    }
+    // Only reached for a controller this class didn't start: every prompt it starts has an entry.
+    if let anchor = self.authenticationAnchor {
+      return anchor
+    }
+    self.logger.error("[PasskeyAuth] No presentation anchor is set for the passkey prompt.")
+    return ASPresentationAnchor()
   }
 
-  public func authorizationController(controller _: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+  public func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
     switch authorization.credential {
     case let credentialRegistration as ASAuthorizationPlatformPublicKeyCredentialRegistration:
-      self.handleCredentialRegistration(credentialRegistration)
+      self.handleCredentialRegistration(credentialRegistration, from: controller)
     case let credentialAssertion as ASAuthorizationPlatformPublicKeyCredentialAssertion:
-      self.handleCredentialAssertion(credentialAssertion)
+      self.handleCredentialAssertion(credentialAssertion, from: controller)
     default:
-      self.continuation?.resume(throwing: PasskeyAuthError.ReceivedUnknownAuthorizationType)
+      self.takeContinuation(for: controller)?.resume(throwing: PasskeyAuthError.ReceivedUnknownAuthorizationType)
     }
+  }
+
+  /// Gives `controller` the waiting caller and the current anchor, as a pending prompt.
+  ///
+  /// Returns `false` when the prompt must not start: when no caller is waiting, or when there is
+  /// no anchor, in which case the waiting caller is resumed with
+  /// `PasskeyStorageError.noPresentationAnchor`. `PasskeyStorage` checks the anchor before it
+  /// gets here; this check covers any other caller of `signInWith`/`signUpWith`.
+  func registerPrompt(_ controller: ASAuthorizationController) -> Bool {
+    guard let continuation = self.continuation else {
+      self.logger.error("[PasskeyAuth] A passkey prompt was requested with no caller waiting for it.")
+      return false
+    }
+    self.continuation = nil
+
+    guard let anchor = self.authenticationAnchor else {
+      self.logger.error("[PasskeyAuth] No presentation anchor is set for the passkey prompt.")
+      continuation.resume(throwing: PasskeyStorageError.noPresentationAnchor)
+      return false
+    }
+
+    self.pendingPrompts[ObjectIdentifier(controller)] = PendingPrompt(controller: controller, anchor: anchor, continuation: continuation)
+    return true
   }
 
   // Private functions
 
-  private func handleCredentialAssertion(_ assertion: ASAuthorizationPlatformPublicKeyCredentialAssertion) {
+  private func start(_ controller: ASAuthorizationController, preferImmediatelyAvailableCredentials: Bool) {
+    guard self.registerPrompt(controller) else {
+      return
+    }
+    controller.delegate = self
+    controller.presentationContextProvider = self
+
+    if preferImmediatelyAvailableCredentials {
+      // If credentials are available, presents a modal sign-in sheet.
+      // If there are no locally saved credentials, no UI appears and
+      // the system passes ASAuthorizationError.Code.canceled to call
+      controller.performRequests(options: .preferImmediatelyAvailableCredentials)
+    } else {
+      // If credentials are available, presents a modal sign-in sheet.
+      // If there are no locally saved credentials, the system presents a QR code to allow signing in with a
+      // passkey from a nearby device.
+      controller.performRequests()
+    }
+  }
+
+  /// Removes `controller`'s pending prompt and returns its caller, so that caller is resumed
+  /// exactly once even if the controller reports the prompt's end twice.
+  private func takeContinuation(for controller: ASAuthorizationController) -> CheckedContinuation<String, Error>? {
+    guard let prompt = self.pendingPrompts.removeValue(forKey: ObjectIdentifier(controller)) else {
+      self.logger.warn("[PasskeyAuth] A passkey result arrived with no caller waiting for it.")
+      return nil
+    }
+    return prompt.continuation
+  }
+
+  private func handleCredentialAssertion(_ assertion: ASAuthorizationPlatformPublicKeyCredentialAssertion, from controller: ASAuthorizationController) {
     self.logger.info("A passkey was used to sign in")
 
     guard let signature = assertion.signature else {
-      self.continuation?.resume(throwing: PasskeyAuthError.MissingSignature)
+      self.takeContinuation(for: controller)?.resume(throwing: PasskeyAuthError.MissingSignature)
       return
     }
     guard let authenticatorData = assertion.rawAuthenticatorData else {
-      self.continuation?.resume(throwing: PasskeyAuthError.MissingAuthenticatorData)
+      self.takeContinuation(for: controller)?.resume(throwing: PasskeyAuthError.MissingAuthenticatorData)
       return
     }
     guard let userID = assertion.userID else {
-      self.continuation?.resume(throwing: PasskeyAuthError.MissingAuthenticatorData)
+      self.takeContinuation(for: controller)?.resume(throwing: PasskeyAuthError.MissingAuthenticatorData)
       return
     }
     let clientDataJSON = assertion.rawClientDataJSON
@@ -152,22 +218,23 @@ public class PasskeyAuth: NSObject, ASAuthorizationControllerPresentationContext
                      "userHandle": String(data: userID, encoding: .utf8)
                    ]] as [String: Any]
 
-    if let payloadJSONData = try? JSONSerialization.data(withJSONObject: payload, options: .fragmentsAllowed) {
-      guard let payloadJSONText = String(data: payloadJSONData, encoding: .utf8) else { return }
-      self.assertion = payloadJSONText
-      if let assertion = self.assertion {
-        self.continuation?.resume(returning: assertion)
-      } else {
-        // TODO: make error more specific
-        self.continuation?.resume(throwing: PasskeyStorageError.writeError)
-      }
+    guard let payloadJSONData = try? JSONSerialization.data(withJSONObject: payload, options: .fragmentsAllowed),
+          let payloadJSONText = String(data: payloadJSONData, encoding: .utf8)
+    else {
+      self.takeContinuation(for: controller)?.resume(throwing: PasskeyAuthError.UnableToEncodeCredential)
+      return
     }
+    self.assertion = payloadJSONText
+    self.takeContinuation(for: controller)?.resume(returning: payloadJSONText)
   }
 
-  private func handleCredentialRegistration(_ registration: ASAuthorizationPlatformPublicKeyCredentialRegistration) {
+  private func handleCredentialRegistration(_ registration: ASAuthorizationPlatformPublicKeyCredentialRegistration, from controller: ASAuthorizationController) {
     self.logger.info("A new passkey was registered")
 
-    guard let attestationObject = registration.rawAttestationObject else { return }
+    guard let attestationObject = registration.rawAttestationObject else {
+      self.takeContinuation(for: controller)?.resume(throwing: PasskeyAuthError.MissingAttestationObject)
+      return
+    }
     let clientDataJSON = registration.rawClientDataJSON
     let credentialID = registration.credentialID
 
@@ -181,17 +248,14 @@ public class PasskeyAuth: NSObject, ASAuthorizationControllerPresentationContext
                      "clientDataJSON": clientDataJSON.toBase64Url()
                    ]] as [String: Any]
 
-    if let payloadJSONData = try? JSONSerialization.data(withJSONObject: payload, options: .fragmentsAllowed) {
-      guard let payloadJSONText = String(data: payloadJSONData, encoding: .utf8) else { return }
-      self.attestation = payloadJSONText
-
-      if let attestation = self.attestation {
-        self.continuation?.resume(returning: attestation)
-      } else {
-        // TODO: make error more specific
-        self.continuation?.resume(throwing: PasskeyStorageError.writeError)
-      }
+    guard let payloadJSONData = try? JSONSerialization.data(withJSONObject: payload, options: .fragmentsAllowed),
+          let payloadJSONText = String(data: payloadJSONData, encoding: .utf8)
+    else {
+      self.takeContinuation(for: controller)?.resume(throwing: PasskeyAuthError.UnableToEncodeCredential)
+      return
     }
+    self.attestation = payloadJSONText
+    self.takeContinuation(for: controller)?.resume(returning: payloadJSONText)
   }
 
   private func base64URLEncode(_ data: Data) -> String {
@@ -231,4 +295,8 @@ public enum PasskeyAuthError: LocalizedError {
   case MissingAuthenticatorData
   case MissingUserID
   case ReceivedUnknownAuthorizationType
+  /// The new passkey came back without an attestation object.
+  case MissingAttestationObject
+  /// The passkey response could not be encoded as JSON for the server.
+  case UnableToEncodeCredential
 }

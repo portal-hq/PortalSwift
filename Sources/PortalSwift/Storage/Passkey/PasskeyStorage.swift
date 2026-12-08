@@ -12,6 +12,9 @@ import UIKit
 
 @available(iOS 16.0, *)
 public class PasskeyStorage: Storage, PortalStorage {
+  /// The window the passkey prompt is shown in. Set it on the main thread, usually through
+  /// `portal.setPasskeyAuthenticationAnchor(_:)`. While it is `nil`, `read()`, `write()` and
+  /// `validateOperations()` throw `PasskeyStorageError.noPresentationAnchor`.
   public var anchor: ASPresentationAnchor? {
     get { self.auth.authenticationAnchor }
     set(anchor) { self.auth.authenticationAnchor = anchor }
@@ -22,8 +25,9 @@ public class PasskeyStorage: Storage, PortalStorage {
   /// The Portal credential the WebAuthn backend calls are authenticated with.
   ///
   /// Injected by `PortalMpc.registerBackupMethod(_:withStorage:)`; `nil` until then, which every
-  /// request reports as `PasskeyStorageError.noApiKey`. The token is resolved per request, never
-  /// cached, so a rotated session is sent on the next call.
+  /// request reports as `PasskeyStorageError.noApiKey`. `read()` and `write()` check the anchor
+  /// first, so with neither set they throw `noPresentationAnchor`. The token is resolved per
+  /// request, never cached, so a rotated session is sent on the next call.
   ///
   /// A 401 from a WebAuthn endpoint is deliberately **not** attributed to the Portal session: the
   /// WebAuthn host answers 401 for non-credential failures too (a wrong or cancelled passkey), and
@@ -112,6 +116,7 @@ public class PasskeyStorage: Storage, PortalStorage {
   }
 
   public func read() async throws -> String {
+    try await self.requirePresentationAnchor()
     let token = try self.resolvedToken()
 
     if let url = URL(string: "\(webAuthnHost)/passkeys/begin-login") {
@@ -120,17 +125,8 @@ public class PasskeyStorage: Storage, PortalStorage {
 
       self.sessionId = result.sessionId
 
-      let assertion = try await withCheckedThrowingContinuation { [weak self] continuation in
-        guard let self = self else { return }
-        Task { @MainActor in
-          self.auth.continuation = continuation
-
-          DispatchQueue.main.async { [self] in
-            if self.auth.authenticationAnchor != nil {
-              self.auth.signInWith(result.options, preferImmediatelyAvailableCredentials: true)
-            }
-          }
-        }
+      let assertion = try await self.performCeremony { auth in
+        auth.signInWith(result.options, preferImmediatelyAvailableCredentials: true)
       }
 
       return try await self.handleFinishLoginRead(assertion)
@@ -139,28 +135,23 @@ public class PasskeyStorage: Storage, PortalStorage {
     throw URLError(.badURL)
   }
 
+  /// Throws `PasskeyStorageError.noPresentationAnchor` when no anchor is set. Backup calls this
+  /// before the MPC backup runs, and eject before `prepareEject`, so a missing anchor stops them
+  /// before anything changes on the server.
   public func validateOperations() async throws -> Bool {
-    true
+    try await self.requirePresentationAnchor()
+    return true
   }
 
   public func write(_ value: String) async throws -> Bool {
+    try await self.requirePresentationAnchor()
     let passkeyStatus = try await getPasskeyStatus()
     if passkeyStatus == .RegisteredWithCredential {
       let authenticationOption = try await beginLogin()
       self.sessionId = authenticationOption.sessionId
 
-      let assertion = try await withCheckedThrowingContinuation { [weak self] continuation in
-        guard let self = self else { return }
-
-        Task { @MainActor in
-          self.auth.continuation = continuation
-
-          DispatchQueue.main.async {
-            if self.auth.authenticationAnchor != nil {
-              self.auth.signInWith(authenticationOption.options, preferImmediatelyAvailableCredentials: true)
-            }
-          }
-        }
+      let assertion = try await self.performCeremony { auth in
+        auth.signInWith(authenticationOption.options, preferImmediatelyAvailableCredentials: true)
       }
 
       return try await self.handleFinishLoginWrite(assertion, withValue: value)
@@ -168,18 +159,8 @@ public class PasskeyStorage: Storage, PortalStorage {
       let registrationOption = try await beginRegistration()
       self.sessionId = registrationOption.sessionId
 
-      let attestation = try await withCheckedThrowingContinuation { [weak self] continuation in
-        guard let self = self else { return }
-
-        Task { @MainActor in
-          self.auth.continuation = continuation
-
-          DispatchQueue.main.async {
-            if self.auth.authenticationAnchor != nil {
-              self.auth.signUpWith(registrationOption.options)
-            }
-          }
-        }
+      let attestation = try await self.performCeremony { auth in
+        auth.signUpWith(registrationOption.options)
       }
 
       return try await self.handleFinishRegistration(attestation, withPrivateKey: value)
@@ -299,6 +280,42 @@ public class PasskeyStorage: Storage, PortalStorage {
     }
     return try PortalCredentialSupport.resolveToken(credentials)
   }
+
+  /// Throws `PasskeyStorageError.noPresentationAnchor` when there is no window to show the passkey
+  /// prompt in. `read()` and `write()` call it before any request, so a missing anchor costs no
+  /// call to the passkey server. Read on the main actor, where the anchor is set and the prompt
+  /// is presented.
+  @MainActor
+  private func requirePresentationAnchor() throws {
+    guard self.auth.authenticationAnchor != nil else {
+      self.logger.error("[PasskeyStorage] No presentation anchor is set. Call `portal.setPasskeyAuthenticationAnchor(_:)` before using passkey backup, recovery, or eject.")
+      throw PasskeyStorageError.noPresentationAnchor
+    }
+  }
+
+  /// Runs one passkey prompt on the main actor and returns the credential JSON it produced.
+  ///
+  /// If the anchor is gone by the time the prompt would start, the call throws
+  /// `PasskeyStorageError.noPresentationAnchor` rather than skipping the prompt and leaving the
+  /// caller waiting forever. Otherwise `start` hands the continuation to `PasskeyAuth` within the
+  /// same main-actor turn, and `PasskeyAuth` keeps it with the prompt's controller until that
+  /// controller reports the prompt's end, so overlapping prompts don't replace each other's
+  /// caller.
+  private func performCeremony(_ start: @escaping @MainActor (PasskeyAuth) -> Void) async throws -> String {
+    let auth = self.auth
+    let logger = self.logger
+    return try await withCheckedThrowingContinuation { continuation in
+      Task { @MainActor in
+        guard auth.authenticationAnchor != nil else {
+          logger.error("[PasskeyStorage] The presentation anchor was cleared before the passkey prompt could start.")
+          continuation.resume(throwing: PasskeyStorageError.noPresentationAnchor)
+          return
+        }
+        auth.continuation = continuation
+        start(auth)
+      }
+    }
+  }
 }
 
 public enum PasskeyStorageError: LocalizedError {
@@ -308,6 +325,18 @@ public enum PasskeyStorageError: LocalizedError {
   case readError
   case noApiKey
   case unableToRetrieveClient
+  /// No window is set to present the passkey prompt in. Call
+  /// `portal.setPasskeyAuthenticationAnchor(_:)` before passkey backup, recovery, or eject.
+  case noPresentationAnchor
+
+  public var errorDescription: String? {
+    switch self {
+    case .noPresentationAnchor:
+      return "No presentation anchor is set for the passkey prompt. Call `portal.setPasskeyAuthenticationAnchor(_:)` with the window to show it in."
+    default:
+      return nil
+    }
+  }
 }
 
 /// The list of backup statuses for a client

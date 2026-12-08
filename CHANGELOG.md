@@ -24,6 +24,8 @@ Possible Types of changes include:
 ### Changed
 
 - `BackupMethods` gains `PasskeyPrf`. If you switch exhaustively over `BackupMethods`, add it.
+- `PasskeyStorageError` gains `noPresentationAnchor`, and `PasskeyAuthError` gains `MissingAttestationObject` and `UnableToEncodeCredential`. If you switch exhaustively over them, add the new cases.
+- `.Passkey` backup, recovery, and eject check the presentation anchor when they start, not when the passkey prompt appears, so set it with `portal.setPasskeyAuthenticationAnchor(_:)` before calling them.
 
 ### Removed
 
@@ -37,6 +39,7 @@ Possible Types of changes include:
 ### Improved
 
 - A client with a backup made by a method this SDK version doesn't know yet still loads; that method is reported as `.Unknown`.
+- `.Passkey` backup, recovery, and eject fail fast with `PasskeyStorageError.noPresentationAnchor` when no presentation anchor is set.
 
 ## 8.2.0 - 2026-11-23
 

@@ -133,6 +133,9 @@ extension PasskeyStorageTests {
     storage = PasskeyStorage(auth: MockPasskeyAuth(), encryption: MockPortalEncryption(), requests: portalRequests)
     storage?.apiKey = MockConstants.mockApiKey
     storage?.api = PortalApi(apiKey: MockConstants.mockApiKey, requests: MockPortalRequests())
+    // Runs before any passkey operation a case starts afterwards: the main queue runs blocks in
+    // the order they were queued, and `read()`, `write()` and `validateOperations()` check the
+    // anchor on the main actor, which runs on that queue.
     DispatchQueue.main.async {
       self.storage?.anchor = MockAuthenticationAnchor()
     }
@@ -250,7 +253,7 @@ extension PasskeyStorageTests {
 
 @available(iOS 16, *)
 extension PasskeyStorageTests {
-  func test_validateOperation_willReturnTrueAlways() async throws {
+  func test_validateOperation_willReturnTrue_whenAnchorIsSet() async throws {
     // given
     let isValid = try await storage?.validateOperations() ?? false
 
@@ -1215,5 +1218,508 @@ extension PasskeyStorageTests {
     XCTAssertTrue(mockStorage.credentials === credentials)
     let key = try await mockStorage.read()
     XCTAssertEqual(key, MockConstants.mockEncryptionKey)
+  }
+}
+
+// MARK: - presentation anchor tests
+
+/// Asserts that `operation` throws `PasskeyStorageError.noPresentationAnchor`, and fails instead
+/// of hanging the suite when it never returns (the bug these cases guard against).
+func assertThrowsNoPresentationAnchor<T>(
+  _ operation: @escaping @Sendable () async throws -> T,
+  file: StaticString = #filePath,
+  line: UInt = #line
+) async {
+  do {
+    let value = try await withTimeout { try await operation() }
+    XCTFail(value == nil ? "The call never returned." : "Expected noPresentationAnchor, but the call succeeded.", file: file, line: line)
+  } catch {
+    XCTAssertEqual(error as? PasskeyStorageError, .noPresentationAnchor, file: file, line: line)
+  }
+}
+
+/// A `PortalRequestsSpy` that first runs `onExecute` on the main actor with each request's path,
+/// so a case can change state at an exact point in a passkey operation.
+@available(iOS 16, *)
+final class HookedPortalRequests: PortalRequestsProtocol {
+  let spy = PortalRequestsSpy()
+  var onExecute: (@MainActor (String) -> Void)?
+
+  func execute<ResponseType>(request: PortalBaseRequestProtocol, mappingInResponse response: ResponseType.Type) async throws -> ResponseType where ResponseType: Decodable {
+    await self.onExecute?(request.url.path())
+    return try await self.spy.execute(request: request, mappingInResponse: response)
+  }
+
+  func execute(request: PortalBaseRequestProtocol) async throws -> Data {
+    await self.onExecute?(request.url.path())
+    return try await self.spy.execute(request: request)
+  }
+
+  func postMultiPartData(_ from: URL, withBearerToken: String, andPayload: String, usingBoundary: String) async throws -> Data {
+    try await self.spy.postMultiPartData(from, withBearerToken: withBearerToken, andPayload: andPayload, usingBoundary: usingBoundary)
+  }
+
+  func delete(_ from: URL, withBearerToken: String?) async throws -> Data {
+    try await self.spy.delete(from, withBearerToken: withBearerToken)
+  }
+
+  func get(_ from: URL, withBearerToken: String?) async throws -> Data {
+    try await self.spy.get(from, withBearerToken: withBearerToken)
+  }
+
+  func patch(_ from: URL, withBearerToken: String?, andPayload: Codable) async throws -> Data {
+    try await self.spy.patch(from, withBearerToken: withBearerToken, andPayload: andPayload)
+  }
+
+  func put(_ from: URL, withBearerToken: String?, andPayload: Codable) async throws -> Data {
+    try await self.spy.put(from, withBearerToken: withBearerToken, andPayload: andPayload)
+  }
+
+  func post(_ from: URL, withBearerToken: String?, andPayload: Codable?) async throws -> Data {
+    try await self.spy.post(from, withBearerToken: withBearerToken, andPayload: andPayload)
+  }
+}
+
+// `PasskeyAuth` is main actor-isolated: it conforms to the AuthenticationServices protocols, which
+// the iOS 26 SDK marks `@MainActor`. These cases build and inspect it, so they run there too.
+@available(iOS 16, *)
+@MainActor
+extension PasskeyStorageTests {
+  /// A storage that was never given an anchor. Kept out of `self.storage` on purpose: `setUp`
+  /// queues a block that sets an anchor on whatever `self.storage` holds when it runs.
+  func makeStorageWithoutAnchor(requests: PortalRequestsProtocol, credentials: PortalCredentials) -> (PasskeyStorage, RecordingPasskeyAuth) {
+    let auth = RecordingPasskeyAuth()
+    let storage = PasskeyStorage(auth: auth, encryption: MockPortalEncryption(), requests: requests)
+    storage.credentials = credentials
+    return (storage, auth)
+  }
+
+  /// A storage that has an anchor until the request to `path` is sent, which is after the
+  /// up-front check and before the prompt would start.
+  func makeStorageLosingAnchor(at path: String, responses: [Data]) -> (PasskeyStorage, RecordingPasskeyAuth, PortalRequestsSpy) {
+    let requests = HookedPortalRequests()
+    requests.spy.executeReturnDataSequence = responses
+    let auth = RecordingPasskeyAuth()
+    let storage = PasskeyStorage(auth: auth, encryption: MockPortalEncryption(), requests: requests)
+    storage.credentials = MockCredentials(tokenValue: "pk-tok-1")
+    storage.anchor = MockAuthenticationAnchor()
+    requests.onExecute = { [weak storage] requestPath in
+      if requestPath == path {
+        storage?.anchor = nil
+      }
+    }
+    return (storage, auth, requests.spy)
+  }
+
+  func test_read_willThrowNoPresentationAnchor_beforeAnyRequest_whenNoAnchorIsSet() async throws {
+    // given: responses that would carry the call as far as the prompt if nothing stopped it
+    let spy = PortalRequestsSpy()
+    spy.executeReturnDataSequence = try [encodedAuthenticationOptions(), encodedReadResponse()]
+    let credentials = MockCredentials(tokenValue: "pk-tok-1")
+    let (storage, auth) = makeStorageWithoutAnchor(requests: spy, credentials: credentials)
+
+    // and given
+    await assertThrowsNoPresentationAnchor { try await storage.read() }
+
+    // then
+    XCTAssertEqual(spy.executeCallsCount, 0)
+    XCTAssertEqual(credentials.getTokenCalls, 0)
+    XCTAssertEqual(auth.ceremonyCalls, 0)
+  }
+
+  // The check runs before `write()` reads the status, so it covers the sign-in and registration
+  // branches alike; the "cleared before prompt" cases below cover each branch's prompt step.
+  func test_write_willThrowNoPresentationAnchor_beforeAnyRequest_whenNoAnchorIsSet() async throws {
+    // given: responses that would carry the call as far as the prompt if nothing stopped it
+    let spy = PortalRequestsSpy()
+    spy.executeReturnDataSequence = try [encodedStatus(.RegisteredWithCredential), encodedAuthenticationOptions(), Data()]
+    let credentials = MockCredentials(tokenValue: "pk-tok-1")
+    let (storage, auth) = makeStorageWithoutAnchor(requests: spy, credentials: credentials)
+
+    // and given
+    await assertThrowsNoPresentationAnchor { try await storage.write(MockConstants.mockEncryptionKey) }
+
+    // then
+    XCTAssertEqual(spy.executeCallsCount, 0)
+    XCTAssertEqual(credentials.getTokenCalls, 0)
+    XCTAssertEqual(auth.ceremonyCalls, 0)
+  }
+
+  func test_validateOperations_willThrowNoPresentationAnchor_whenNoAnchorIsSet() async throws {
+    // given
+    let spy = PortalRequestsSpy()
+    let (storage, _) = makeStorageWithoutAnchor(requests: spy, credentials: MockCredentials(tokenValue: "pk-tok-1"))
+
+    // and given
+    await assertThrowsNoPresentationAnchor { try await storage.validateOperations() }
+
+    // then
+    XCTAssertEqual(spy.executeCallsCount, 0)
+  }
+
+  func test_read_willThrowNoPresentationAnchor_whenAnchorIsClearedBeforePrompt() async throws {
+    // given
+    let (storage, auth, spy) = try makeStorageLosingAnchor(at: "/passkeys/begin-login", responses: [encodedAuthenticationOptions()])
+
+    // and given
+    await assertThrowsNoPresentationAnchor { try await storage.read() }
+
+    // then
+    XCTAssertEqual(recordedPaths(spy), ["/passkeys/begin-login"])
+    XCTAssertEqual(auth.ceremonyCalls, 0)
+  }
+
+  func test_write_signIn_willThrowNoPresentationAnchor_whenAnchorIsClearedBeforePrompt() async throws {
+    // given
+    let (storage, auth, spy) = try makeStorageLosingAnchor(
+      at: "/passkeys/begin-login",
+      responses: [encodedStatus(.RegisteredWithCredential), encodedAuthenticationOptions()]
+    )
+
+    // and given
+    await assertThrowsNoPresentationAnchor { try await storage.write(MockConstants.mockEncryptionKey) }
+
+    // then
+    XCTAssertEqual(recordedPaths(spy), ["/passkeys/status", "/passkeys/begin-login"])
+    XCTAssertEqual(auth.ceremonyCalls, 0)
+  }
+
+  func test_write_registration_willThrowNoPresentationAnchor_whenAnchorIsClearedBeforePrompt() async throws {
+    // given
+    let (storage, auth, spy) = try makeStorageLosingAnchor(
+      at: "/passkeys/begin-registration",
+      responses: [encodedStatus(.NotRegistered), encodedRegistrationOptions()]
+    )
+
+    // and given
+    await assertThrowsNoPresentationAnchor { try await storage.write(MockConstants.mockEncryptionKey) }
+
+    // then
+    XCTAssertEqual(recordedPaths(spy), ["/passkeys/status", "/passkeys/begin-registration"])
+    XCTAssertEqual(auth.ceremonyCalls, 0)
+  }
+
+  func test_read_willSucceed_afterAnchorIsSet_followingNoPresentationAnchor() async throws {
+    // given
+    let spy = PortalRequestsSpy()
+    spy.executeReturnDataSequence = try [encodedAuthenticationOptions(), encodedReadResponse()]
+    let (storage, auth) = makeStorageWithoutAnchor(requests: spy, credentials: MockCredentials(tokenValue: "pk-tok-1"))
+    await assertThrowsNoPresentationAnchor { try await storage.read() }
+
+    // and given
+    storage.anchor = MockAuthenticationAnchor()
+    // Release the window here, on the main actor, not wherever the last storage reference goes,
+    // even if the case fails early.
+    defer { storage.anchor = nil }
+    let key = try await withTimeout { try await storage.read() }
+
+    // then
+    XCTAssertEqual(key, MockConstants.mockEncryptionKey)
+    XCTAssertEqual(auth.signInCalls, 1)
+  }
+}
+
+// MARK: - PasskeyAuth prompt tests
+
+/// An `ASAuthorizationController` that records how it was asked to perform instead of showing
+/// anything, so a case can drive a real `PasskeyAuth` prompt and then answer it.
+@available(iOS 16, *)
+final class FakeAuthorizationController: ASAuthorizationController {
+  /// One entry per `performRequests` call: whether it asked for immediately available
+  /// credentials only.
+  private(set) var performCalls: [Bool] = []
+
+  override func performRequests() {
+    self.performCalls.append(false)
+  }
+
+  override func performRequests(options: ASAuthorizationController.RequestOptions) {
+    self.performCalls.append(options.contains(.preferImmediatelyAvailableCredentials))
+  }
+}
+
+/// Hands out a `FakeAuthorizationController` per prompt and keeps them, in creation order.
+/// Lock-guarded because `waitUntil` reads the list off the main actor while prompts are started
+/// on it.
+@available(iOS 16, *)
+final class FakeAuthorizationControllerFactory {
+  private let lock = NSLock()
+  private var _controllers: [FakeAuthorizationController] = []
+
+  var controllers: [FakeAuthorizationController] {
+    self.lock.lock()
+    defer { self.lock.unlock() }
+    return self._controllers
+  }
+
+  func make(_ requests: [ASAuthorizationRequest]) -> ASAuthorizationController {
+    let controller = FakeAuthorizationController(authorizationRequests: requests)
+    self.lock.lock()
+    self._controllers.append(controller)
+    self.lock.unlock()
+    return controller
+  }
+}
+
+@available(iOS 16, *)
+@MainActor
+extension PasskeyStorageTests {
+  func makeAuthorizationController() -> ASAuthorizationController {
+    let request = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: "portalhq.io")
+      .createCredentialAssertionRequest(challenge: Data("challenge".utf8))
+    return ASAuthorizationController(authorizationRequests: [request])
+  }
+
+  /// Starts a caller waiting on `controller`'s prompt, the way `PasskeyStorage` and `signInWith`
+  /// do minus `performRequests`, and returns once the prompt is registered.
+  func startCaller(on controller: ASAuthorizationController, of auth: PasskeyAuth) async -> Task<String, Error> {
+    let registered = AsyncGate()
+    let caller = Task { @MainActor in
+      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
+        auth.continuation = continuation
+        XCTAssertTrue(auth.registerPrompt(controller))
+        registered.open()
+      }
+    }
+    await registered.wait()
+    return caller
+  }
+
+  /// The error `caller` ended with, or `nil` if it returned. Fails the test if it never finished.
+  func error(of caller: Task<String, Error>, file: StaticString = #filePath, line: UInt = #line) async -> Error? {
+    do {
+      let value = try await withTimeout { try await caller.value }
+      if value == nil {
+        XCTFail("The caller was never resumed.", file: file, line: line)
+      }
+      return nil
+    } catch {
+      return error
+    }
+  }
+
+  func test_passkeyAuth_willResumeCallerOnce_whenControllerReportsTwice() async throws {
+    // given
+    let auth = PasskeyAuth()
+    auth.authenticationAnchor = MockAuthenticationAnchor()
+    let controller = makeAuthorizationController()
+    let caller = await startCaller(on: controller, of: auth)
+
+    // and given: a second report must not resume the same caller again, which would trap
+    auth.authorizationController(controller: controller, didCompleteWithError: ASAuthorizationError(.canceled))
+    auth.authorizationController(controller: controller, didCompleteWithError: ASAuthorizationError(.canceled))
+
+    // then
+    let error = await error(of: caller)
+    XCTAssertEqual((error as? ASAuthorizationError)?.code, .canceled)
+  }
+
+  func test_passkeyAuth_willResumeEachOverlappingCaller_fromItsOwnController() async throws {
+    // given: two prompts running at once
+    let auth = PasskeyAuth()
+    auth.authenticationAnchor = MockAuthenticationAnchor()
+    let first = makeAuthorizationController()
+    let second = makeAuthorizationController()
+    let firstCaller = await startCaller(on: first, of: auth)
+    let secondCaller = await startCaller(on: second, of: auth)
+
+    // and given: the second prompt ends first
+    auth.authorizationController(controller: second, didCompleteWithError: ASAuthorizationError(.canceled))
+    auth.authorizationController(controller: first, didCompleteWithError: ASAuthorizationError(.failed))
+
+    // then: each caller gets its own controller's outcome
+    let secondError = await error(of: secondCaller)
+    let firstError = await error(of: firstCaller)
+    XCTAssertEqual((secondError as NSError?)?.code, ASAuthorizationError.Code.canceled.rawValue)
+    XCTAssertEqual((firstError as NSError?)?.code, ASAuthorizationError.Code.failed.rawValue)
+  }
+
+  func test_passkeyAuth_registerPrompt_willResumeCallerWithNoPresentationAnchor_whenNoAnchorIsSet() async throws {
+    // given
+    let auth = PasskeyAuth()
+    let controller = makeAuthorizationController()
+
+    // and given
+    let caller = Task { @MainActor in
+      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
+        auth.continuation = continuation
+        XCTAssertFalse(auth.registerPrompt(controller))
+      }
+    }
+
+    // then
+    let error = await error(of: caller)
+    XCTAssertEqual(error as? PasskeyStorageError, .noPresentationAnchor)
+    XCTAssertNil(auth.continuation)
+  }
+
+  func test_passkeyAuth_presentationAnchor_willReturnTheAnchorThePromptStartedWith() async throws {
+    // given
+    let auth = PasskeyAuth()
+    let anchor = MockAuthenticationAnchor()
+    auth.authenticationAnchor = anchor
+    let controller = makeAuthorizationController()
+    let caller = await startCaller(on: controller, of: auth)
+
+    // and given: the app clears its anchor while the prompt runs
+    auth.authenticationAnchor = nil
+
+    // then
+    XCTAssertTrue(auth.presentationAnchor(for: controller) === anchor)
+    auth.authorizationController(controller: controller, didCompleteWithError: ASAuthorizationError(.canceled))
+    _ = await error(of: caller)
+  }
+
+  /// Sign-in options whose challenge is valid base64url, which `signInWith` decodes. The shared
+  /// `MockConstants` challenge is not, so it can't drive the real `signInWith`.
+  func makeSignInOptions() -> AuthenticationOptions {
+    AuthenticationOptions(publicKey: AuthenticationOptions.PublicKey(
+      challenge: Data("sign-in-challenge".utf8).toBase64Url(),
+      timeout: 60000,
+      rpId: "portalhq.io",
+      allowCredentials: [],
+      userVerification: "preferred"
+    ))
+  }
+
+  /// Registration options whose challenge is valid base64url, which `signUpWith` decodes.
+  func makeSignUpOptions() -> RegistrationOptions {
+    RegistrationOptions(publicKey: PublicKeyOptions(
+      rp: RelyingParty(name: "Portal", id: "portalhq.io"),
+      user: User(name: "Backup", displayName: "Backup", id: "user-id"),
+      challenge: Data("sign-up-challenge".utf8).toBase64Url(),
+      pubKeyCredParams: nil,
+      timeout: 60000,
+      authenticatorSelection: nil,
+      attestation: nil
+    ))
+  }
+
+  /// Waits until `factory` has built at least `count` controllers and returns them. Throws, which
+  /// ends the case with a failure, when they don't arrive, so callers can index the result.
+  func waitForControllers(_ count: Int, from factory: FakeAuthorizationControllerFactory) async throws -> [FakeAuthorizationController] {
+    let arrived = await waitUntil { factory.controllers.count >= count }
+    return try XCTUnwrap(arrived ? factory.controllers : nil, "Expected \(count) passkey prompt(s) to start.")
+  }
+
+  func test_passkeyAuth_signInWith_willStartPromptOnItsController_andResumeCallerFromIt() async throws {
+    // given
+    let auth = PasskeyAuth()
+    let anchor = MockAuthenticationAnchor()
+    auth.authenticationAnchor = anchor
+    let factory = FakeAuthorizationControllerFactory()
+    auth.makeController = { factory.make($0) }
+    let options = makeSignInOptions()
+
+    // and given
+    let caller = Task { @MainActor in
+      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
+        auth.continuation = continuation
+        auth.signInWith(options, preferImmediatelyAvailableCredentials: true)
+      }
+    }
+    let controller = try await waitForControllers(1, from: factory)[0]
+
+    // then: the prompt started on that controller, wired to this auth
+    XCTAssertEqual(controller.performCalls, [true])
+    XCTAssertTrue(controller.delegate === auth)
+    XCTAssertTrue(controller.presentationContextProvider === auth)
+    XCTAssertTrue(auth.presentationAnchor(for: controller) === anchor)
+    XCTAssertNil(auth.continuation)
+
+    // and then: the controller's outcome reaches the caller
+    auth.authorizationController(controller: controller, didCompleteWithError: ASAuthorizationError(.canceled))
+    let error = await error(of: caller)
+    XCTAssertEqual((error as? ASAuthorizationError)?.code, .canceled)
+  }
+
+  func test_passkeyAuth_signUpWith_willStartPromptWithoutPreferringImmediateCredentials() async throws {
+    // given
+    let auth = PasskeyAuth()
+    auth.authenticationAnchor = MockAuthenticationAnchor()
+    let factory = FakeAuthorizationControllerFactory()
+    auth.makeController = { factory.make($0) }
+    let options = makeSignUpOptions()
+
+    // and given
+    let caller = Task { @MainActor in
+      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
+        auth.continuation = continuation
+        auth.signUpWith(options)
+      }
+    }
+    let controller = try await waitForControllers(1, from: factory)[0]
+
+    // then
+    XCTAssertEqual(controller.performCalls, [false])
+    auth.authorizationController(controller: controller, didCompleteWithError: ASAuthorizationError(.canceled))
+    let error = await error(of: caller)
+    XCTAssertEqual((error as? ASAuthorizationError)?.code, .canceled)
+  }
+
+  func test_passkeyAuth_signInWith_willNotStartPrompt_whenNoAnchorIsSet() async throws {
+    // given
+    let auth = PasskeyAuth()
+    let factory = FakeAuthorizationControllerFactory()
+    auth.makeController = { factory.make($0) }
+    let options = makeSignInOptions()
+
+    // and given
+    let caller = Task { @MainActor in
+      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
+        auth.continuation = continuation
+        auth.signInWith(options, preferImmediatelyAvailableCredentials: true)
+      }
+    }
+
+    // then
+    let error = await error(of: caller)
+    XCTAssertEqual(error as? PasskeyStorageError, .noPresentationAnchor)
+    XCTAssertTrue(factory.controllers.allSatisfy { $0.performCalls.isEmpty })
+  }
+
+  func test_read_willResumeEachOverlappingCall_fromItsOwnPrompt() async throws {
+    // given: a real `PasskeyAuth` whose prompts run on fake controllers
+    let auth = PasskeyAuth()
+    auth.authenticationAnchor = MockAuthenticationAnchor()
+    defer { auth.authenticationAnchor = nil }
+    let factory = FakeAuthorizationControllerFactory()
+    auth.makeController = { factory.make($0) }
+    let spy = PortalRequestsSpy()
+    let beginLogin = try JSONEncoder().encode(WebAuthnAuthenticationOption(options: makeSignInOptions(), sessionId: "test-session-id"))
+    spy.executeReturnDataSequence = [beginLogin, beginLogin]
+    let storage = PasskeyStorage(auth: auth, encryption: MockPortalEncryption(), requests: spy)
+    storage.credentials = MockCredentials(tokenValue: "pk-tok-1")
+
+    // and given: two reads whose prompts are both on screen
+    let firstRead = Task { try await storage.read() }
+    _ = try await waitForControllers(1, from: factory)
+    let secondRead = Task { try await storage.read() }
+    let controllers = try await waitForControllers(2, from: factory)
+
+    // and given: the second prompt ends first
+    auth.authorizationController(controller: controllers[1], didCompleteWithError: ASAuthorizationError(.canceled))
+    auth.authorizationController(controller: controllers[0], didCompleteWithError: ASAuthorizationError(.failed))
+
+    // then: neither read hangs, and each gets its own prompt's outcome
+    let secondError = await error(of: secondRead)
+    let firstError = await error(of: firstRead)
+    XCTAssertEqual((secondError as NSError?)?.code, ASAuthorizationError.Code.canceled.rawValue)
+    XCTAssertEqual((firstError as NSError?)?.code, ASAuthorizationError.Code.failed.rawValue)
+  }
+
+  func test_passkeyAuth_presentationAnchor_forUnknownController_willReturnCurrentAnchor_orFallBackWithoutTrapping() {
+    // given
+    let auth = PasskeyAuth()
+    let anchor = MockAuthenticationAnchor()
+    auth.authenticationAnchor = anchor
+
+    // then: a controller with no pending prompt gets the current anchor
+    XCTAssertTrue(auth.presentationAnchor(for: makeAuthorizationController()) === anchor)
+
+    // and then: with no anchor at all, the call returns (a fallback window) instead of trapping
+    // on a force-unwrap; that it returns at all is what this part checks
+    auth.authenticationAnchor = nil
+    XCTAssertFalse(auth.presentationAnchor(for: makeAuthorizationController()) === anchor)
   }
 }

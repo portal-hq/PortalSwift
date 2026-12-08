@@ -2150,6 +2150,75 @@ extension PortalMpcTests {
   }
 }
 
+// MARK: - Passkey without a presentation anchor
+
+// `MainActor` so that building `MockPasskeyAuth`, which the iOS 26 SDK makes main actor-isolated,
+// adds no isolation warning here.
+@available(iOS 16, *)
+@MainActor
+extension PortalMpcTests {
+  func test_recoverWithPasskey_willThrowNoPresentationAnchor_andReleaseGuard_whenNoAnchorIsSet() async throws {
+    // given: a real passkey storage that was never given an anchor, with server responses that
+    // would carry each recover as far as the passkey prompt if nothing stopped it
+    let requests = PortalRequestsSpy()
+    let options = try JSONEncoder().encode(MockConstants.mockPasskeyAuthenticationOptions)
+    requests.executeReturnDataSequence = [options, options]
+    let storage = PasskeyStorage(auth: MockPasskeyAuth(), encryption: MockPortalEncryption(), requests: requests)
+    initPortalMpcWith(passKeyStorage: storage)
+    let mpc = try XCTUnwrap(self.mpc)
+
+    // and given
+    await assertThrowsNoPresentationAnchor { try await mpc.recover(.Passkey, withCipherText: MockConstants.mockCiphertext) }
+
+    // then: the first recover released the wallet-modification guard, so the second one reaches
+    // the storage instead of failing with `walletModificationAlreadyInProgress`
+    await assertThrowsNoPresentationAnchor { try await mpc.recover(.Passkey, withCipherText: MockConstants.mockCiphertext) }
+    XCTAssertEqual(requests.executeCallsCount, 0)
+  }
+
+  func test_backupWithPasskey_willThrowNoPresentationAnchor_beforeMpcBackup_whenNoAnchorIsSet() async throws {
+    // given: a real passkey storage that was never given an anchor
+    let mobileSpy = MobileSpy()
+    let requests = PortalRequestsSpy()
+    let storage = PasskeyStorage(auth: MockPasskeyAuth(), encryption: MockPortalEncryption(), requests: requests)
+    initPortalMpcWith(mobile: mobileSpy, passKeyStorage: storage)
+    let mpc = try XCTUnwrap(self.mpc)
+
+    // and given
+    await assertThrowsNoPresentationAnchor { try await mpc.backup(.Passkey) }
+
+    // then: neither the MPC backup nor the passkey server was called, so nothing changed on the
+    // server
+    XCTAssertEqual(mobileSpy.mobileBackupEd25519CallsCount, 0)
+    XCTAssertEqual(mobileSpy.mobileBackupSecp256k1CallsCount, 0)
+    XCTAssertEqual(requests.executeCallsCount, 0)
+
+    // and then: backup released the wallet-modification guard
+    await assertThrowsNoPresentationAnchor { try await mpc.recover(.Passkey, withCipherText: MockConstants.mockCiphertext) }
+  }
+
+  func test_ejectWithPasskey_willThrowNoPresentationAnchor_beforePrepareEject_whenNoAnchorIsSet() async throws {
+    // given: a Portal-managed passkey backup, and a passkey storage that was never given an anchor
+    let requests = PortalRequestsSpy()
+    let storage = PasskeyStorage(auth: MockPasskeyAuth(), encryption: MockPortalEncryption(), requests: requests)
+    let portalApiMock = PortalApiMock()
+    portalApiMock.client = ClientResponse.stub(
+      environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true),
+      wallets: [.stub(backupSharePairs: [.stub(backupMethod: .Passkey)], curve: .SECP256K1)]
+    )
+    initPortalMpcWith(portalApi: portalApiMock, passKeyStorage: storage)
+    let mpc = try XCTUnwrap(self.mpc)
+
+    // and given
+    await assertThrowsNoPresentationAnchor { try await mpc.eject(.Passkey) }
+
+    // then: `prepareEject`, which uses up the wallet's eject permission, was never called
+    XCTAssertEqual(portalApiMock.prepareEjectCallsCount, 0)
+    XCTAssertEqual(portalApiMock.getClientCipherTextCallsCount, 0)
+    XCTAssertEqual(requests.executeCallsCount, 0)
+  }
+}
+
 // MARK: - setPasskeyAuthenticationAnchor Tests
 
 extension PortalMpcTests {

@@ -313,7 +313,11 @@ final class PortalMpcPasskeyPrfTests: XCTestCase {
     }
   }
 
+  // `@MainActor`, so the anchor window is created and freed on the main thread.
+  @MainActor
   func test_eject_readsTheSecret_andDecryptsWithThePasswordCipher() async throws {
+    client.anchor = UIWindow()
+    defer { client.anchor = nil }
     api.client = ClientResponse.stub(
       environment: .stub(backupWithPortalEnabled: true),
       wallets: [
@@ -358,6 +362,32 @@ final class PortalMpcPasskeyPrfTests: XCTestCase {
     }
     XCTAssertTrue(client.getRequests.isEmpty)
     XCTAssertEqual(api.getPasskeyPrfCredentialCallsCount, 0)
+  }
+
+  func test_eject_withoutAnAnchor_throwsBeforePrepareEject() async {
+    api.client = ClientResponse.stub(
+      environment: .stub(backupWithPortalEnabled: true),
+      wallets: [.stub(backupSharePairs: [.stub(backupMethod: .PasskeyPrf)], curve: .SECP256K1)]
+    )
+    api.getClientCipherTextReturnValue = "cipher-text"
+    api.getPasskeyPrfCredentialResults = [.success(enrolled)]
+    let mobile = MobileSpy()
+    let mpc = makeMpc(mobile: mobile)
+
+    do {
+      _ = try await mpc.eject(.PasskeyPrf)
+      XCTFail("Expected an error")
+    } catch let error as PortalPasskeyPrfError {
+      XCTAssertEqual(error.reason, .ceremonyFailed)
+    } catch {
+      XCTFail("Expected PortalPasskeyPrfError, got \(error)")
+    }
+    // `prepareEject` uses up the wallet's eject permission, so nothing may reach it.
+    XCTAssertEqual(api.prepareEjectCallsCount, 0)
+    XCTAssertEqual(api.getClientCipherTextCallsCount, 0)
+    XCTAssertEqual(api.getPasskeyPrfCredentialCallsCount, 0)
+    XCTAssertTrue(client.getRequests.isEmpty)
+    XCTAssertEqual(mobile.mobileEjectWalletAndDiscontinueMPCCallsCount, 0)
   }
 
   func test_recover_withPasskeyPrfStorageRegisteredForAnotherMethod_throwsUnsupportedStorageMethod_withoutAPrompt() async {

@@ -389,6 +389,17 @@ public class PortalMpc: PortalMpcProtocol {
 
     var organizationShareEd25519 = andOrganizationSolanaBackupShare
 
+    // A passkey storage with no presentation anchor can't show its prompt. Check before
+    // `prepareEject`, which uses up the wallet's one-time eject permission.
+    if #available(iOS 16, *), let passkeyStorage = storage as? PasskeyStorage {
+      guard try await passkeyStorage.validateOperations() else {
+        throw MpcError.unexpectedErrorOnEject("Could not validate operations.")
+      }
+    }
+    if #available(iOS 18.4, *), method == .PasskeyPrf, let prfStorage = storage as? PasskeyPrfStorage {
+      try await prfStorage.requirePresentationAnchor()
+    }
+
     let backupWithPortal = client.environment?.backupWithPortalEnabled ?? false
     if backupWithPortal {
       cipherText = try await self.api?.getClientCipherText(backupSharePairId, traceId: traceId)
@@ -963,7 +974,9 @@ public class PortalMpc: PortalMpcProtocol {
   }
 
   /// Sets the anchor on every registered passkey storage: the enclave `PasskeyStorage` and, on
-  /// iOS 18.4 and later, a `PasskeyPrfStorage`. Throws only when neither is registered.
+  /// iOS 18.4 and later, a `PasskeyPrfStorage`. Throws only when neither is registered. Without
+  /// an anchor, `.Passkey` backup, recovery, and eject throw `PasskeyStorageError.noPresentationAnchor`,
+  /// and `.PasskeyPrf` ones throw `PortalPasskeyPrfError` with reason `.ceremonyFailed`.
   @available(iOS 16, *)
   public func setPasskeyAuthenticationAnchor(_ anchor: ASPresentationAnchor) throws {
     var didSetAnchor = false

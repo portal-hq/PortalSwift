@@ -259,6 +259,19 @@ public class PasskeyPrfStorage: Storage, PortalDerivedSecretStorage {
     return true
   }
 
+  /// Throws the no-anchor `PortalPasskeyPrfError` (`PRF_CEREMONY_FAILED`) when no anchor is set.
+  /// Eject calls it before `prepareEject`, which uses up the wallet's one-time eject permission,
+  /// because the prompt that would report a missing anchor only comes after that call.
+  @MainActor
+  func requirePresentationAnchor() throws {
+    guard self.anchor != nil else {
+      let error = PasskeyPrfCeremonyError.noPresentationAnchor
+      let portalError = Self.portalError(from: error)
+      self.logCeremonyFailure(error, as: portalError)
+      throw portalError
+    }
+  }
+
   /// Nothing to store: the secret comes from the passkey, not from Portal. Kept so the storage
   /// can be registered like every other backup method.
   public func write(_: String) async throws -> Bool {
