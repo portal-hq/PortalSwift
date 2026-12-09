@@ -16,6 +16,7 @@ final class PortalMpcEjectGuardTests: XCTestCase {
   private var keychain: MockPortalKeychain!
   private var storage: GatedStorage!
   private var mpc: PortalMpc!
+  private var gatedKeychain: GatedKeychain?
 
   override func setUpWithError() throws {
     api = PortalApiMock()
@@ -44,6 +45,8 @@ final class PortalMpcEjectGuardTests: XCTestCase {
     // Lets any operation a failed test left waiting finish.
     storage.validateOperationsGate?.open()
     storage.readGate?.open()
+    gatedKeychain?.setSharesGate?.open()
+    gatedKeychain = nil
     mpc = nil
     storage = nil
     keychain = nil
@@ -93,6 +96,52 @@ final class PortalMpcEjectGuardTests: XCTestCase {
 
     gate.open()
     _ = try await firstEject.value
+  }
+
+  func test_eject_willThrowWalletModificationAlreadyInProgress_whileARecoverRuns() async throws {
+    // given a recovery waiting on its storage, partway through
+    let gate = TestGate()
+    storage.readGate = gate
+    let mpc = try XCTUnwrap(self.mpc)
+    let recover = Task { try await mpc.recover(.iCloud, withCipherText: "cipher-text") }
+    await gate.waitUntilEntered()
+
+    do {
+      // and given
+      _ = try await mpc.eject(.iCloud)
+      XCTFail("Expected error not thrown while a recovery runs.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .walletModificationAlreadyInProgress)
+    }
+    XCTAssertEqual(storage.readCallsCount, 1, "The rejected eject must not read the backup.")
+
+    gate.open()
+    _ = try? await recover.value
+  }
+
+  func test_eject_willThrowWalletModificationAlreadyInProgress_whileAGenerateRuns() async throws {
+    // given a generate waiting to store its shares
+    let gate = TestGate()
+    let keychain = GatedKeychain()
+    keychain.setSharesGate = gate
+    gatedKeychain = keychain
+    let mpc = makeMpc(keychain: keychain)
+    let generate = Task { try await mpc.generate() }
+    await gate.waitUntilEntered()
+
+    do {
+      // and given
+      _ = try await mpc.eject(.iCloud)
+      XCTFail("Expected error not thrown while a generate runs.")
+    } catch {
+      // then
+      XCTAssertEqual(error as? MpcError, .walletModificationAlreadyInProgress)
+    }
+    XCTAssertEqual(storage.readCallsCount, 0, "The rejected eject must not read the backup.")
+
+    gate.open()
+    _ = try? await generate.value
   }
 
   // MARK: - Other operations are rejected while an eject runs
@@ -236,9 +285,85 @@ final class PortalMpcEjectGuardTests: XCTestCase {
     // then
     XCTAssertNotNil(privateKeys[.eip155])
   }
+
+  // MARK: - Other operations hold the guard until they exit
+
+  func test_generateSolanaWallet_willHoldTheGuardUntilItExits_whenItsLastAddressLookupThrows() async throws {
+    // given a client with an EIP-155 wallet only, whose second address lookup (the last step of
+    // generating the Solana wallet) tries an eject and then throws
+    let keychain = GatedKeychain()
+    keychain.getAddressesReturnValue = [.eip155: MockConstants.mockEip155Address]
+    gatedKeychain = keychain
+    let mpc = makeMpc(keychain: keychain)
+    var ejectDuringLookup: Swift.Result<[PortalNamespace: String], Error>?
+    keychain.onGetAddresses = { call in
+      guard call == 2 else { return }
+      do {
+        ejectDuringLookup = try .success(await mpc.eject(.iCloud))
+      } catch {
+        ejectDuringLookup = .failure(error)
+      }
+      throw AddressLookupError()
+    }
+
+    do {
+      // when
+      _ = try await mpc.generateSolanaWallet()
+      XCTFail("Expected the address lookup error to surface.")
+    } catch {
+      XCTAssertTrue(error is AddressLookupError)
+    }
+
+    // then the eject was rejected while the lookup ran
+    guard case let .failure(error) = ejectDuringLookup else {
+      return XCTFail("Expected the eject during the lookup to throw, got \(String(describing: ejectDuringLookup)).")
+    }
+    XCTAssertEqual(error as? MpcError, .walletModificationAlreadyInProgress)
+
+    // and the guard is released once the generate has exited
+    let privateKeys = try await mpc.eject(.iCloud)
+    XCTAssertNotNil(privateKeys[.eip155])
+  }
+
+  // MARK: - Helpers
+
+  /// A `PortalMpc` on `keychain` instead of the default mock, with the same API and storage.
+  private func makeMpc(keychain: PortalKeychainProtocol) -> PortalMpc {
+    let mpc = PortalMpc(
+      credentials: MockConstants.mockCredentials,
+      api: api,
+      keychain: keychain,
+      mobile: MockMobileWrapper()
+    )
+    mpc.registerBackupMethod(.iCloud, withStorage: storage)
+    return mpc
+  }
 }
 
 // MARK: - Test doubles
+
+private struct AddressLookupError: Error {}
+
+/// Keychain whose `setShares()` (where a generate stores its shares) can be held on a gate, and
+/// whose `getAddresses()` can run a hook, so a test can act while an operation is inside them.
+private final class GatedKeychain: PortalKeychainSpy {
+  var setSharesGate: TestGate?
+  /// Runs before `getAddresses()` returns, with the number of this call.
+  var onGetAddresses: ((Int) async throws -> Void)?
+
+  override func setShares(_ shares: [String: PortalMpcGeneratedShare]) async throws {
+    if let setSharesGate {
+      await setSharesGate.wait()
+    }
+    try await super.setShares(shares)
+  }
+
+  override func getAddresses() async throws -> [PortalNamespace: String?] {
+    let addresses = try await super.getAddresses()
+    try await onGetAddresses?(getAddressesCallCount)
+    return addresses
+  }
+}
 
 /// Backup storage whose `validateOperations()` (the first storage call of a backup) and `read()`
 /// (the first storage call of an eject) can be held on a gate, so a test can keep an operation

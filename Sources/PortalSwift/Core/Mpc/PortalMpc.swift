@@ -886,11 +886,13 @@ public class PortalMpc: PortalMpcProtocol {
       // Reset the metadata in the Keychain
       try await self.api?.refreshClient(traceId: traceId)
       try await self.keychain?.loadMetadata()
-      await walletModificationOperationGuard.release()
 
       // get addresses from the Keychain.
       newAddresses = try await self.keychain?.getAddresses() ?? [:]
 
+      // Released after the last step that can throw: `catch` releases too, so an earlier release
+      // could free a guard that another operation took in between.
+      await walletModificationOperationGuard.release()
     } catch {
       await walletModificationOperationGuard.release()
       throw error
