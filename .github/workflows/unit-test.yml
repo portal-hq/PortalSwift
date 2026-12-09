@@ -14,13 +14,21 @@ jobs:
     steps:
       - uses: actions/checkout@v2
 
-      - name: Cache Xcode Derived Data
-        uses: actions/cache@v4
+      - name: Read the Xcode build version
+        id: xcode
+        run: echo "build=$(xcodebuild -version | awk '/Build version/ { print $3 }')" >> "$GITHUB_OUTPUT"
+
+      # One cache entry per Xcode build and Package.resolved, not one per run. An entry can't be
+      # replaced, so a run whose key already exists on this branch or on main restores it and saves
+      # nothing. Any other run starts from the newest entry for the same Xcode and saves its own.
+      - name: Restore Derived Data
+        id: derived-data
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: DerivedData
-          key: ${{ runner.os }}-derived-data-${{ github.run_number }}
+          key: ${{ runner.os }}-xcode-${{ steps.xcode.outputs.build }}-derived-data-${{ hashFiles('Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-derived-data-
+            ${{ runner.os }}-xcode-${{ steps.xcode.outputs.build }}-derived-data-
 
       # A restored cache can hold an earlier run's coverage. The upload below needs this run's only.
       - name: Remove coverage from earlier runs
@@ -71,3 +79,10 @@ jobs:
           files: coverage.lcov
           disable_search: true
           plugins: noop
+
+      - name: Save Derived Data
+        if: steps.derived-data.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: DerivedData
+          key: ${{ steps.derived-data.outputs.cache-primary-key }}
