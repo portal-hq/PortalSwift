@@ -17,21 +17,18 @@ jobs:
       - name: Cache Xcode Derived Data
         uses: actions/cache@v4
         with:
-          path: ~/Library/Developer/Xcode/DerivedData
+          path: DerivedData
           key: ${{ runner.os }}-derived-data-${{ github.run_number }}
           restore-keys: |
             ${{ runner.os }}-derived-data-
 
-      # The restored Derived Data still holds the coverage files of earlier runs. Codecov's uploader
-      # converts every Coverage.profdata it finds into the same report file, so the one it reaches
-      # last is the one it uploads, often an old one read against this run's binaries. Remove them so
-      # the upload only has this run's coverage.
+      # A restored cache can hold an earlier run's coverage. The upload below needs this run's only.
       - name: Remove coverage from earlier runs
-        run: rm -rf ~/Library/Developer/Xcode/DerivedData/*/Build/ProfileData
+        run: rm -rf DerivedData/Build/ProfileData
 
       - name: Run Tests
         run: |
-          xcodebuild -quiet -scheme Unit\ Tests -workspace .swiftpm/xcode/package.xcworkspace test -sdk iphonesimulator -destination 'platform=iOS Simulator,arch=arm64,name=iPhone 17' -resultBundlePath TestResults.xcresult
+          xcodebuild -quiet -scheme Unit\ Tests -workspace .swiftpm/xcode/package.xcworkspace test -sdk iphonesimulator -destination 'platform=iOS Simulator,arch=arm64,name=iPhone 17' -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult
 
       # -quiet keeps the log short but drops assertion messages, so print each failure's message
       # from the result bundle. Xcode 16 and later need --legacy for this JSON; Xcode 15 rejects it.
@@ -52,7 +49,25 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      # The result bundle's coverage lists only the test target's own files, so read this run's
+      # profile with llvm-cov. Dependencies and generated files are under DerivedData; leave them out.
+      - name: Convert coverage to lcov
+        run: |
+          profiles=(DerivedData/Build/ProfileData/*/Coverage.profdata)
+          if [ ${#profiles[@]} -ne 1 ] || [ ! -f "${profiles[0]}" ]; then
+            echo "Expected one Coverage.profdata, found: ${profiles[*]}"
+            exit 1
+          fi
+          xcrun llvm-cov export -format=lcov -instr-profile "${profiles[0]}" \
+            DerivedData/Build/Products/Debug-iphonesimulator/PortalSwiftTests.xctest/PortalSwiftTests \
+            -ignore-filename-regex='/DerivedData/' > coverage.lcov
+
+      # Upload coverage.lcov and nothing else: no file search, and no plugins (the Xcode plugin would
+      # convert every profile it finds in Derived Data again).
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v1.2.1
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage.lcov
+          disable_search: true
+          plugins: noop
