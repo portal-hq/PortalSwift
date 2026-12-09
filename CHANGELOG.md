@@ -25,6 +25,7 @@ Possible Types of changes include:
 
 - `BackupMethods` gains `PasskeyPrf`. If you switch exhaustively over `BackupMethods`, add it.
 - Client Auth: a session saved by this version is not restored after the app is deleted and installed again, so `restoreSession()` returns `nil` and the reinstalled app starts signed out. Sessions saved by earlier versions are kept when the app is updated.
+- Ejecting a wallet throws `MpcError.walletModificationAlreadyInProgress` while a wallet is being generated, backed up, or recovered, and those operations throw it while an eject runs.
 
 ### Removed
 

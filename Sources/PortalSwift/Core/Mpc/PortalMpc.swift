@@ -340,6 +340,31 @@ public class PortalMpc: PortalMpcProtocol {
       throw MpcError.backupNoLongerSupported("[PortalMpc] Eject is no longer supported for this version of MPC. Please use `version = \"v6\"`.")
     }
 
+    // Eject reads the backup that a new backup may replace, and ends MPC for the wallet on Portal,
+    // so it never runs alongside a generate, backup, or recovery.
+    try await walletModificationOperationGuard.acquire(for: "eject")
+
+    do {
+      let privateKeys = try await self.ejectWithLock(
+        method,
+        withCipherText: withCipherText,
+        andOrganizationBackupShare: andOrganizationBackupShare,
+        andOrganizationSolanaBackupShare: andOrganizationSolanaBackupShare
+      )
+      await walletModificationOperationGuard.release()
+      return privateKeys
+    } catch {
+      await walletModificationOperationGuard.release()
+      throw error
+    }
+  }
+
+  private func ejectWithLock(
+    _ method: BackupMethods,
+    withCipherText: String?,
+    andOrganizationBackupShare: String?,
+    andOrganizationSolanaBackupShare: String?
+  ) async throws -> [PortalNamespace: String] {
     // A single trace ID is shared across follow-up API calls for this operation.
     let traceId = generateTraceId()
 
@@ -861,11 +886,13 @@ public class PortalMpc: PortalMpcProtocol {
       // Reset the metadata in the Keychain
       try await self.api?.refreshClient(traceId: traceId)
       try await self.keychain?.loadMetadata()
-      await walletModificationOperationGuard.release()
 
       // get addresses from the Keychain.
       newAddresses = try await self.keychain?.getAddresses() ?? [:]
 
+      // Released after the last step that can throw: `catch` releases too, so an earlier release
+      // could free a guard that another operation took in between.
+      await walletModificationOperationGuard.release()
     } catch {
       await walletModificationOperationGuard.release()
       throw error
