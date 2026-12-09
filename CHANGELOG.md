@@ -24,6 +24,7 @@ Possible Types of changes include:
 ### Changed
 
 - `BackupMethods` gains `PasskeyPrf`. If you switch exhaustively over `BackupMethods`, add it.
+- Ejecting a wallet throws `MpcError.walletModificationAlreadyInProgress` while a wallet is being generated, backed up, or recovered, and those operations throw it while an eject runs.
 
 ### Removed
 
