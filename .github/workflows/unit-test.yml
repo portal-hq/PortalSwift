@@ -70,8 +70,16 @@ jobs:
             DerivedData/Build/Products/Debug-iphonesimulator/PortalSwiftTests.xctest/PortalSwiftTests \
             -ignore-filename-regex='/DerivedData/' > coverage.lcov
 
+      - name: Save Derived Data
+        if: steps.derived-data.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: DerivedData
+          key: ${{ steps.derived-data.outputs.cache-primary-key }}
+
       # Upload coverage.lcov and nothing else: no file search, and no plugins (the Xcode plugin would
-      # convert every profile it finds in Derived Data again).
+      # convert every profile it finds in Derived Data again). Keep this step last: the action puts
+      # the Codecov token in the job's environment (CC_TOKEN) for every step after it.
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
@@ -79,10 +87,3 @@ jobs:
           files: coverage.lcov
           disable_search: true
           plugins: noop
-
-      - name: Save Derived Data
-        if: steps.derived-data.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: DerivedData
-          key: ${{ steps.derived-data.outputs.cache-primary-key }}
