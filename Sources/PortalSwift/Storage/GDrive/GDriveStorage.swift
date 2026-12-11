@@ -171,7 +171,7 @@ public class GDriveStorage: Storage, PortalStorage {
   /// Google Drive failures throw `GDriveStorageError.unableToReadFile`, as `read()` does, and so
   /// does a failure to list the app data folder when no key from the user folder is accepted:
   /// that key may be in the folder that could not be listed. Errors thrown by `matches`
-  /// propagate unchanged.
+  /// propagate unchanged, and a cancelled read throws the cancellation.
   public func readFirstMatchingKey(
     backupSharePairIds _: [String],
     matches: (String) async throws -> Bool
@@ -195,10 +195,14 @@ public class GDriveStorage: Storage, PortalStorage {
 
       for useAppDataFolder in spaces {
         for filename in filenames {
+          try Task.checkCancellation()
+
           let fileIds: [String]
           do {
             fileIds = try await drive.listFileIds(named: filename, useAppDataFolder: useAppDataFolder)
           } catch {
+            // A cancelled read stops here instead of moving on to the next folder.
+            try Self.rethrowIfCancelled(error)
             // Keep today's fallback: a failure in the app data folder moves on, to the remaining
             // filenames and then the user folder. Authentication failures apply to both spaces,
             // so they end the read.
@@ -211,6 +215,8 @@ public class GDriveStorage: Storage, PortalStorage {
           }
 
           for fileId in fileIds where triedFileIds.insert(fileId).inserted {
+            try Task.checkCancellation()
+
             let content: String
             do {
               content = try await drive.read(fileId).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -242,6 +248,8 @@ public class GDriveStorage: Storage, PortalStorage {
     } catch let failure as MatcherFailure {
       throw failure.underlying
     } catch {
+      // A cancellation is not a Google Drive failure.
+      try Self.rethrowIfCancelled(error)
       self.logger.error("GDriveStorage.readFirstMatchingKey() - Unable to read the backup files: \(error)")
       throw GDriveStorageError.unableToReadFile
     }
@@ -339,6 +347,17 @@ public class GDriveStorage: Storage, PortalStorage {
     let ordered = [hashes["default"]] + hashes.keys.sorted().filter { $0 != "default" }.map { hashes[$0] }
 
     return ordered.compactMap { $0 }.filter { seen.insert($0).inserted }
+  }
+
+  /// Rethrows a cancellation unchanged (`CancellationError`, `URLError(.cancelled)`), and any
+  /// failure of a cancelled task as `CancellationError`, so it is not reported as a Drive failure.
+  private static func rethrowIfCancelled(_ error: Error) throws {
+    if error is CancellationError || (error as? URLError)?.code == .cancelled {
+      throw error
+    }
+    if Task.isCancelled {
+      throw CancellationError()
+    }
   }
 
   private static func isAuthenticationFailure(_ error: Error) -> Bool {

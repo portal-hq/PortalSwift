@@ -906,3 +906,66 @@ extension GDriveStorageTests {
     }
   }
 }
+
+// MARK: - readFirstMatchingKey cancellation
+
+extension GDriveStorageTests {
+  func test_readFirstMatchingKey_willRethrowACancelledListing_insteadOfMovingOnToTheUserFolder() async throws {
+    // given
+    let drive = candidateStorage(.appDataFolderWithFallback)
+    drive.listErrors[true] = CancellationError()
+    drive.files["\(defaultHash)|false"] = ["user-file"]
+    drive.contents = ["user-file": keyA]
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+      XCTFail("Expected error not thrown when listing the app data folder was cancelled.")
+    } catch {
+      // then
+      XCTAssertTrue(error is CancellationError, "Unexpected error: \(error)")
+      XCTAssertFalse(drive.listCalls.contains { $0.hasSuffix("|false") })
+    }
+  }
+
+  func test_readFirstMatchingKey_willRethrowACancelledRequest_unchanged() async throws {
+    // given
+    let drive = candidateStorage()
+    drive.files["\(defaultHash)|true"] = ["file"]
+    drive.readErrors["file"] = URLError(.cancelled)
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+      XCTFail("Expected error not thrown when reading a file was cancelled.")
+    } catch {
+      // then
+      XCTAssertEqual((error as? URLError)?.code, .cancelled)
+    }
+  }
+
+  func test_readFirstMatchingKey_willStopAtTheNextFile_onceTheTaskIsCancelled() async throws {
+    // given
+    let drive = candidateStorage()
+    drive.files["\(defaultHash)|true"] = ["first", "second"]
+    drive.contents = ["first": keyA, "second": keyB]
+    let storage = try XCTUnwrap(storage)
+
+    // and given the caller cancels the read while the first key is being tried
+    let read = Task {
+      try await storage.readFirstMatchingKey(backupSharePairIds: []) { _ in
+        withUnsafeCurrentTask { $0?.cancel() }
+        return false
+      }
+    }
+
+    do {
+      _ = try await read.value
+      XCTFail("Expected error not thrown when the read was cancelled.")
+    } catch {
+      // then
+      XCTAssertTrue(error is CancellationError, "Unexpected error: \(error)")
+      XCTAssertEqual(drive.readIds, ["first"])
+    }
+  }
+}

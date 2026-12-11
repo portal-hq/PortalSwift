@@ -76,12 +76,21 @@ extension LocalFileStorageTests {
     }
   }
 
-  func test_writeWithoutPairIds_willWriteTheOriginalFile() async throws {
+  func test_writeWithoutPairIds_willThrow_withoutTouchingTheOriginalFile() async throws {
     // given
-    _ = try await storage.write(keyB, backupSharePairIds: [])
+    try store(keyA, in: fileName)
 
-    // then
-    XCTAssertEqual(contents(fileName), keyB)
+    do {
+      // and given
+      _ = try await storage.write(keyB, backupSharePairIds: [])
+      XCTFail("Expected error not thrown for a labelled write without pair ids.")
+    } catch {
+      // then
+      guard case .writeError = error as? LocalFileStorageError else {
+        return XCTFail("Unexpected error: \(error)")
+      }
+      XCTAssertEqual(contents(fileName), keyA)
+    }
   }
 
   func test_readFirstMatchingKey_willTryTheActivePairFileFirst_thenTheOriginalFile() async throws {

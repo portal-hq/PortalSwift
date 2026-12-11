@@ -448,17 +448,22 @@ extension PortalMpcBackupReplacementTests {
     XCTAssertEqual(api.updateShareStatusCalls.filter { $0.status == .STORED_CLIENT_BACKUP_SHARE }.map(\.ids), [newIds, newIds])
   }
 
-  func test_completeBackup_portalManaged_willOnlyConfirm_withoutSendingTheCompletionRequest() async throws {
+  func test_completeBackup_portalManaged_willReturnRightAway_withoutReadingTheClientOrCompletingAnything() async throws {
     // given
     givenTheBackupCompletes(portalManaged: true)
+    givenTheOldPairsAreDeleted()
     let response = try await backup()
+    let readsAfterBackup = api.getClientTraceIds.count
     let callsAfterBackup = api.updateShareStatusCalls.count
 
     // and given
     try await XCTUnwrap(response.completeBackup)()
 
     // then
+    XCTAssertEqual(api.getClientTraceIds.count, readsAfterBackup)
     XCTAssertEqual(api.updateShareStatusCalls.count, callsAfterBackup)
+    XCTAssertEqual(storage.promotions, [newIds])
+    XCTAssertEqual(storage.deletions, [oldIds])
   }
 
   func test_completeBackup_willThrowWalletModificationAlreadyInProgress_whileAnotherOperationRuns() async throws {
@@ -961,6 +966,206 @@ extension PortalMpcBackupReplacementTests {
   }
 }
 
+// MARK: - Portal-managed storage callback never fails a completed backup
+
+extension PortalMpcBackupReplacementTests {
+  /// Starts a recovery that holds the wallet lock until `gate` opens.
+  func recoveryHoldingTheWalletLock(_ gate: Gate) async -> Task<[PortalNamespace: String?], Error> {
+    storage.readGate = gate
+    let recovery = Task { try await self.mpc.recover(.iCloud) }
+    await gate.waitUntilEntered()
+    return recovery
+  }
+
+  func test_completeBackup_portalManaged_willResolve_whileAnotherWalletOperationRuns() async throws {
+    // given
+    givenTheBackupCompletes(portalManaged: true)
+    let response = try await backup()
+    let completeBackup = try XCTUnwrap(response.completeBackup)
+
+    // and given a recovery holds the wallet lock
+    let gate = Gate()
+    let recovery = await recoveryHoldingTheWalletLock(gate)
+
+    // then
+    try await completeBackup()
+
+    gate.open()
+    _ = try? await recovery.value
+  }
+
+  func test_completeBackup_portalManaged_willResolve_whenANewerBackupReplacedThePairs() async throws {
+    // given
+    givenTheBackupCompletes(portalManaged: true)
+    let response = try await backup()
+    api.getClientResults = [.success(client(active: ["newer-ed", "newer-secp"], portalManaged: true))]
+
+    // then
+    try await XCTUnwrap(response.completeBackup)()
+  }
+
+  func test_completeBackup_portalManaged_willFinishTheBackup_whenBackupCouldNotReadTheCompletionBack() async throws {
+    // given the read-back after the cipher text was stored fails
+    api.getClientResults = [
+      .success(client(active: oldIds, portalManaged: true)),
+      .failure(URLError(.notConnectedToInternet))
+    ]
+    givenTheOldPairsAreDeleted()
+    let response = try await backup()
+    XCTAssertEqual(storage.promotions, [])
+    api.getClientResults = [.success(client(active: newIds, portalManaged: true))]
+
+    // and given
+    try await XCTUnwrap(response.completeBackup)()
+
+    // then
+    XCTAssertEqual(storage.promotions, [newIds])
+    XCTAssertEqual(storage.deletions, [oldIds])
+  }
+
+  func test_completeBackup_portalManaged_willResolveWithoutCleanup_afterOneRead_whenPortalStillListsThePreviousBackup() async throws {
+    // given
+    api.getClientResults = [
+      .success(client(active: oldIds, portalManaged: true)),
+      .failure(URLError(.notConnectedToInternet))
+    ]
+    let response = try await backup()
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: true))]
+    let readsAfterBackup = api.getClientTraceIds.count
+
+    // and given
+    try await XCTUnwrap(response.completeBackup)()
+
+    // then
+    XCTAssertEqual(api.getClientTraceIds.count, readsAfterBackup + 1)
+    XCTAssertEqual(storage.promotions, [])
+  }
+
+  func test_completeBackup_portalManaged_willSkipTheCleanup_withoutThrowing_whileAnotherWalletOperationRuns() async throws {
+    // given
+    api.getClientResults = [
+      .success(client(active: oldIds, portalManaged: true)),
+      .failure(URLError(.notConnectedToInternet))
+    ]
+    let response = try await backup()
+    let completeBackup = try XCTUnwrap(response.completeBackup)
+    api.getClientResults = [.success(client(active: newIds, portalManaged: true))]
+
+    // and given a recovery holds the wallet lock
+    let gate = Gate()
+    let recovery = await recoveryHoldingTheWalletLock(gate)
+
+    // then
+    try await completeBackup()
+    XCTAssertEqual(storage.promotions, [])
+
+    gate.open()
+    _ = try? await recovery.value
+  }
+}
+
+// MARK: - cancellation
+
+extension PortalMpcBackupReplacementTests {
+  var recoverSigningCallsCount: Int {
+    mobile.mobileRecoverSigningCallsCount + mobile.mobileRecoverSigningEd25519CallsCount + mobile.mobileRecoverSigningSecp256k1CallsCount
+  }
+
+  func test_backup_portalManaged_willThrowACancellation_insteadOfBackupCompletionNotConfirmed() async throws {
+    // given Portal keeps listing the previous backup
+    api.getClientResults = [.success(client(active: oldIds, portalManaged: true))]
+    let gate = Gate()
+    api.storeGate = gate
+
+    // and given the caller cancels while the cipher text is being stored
+    let backup = Task { try await self.mpc.backup(.iCloud) { _ in } }
+    await gate.waitUntilEntered()
+    backup.cancel()
+    gate.open()
+
+    do {
+      _ = try await backup.value
+      XCTFail("Expected error not thrown when the backup was cancelled.")
+    } catch {
+      // then
+      XCTAssertTrue(error is CancellationError, "Unexpected error: \(error)")
+      XCTAssertEqual(storage.promotions, [])
+    }
+  }
+
+  func test_recover_willStopBeforeRecoveringAnyShare_whenCancelledWhileTheStorageReadsTheKey() async throws {
+    // given a storage that stops reading once its task is cancelled
+    givenARecoverableBackup()
+    storage.candidateKeys = [activeKey]
+    storage.decryptResults = [activeKey: .success(plaintext(naming: oldIds))]
+    storage.readChecksCancellation = true
+    let gate = Gate()
+    storage.readGate = gate
+
+    // and given the caller cancels while the key is read
+    let recovery = Task { try await self.mpc.recover(.iCloud) }
+    await gate.waitUntilEntered()
+    recovery.cancel()
+    gate.open()
+
+    do {
+      _ = try await recovery.value
+      XCTFail("Expected error not thrown when the recovery was cancelled.")
+    } catch {
+      // then
+      XCTAssertTrue(error is CancellationError, "Unexpected error: \(error)")
+      XCTAssertEqual(recoverSigningCallsCount, 0)
+    }
+  }
+
+  func test_recover_willStopBeforeRecoveringAnyShare_whenCancelledWhileTheBackupIsDecrypted() async throws {
+    // given a storage that does not check for cancellation
+    givenARecoverableBackup()
+    storage.candidateKeys = [activeKey]
+    storage.decryptResults = [activeKey: .success(plaintext(naming: oldIds))]
+    let gate = Gate()
+    storage.readGate = gate
+
+    // and given
+    let recovery = Task { try await self.mpc.recover(.iCloud) }
+    await gate.waitUntilEntered()
+    recovery.cancel()
+    gate.open()
+
+    do {
+      _ = try await recovery.value
+      XCTFail("Expected error not thrown when the recovery was cancelled.")
+    } catch {
+      // then
+      XCTAssertTrue(error is CancellationError, "Unexpected error: \(error)")
+      XCTAssertEqual(recoverSigningCallsCount, 0)
+    }
+  }
+
+  func test_recover_willThrowACancellation_insteadOfBackupSharePairNotActive() async throws {
+    // given a backup whose pairs Portal does not list
+    givenARecoverableBackup()
+    storage.candidateKeys = [activeKey]
+    storage.decryptResults = [activeKey: .success(plaintext(naming: newIds))]
+    let gate = Gate()
+    storage.readGate = gate
+
+    // and given the caller cancels while the key is read
+    let recovery = Task { try await self.mpc.recover(.iCloud) }
+    await gate.waitUntilEntered()
+    recovery.cancel()
+    gate.open()
+
+    do {
+      _ = try await recovery.value
+      XCTFail("Expected error not thrown when the recovery was cancelled.")
+    } catch {
+      // then
+      XCTAssertTrue(error is CancellationError, "Unexpected error: \(error)")
+    }
+  }
+}
+
 // MARK: - Test doubles
 
 /// A one-shot gate a test opens once the code under test is waiting on it. Once opened, it lets
@@ -1085,6 +1290,8 @@ final class BackupReplacementApi: PortalApiMock {
 
   var updateShareStatusError: Error?
   var updateShareStatusGate: Gate?
+  /// When set, storing a cipher text waits on it first.
+  var storeGate: Gate?
   var refreshClientError: Error?
 
   override func refreshClient(traceId: String?) async throws {
@@ -1119,6 +1326,7 @@ final class BackupReplacementApi: PortalApiMock {
   }
 
   override func storeClientCipherText(_ backupSharePairId: String, cipherText: String, traceId _: String?) async throws -> Bool {
+    await storeGate?.wait()
     storeAttempts.append(backupSharePairId)
     if let error = storeErrors[backupSharePairId] {
       if commitDespiteStoreError {
@@ -1164,6 +1372,12 @@ final class LabelledKeyStorage: PortalStorage {
   /// When set, any other cipher text fails to decrypt, like a cipher text of another backup.
   var expectedCipherText: String?
 
+  /// When set, `readFirstMatchingKey` waits on it first.
+  var readGate: Gate?
+  /// Whether `readFirstMatchingKey` then stops when its task is cancelled, like a storage that
+  /// reads over the network.
+  var readChecksCancellation = false
+
   func decrypt(_ cipherText: String, withKey key: String) async throws -> String {
     triedKeys.append(key)
     if let expectedCipherText, cipherText != expectedCipherText {
@@ -1204,6 +1418,10 @@ final class LabelledKeyStorage: PortalStorage {
     matches: (String) async throws -> Bool
   ) async throws -> String? {
     readFirstMatchingKeyPairIds.append(backupSharePairIds)
+    await readGate?.wait()
+    if readChecksCancellation {
+      try Task.checkCancellation()
+    }
     for key in candidateKeys where try await matches(key) {
       return key
     }

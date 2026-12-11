@@ -334,15 +334,42 @@ extension ICloudStorageTests {
     }
   }
 
-  func test_writeWithoutPairIds_willWriteTheLegacyKey() async throws {
+  func test_writeWithoutPairIds_willThrow_withoutTouchingTheLegacyKey() async throws {
     // given
     let store = labelledStorage()
+    store.values[defaultKey] = keyA
+
+    do {
+      // and given
+      _ = try await storage?.write(keyB, backupSharePairIds: [])
+      XCTFail("Expected error not thrown for a labelled write without pair ids.")
+    } catch {
+      // then
+      guard case .unableToDeriveKey = error as? ICloudStorage.ICloudStorageError else {
+        return XCTFail("Unexpected error: \(error)")
+      }
+      XCTAssertEqual(store.values, [defaultKey: keyA])
+    }
+  }
+
+  func test_writeWithPairIds_willFitTheLongestRealKey_withinTheKeyValueStoreLimit() async throws {
+    // given the longest `default` hash the binary returns (an int32 in decimal, sign included)
+    // and a 25-character cuid pair id
+    let longestDefaultHash = "-2147483648"
+    let pairId = "cm2manx1r000817zzc0ddcogh"
+    let mobile = MobileSpy()
+    mobile.mobileGetCustodianIdClientIdHashesReturnValue = "{\"data\":{\"android\":\"\(longestDefaultHash)\",\"default\":\"\(longestDefaultHash)\",\"ios\":\"\(iosKey)\",\"react_native\":\"\(longestDefaultHash)\",\"web_sdk\":\"\(longestDefaultHash)\"}}"
+    let store = InMemoryKeyValueStore()
+    initICloudStorage(mobile: mobile, portalKeyValueStore: store)
 
     // and given
-    _ = try await storage?.write(keyB, backupSharePairIds: [])
+    let success = try await storage?.write(keyB, backupSharePairIds: [pairId])
 
     // then
-    XCTAssertEqual(store.values[defaultKey], keyB)
+    let key = "\(longestDefaultHash).\(pairId)"
+    XCTAssertEqual(success, true)
+    XCTAssertEqual(key.utf8.count, 37)
+    XCTAssertEqual(store.values[key], keyB)
   }
 
   func test_readFirstMatchingKey_willTryTheActivePairKeyFirst_thenTheLegacyKey() async throws {

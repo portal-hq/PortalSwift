@@ -480,6 +480,47 @@ extension GDriveClientTests {
     }
   }
 
+  func test_listFileIds_willStop_whenDriveRepeatsAPageToken() async throws {
+    // given
+    let portalRequestSpy = PortalRequestsSpy()
+    portalRequestSpy.executeReturnDataSequence = try [
+      encodedPage(["first"], nextPageToken: "same"),
+      encodedPage(["second"], nextPageToken: "same"),
+      encodedPage(["third"])
+    ]
+    initGDriveClient(requests: portalRequestSpy)
+
+    // and given
+    let fileIds = try await client?.listFileIds(named: "hash", useAppDataFolder: false)
+
+    // then
+    XCTAssertEqual(fileIds, ["first", "second"])
+    XCTAssertEqual(portalRequestSpy.executeRequestHistory.count, 2)
+  }
+
+  func test_listFileIds_willThrowACancellation_beforeRequestingAPage() async throws {
+    // given
+    let portalRequestSpy = PortalRequestsSpy()
+    portalRequestSpy.returnData = try encodedPage(["only"])
+    initGDriveClient(requests: portalRequestSpy)
+    let client = try XCTUnwrap(client)
+
+    // and given
+    let list = Task {
+      withUnsafeCurrentTask { $0?.cancel() }
+      return try await client.listFileIds(named: "hash", useAppDataFolder: false)
+    }
+
+    do {
+      _ = try await list.value
+      XCTFail("Expected error not thrown when the listing was cancelled.")
+    } catch {
+      // then
+      XCTAssertTrue(error is CancellationError, "Unexpected error: \(error)")
+      XCTAssertEqual(portalRequestSpy.executeRequestHistory.count, 0)
+    }
+  }
+
   func test_listFileIds_willThrowCorrectError_whenThereIsNoAuth() async throws {
     // given
     client?.auth = nil

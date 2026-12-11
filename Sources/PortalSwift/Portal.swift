@@ -895,7 +895,8 @@ public final class Portal: PortalProtocol {
   ///
   /// - Throws: Various backup method-specific errors if the backup process fails
   ///
-  /// - Note: With Portal-Managed Backups, the backup is complete when this returns. With
+  /// - Note: With Portal-Managed Backups, the backup is complete when this returns, and the
+  ///   storageCallback returns right away. With
   ///   Self-Managed Backups, it is not complete until the storageCallback succeeds: the callback
   ///   marks exactly this backup's share pairs as stored, confirms Portal lists them as the
   ///   active backup, and refreshes local metadata. Until a backup completes, Portal keeps the
@@ -930,7 +931,7 @@ public final class Portal: PortalProtocol {
   /// Portal keeps the previous backup as the active one until this backup completes, so an
   /// interrupted backup leaves the previous one recoverable:
   /// - **Portal-Managed Backups:** Portal stores the cipher text, and the backup is already
-  ///   complete when this returns. `storageCallback` only confirms it again.
+  ///   complete when this returns. `storageCallback` returns right away and never throws.
   /// - **Self-Managed Backups:** store `cipherText` under every id in `backupSharePairIds`, next to
   ///   the previous backup's cipher text, then call `storageCallback`. Recovery uses the cipher
   ///   text stored for the active pair (see `recoverWallet`). If you also keep one cipher text per

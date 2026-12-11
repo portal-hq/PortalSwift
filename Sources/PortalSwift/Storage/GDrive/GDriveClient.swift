@@ -329,8 +329,11 @@ public class GDriveClient: GDriveClientProtocol {
 
     var fileIds: [String] = []
     var pageToken: String?
+    var seenPageTokens = Set<String>()
 
     repeat {
+      try Task.checkCancellation()
+
       let accessToken = await auth.getAccessToken()
       if accessToken.isEmpty {
         throw GDriveClientError.userNotAuthenticated
@@ -352,7 +355,8 @@ public class GDriveClient: GDriveClientProtocol {
       }
 
       fileIds.append(contentsOf: page.files.map(\.id))
-      pageToken = page.nextPageToken.flatMap { $0.isEmpty ? nil : $0 }
+      // A repeated token would page forever; Drive never sends one, but stop if it does.
+      pageToken = page.nextPageToken.flatMap { $0.isEmpty || !seenPageTokens.insert($0).inserted ? nil : $0 }
     } while pageToken != nil
 
     return fileIds

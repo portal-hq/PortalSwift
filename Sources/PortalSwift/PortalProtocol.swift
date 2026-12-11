@@ -265,10 +265,15 @@ public extension PortalProtocol {
 
   /// Default for conformers that only implement `backupWallet` (wrappers and test doubles): the
   /// same backup, without the backup share pair ids, which only `Portal` knows.
+  ///
+  /// The result's `backupSharePairIds` is always empty, so an app that stores the cipher text
+  /// under every backup share pair id stores nothing. A wrapper used for Self-Managed Backups
+  /// must forward this method to `Portal` instead of relying on this default.
   func backupWalletWithResult(
     _ method: BackupMethods,
     usingProgressCallback: ((MpcStatus) -> Void)?
   ) async throws -> PortalBackupWalletResult {
+    PortalLogger.shared.warn("[PortalProtocol] backupWalletWithResult: this conformer does not implement it, so the result has no backup share pair IDs. Forward it to Portal to get them.")
     let (cipherText, storageCallback) = try await backupWallet(method, usingProgressCallback: usingProgressCallback)
     return PortalBackupWalletResult(cipherText: cipherText, backupSharePairIds: [], storageCallback: storageCallback)
   }

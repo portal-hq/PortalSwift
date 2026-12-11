@@ -95,10 +95,11 @@ public class ICloudStorage: Storage, PortalStorage {
   /// Stores the key of a backup under one key per backup share pair, `<default hash>.<pair id>`,
   /// so a new backup never overwrites the key of the backup that is still active. The key that
   /// SDK versions without labelled keys read is left as it is until the backup completes (see
-  /// `promoteBackupKey`).
+  /// `promoteBackupKey`). Throws `unableToDeriveKey` without writing when `backupSharePairIds` is
+  /// empty, rather than replacing that key: use `write(_:)` to write it.
   public func write(_ value: String, backupSharePairIds: [String]) async throws -> Bool {
     guard !backupSharePairIds.isEmpty else {
-      return try await self.write(value)
+      throw ICloudStorageError.unableToDeriveKey("A backup key is written under the backup share pair IDs of its backup, and none was given.")
     }
 
     for key in try await getPairScopedKeys(backupSharePairIds) {
