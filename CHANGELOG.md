@@ -28,7 +28,10 @@ Possible Types of changes include:
 - `BackupMethods` gains `PasskeyPrf`. If you switch exhaustively over `BackupMethods`, add it.
 - **Breaking:** `MpcError` has three new cases (see Added), so exhaustive `switch` statements over it need updating.
 - Backup, recovery, and ejection read the client from Portal first, and throw if it can't be read. With Portal-Managed Backups, `backupWallet` can throw `MpcError.backupCompletionNotConfirmed` after Portal stored the cipher text.
-- Calling a backup's `storageCallback` throws `MpcError.walletModificationAlreadyInProgress` while another backup, recovery, or `storageCallback` is running, as backup and recovery already do.
+- Calling a backup's `storageCallback` throws `MpcError.walletModificationAlreadyInProgress` while a wallet is being generated, backed up, recovered, or ejected, or another `storageCallback` is running, as backup and recovery already do.
+- Client Auth: a session saved by this version is not restored after the app is deleted and installed again, so `restoreSession()` returns `nil` and the reinstalled app starts signed out. Sessions saved by earlier versions are kept when the app is updated.
+    - The SDK records the install in Application Support/PortalSwift; deleting that folder signs the user out on the next launch.
+- Ejecting a wallet throws `MpcError.walletModificationAlreadyInProgress` while a wallet is being generated, backed up, or recovered, and those operations throw it while an eject runs.
 
 ### Removed
 
