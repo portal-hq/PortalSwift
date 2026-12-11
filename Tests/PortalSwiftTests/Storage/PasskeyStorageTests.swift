@@ -45,7 +45,8 @@ final class PasskeyStorageTests: XCTestCase {
 
 // MARK: - Credentials test doubles
 
-/// `MockPasskeyAuth` that also counts the ceremonies it was asked to start.
+/// `MockPasskeyAuth` that also counts the ceremonies it was asked to start, and records the
+/// options each sign-in was started with.
 ///
 /// The credential cases need more than "no request was sent": a token that cannot be resolved must
 /// stop the operation before the system passkey sheet is presented, and the only way to observe
@@ -54,14 +55,19 @@ final class PasskeyStorageTests: XCTestCase {
 @available(iOS 16, *)
 final class RecordingPasskeyAuth: MockPasskeyAuth {
   private let lock = NSLock()
-  private var _signInCalls = 0
+  private var _signInOptions: [AuthenticationOptions] = []
   private var _signUpCalls = 0
+
+  /// The options each authentication ceremony was started with, in order.
+  var signInOptions: [AuthenticationOptions] {
+    self.lock.lock()
+    defer { self.lock.unlock() }
+    return self._signInOptions
+  }
 
   /// How many authentication ceremonies were started.
   var signInCalls: Int {
-    self.lock.lock()
-    defer { self.lock.unlock() }
-    return self._signInCalls
+    self.signInOptions.count
   }
 
   /// How many registration ceremonies were started.
@@ -78,7 +84,7 @@ final class RecordingPasskeyAuth: MockPasskeyAuth {
 
   override func signInWith(_ options: AuthenticationOptions, preferImmediatelyAvailableCredentials: Bool) {
     self.lock.lock()
-    self._signInCalls += 1
+    self._signInOptions.append(options)
     self.lock.unlock()
     super.signInWith(options, preferImmediatelyAvailableCredentials: preferImmediatelyAvailableCredentials)
   }
@@ -757,6 +763,51 @@ extension PasskeyStorageTests {
     // then
     XCTAssertEqual(spy.executeCallsCount, 0)
     XCTAssertEqual(passkeyAuth?.ceremonyCalls, 0)
+  }
+}
+
+// MARK: - sign-in options tests
+
+// These check that `PasskeyStorage` hands the server's `begin-login` options to `signInWith` on
+// both sign-in paths. `PasskeyAuthTests` covers the request `PasskeyAuth` builds from them.
+@available(iOS 16, *)
+extension PasskeyStorageTests {
+  /// The `allowCredentials` IDs in `encodedAuthenticationOptions()`.
+  static let serverAllowCredentialIds: [String?] = ["test-authentication-credential-id"]
+
+  func test_read_willPassTheServersSignInOptionsToPasskeyAuth() async throws {
+    // given
+    let spy = PortalRequestsSpy()
+    spy.executeReturnDataSequence = try [encodedAuthenticationOptions(), encodedReadResponse()]
+    initPasskeyStorage(requests: spy, credentials: MockCredentials(tokenValue: "pk-tok-1"))
+    let storage = try XCTUnwrap(self.storage)
+
+    // and given
+    _ = try await storage.read()
+
+    // then
+    let signInOptions = try XCTUnwrap(passkeyAuth?.signInOptions)
+    XCTAssertEqual(signInOptions.map { $0.publicKey.allowCredentials.map(\.id) }, [Self.serverAllowCredentialIds])
+  }
+
+  func test_write_willPassTheServersSignInOptionsToPasskeyAuth_whenAPasskeyIsRegistered() async throws {
+    // given
+    let spy = PortalRequestsSpy()
+    spy.executeReturnDataSequence = try [
+      encodedStatus(.RegisteredWithCredential),
+      encodedAuthenticationOptions(),
+      Data()
+    ]
+    initPasskeyStorage(requests: spy, credentials: MockCredentials(tokenValue: "pk-tok-1"))
+    let storage = try XCTUnwrap(self.storage)
+
+    // and given
+    let didWrite = try await storage.write(MockConstants.mockEncryptionKey)
+
+    // then
+    XCTAssertTrue(didWrite)
+    let signInOptions = try XCTUnwrap(passkeyAuth?.signInOptions)
+    XCTAssertEqual(signInOptions.map { $0.publicKey.allowCredentials.map(\.id) }, [Self.serverAllowCredentialIds])
   }
 }
 

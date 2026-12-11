@@ -13,7 +13,7 @@ import XCTest
 /// How the passkey sign-in request is built from the server's `begin-login` options.
 @available(iOS 16, *)
 final class PasskeyAuthTests: XCTestCase {
-  private var logger = RecordingLogger()
+  private var logger: RecordingLogger!
 
   override func setUp() {
     super.setUp()
@@ -46,17 +46,6 @@ final class PasskeyAuthTests: XCTestCase {
   /// The warnings `PasskeyAuth` logged.
   var passkeyAuthWarnings: [String] {
     self.logger.messages(at: .warn).filter { $0.hasPrefix("[PasskeyAuth]") }
-  }
-}
-
-/// Records the options each sign-in was started with, then answers like `MockPasskeyAuth`.
-@available(iOS 16, *)
-private final class OptionsRecordingPasskeyAuth: MockPasskeyAuth {
-  private(set) var signInOptions: [AuthenticationOptions] = []
-
-  override func signInWith(_ options: AuthenticationOptions, preferImmediatelyAvailableCredentials: Bool) {
-    self.signInOptions.append(options)
-    super.signInWith(options, preferImmediatelyAvailableCredentials: preferImmediatelyAvailableCredentials)
   }
 }
 
@@ -125,79 +114,5 @@ extension PasskeyAuthTests {
     XCTAssertEqual(request.allowedCredentials.map(\.credentialID), [Self.secondCredentialId])
     XCTAssertEqual(passkeyAuthWarnings.count, 1)
     XCTAssertTrue(passkeyAuthWarnings.first?.contains("Skipped 2 of the 3 passkey IDs") ?? false, "\(passkeyAuthWarnings)")
-  }
-}
-
-// MARK: - PasskeyStorage sign-in options
-
-// These check that `PasskeyStorage` hands the server's `begin-login` options to `signInWith` on
-// both paths, and that the request built from them allows the server's passkeys. `signInWith`
-// itself is replaced by the double, so they don't cover its call to `makeAssertionRequest`.
-@available(iOS 16, *)
-@MainActor
-extension PasskeyAuthTests {
-  /// A storage whose transport answers with `responses` in order, with an anchor set so the
-  /// passkey prompt starts.
-  private func makeStorage(auth: PasskeyAuth, responses: [Data]) -> PasskeyStorage {
-    let spy = PortalRequestsSpy()
-    spy.executeReturnDataSequence = responses
-    let storage = PasskeyStorage(auth: auth, encryption: MockPortalEncryption(), requests: spy)
-    storage.credentials = MockCredentials(tokenValue: "pk-tok-1")
-    storage.anchor = MockAuthenticationAnchor()
-    return storage
-  }
-
-  private func encodedServerOptions() throws -> Data {
-    let options = Self.authenticationOptions(allowCredentialIds: [
-      Self.firstCredentialId.toBase64Url(),
-      Self.secondCredentialId.toBase64Url()
-    ])
-    return try JSONEncoder().encode(WebAuthnAuthenticationOption(options: options, sessionId: "test-session-id"))
-  }
-
-  /// The credential IDs the sign-in request built from the options `auth` received would allow.
-  private func allowedCredentialIds(
-    signedInWith auth: OptionsRecordingPasskeyAuth,
-    file: StaticString = #filePath,
-    line: UInt = #line
-  ) throws -> [Data] {
-    XCTAssertEqual(auth.signInOptions.count, 1, file: file, line: line)
-    let options = try XCTUnwrap(auth.signInOptions.first, file: file, line: line)
-    return auth.makeAssertionRequest(options).allowedCredentials.map(\.credentialID)
-  }
-
-  func test_read_passesTheServersSignInOptionsToPasskeyAuth() async throws {
-    // given
-    let auth = OptionsRecordingPasskeyAuth()
-    let storage = try makeStorage(auth: auth, responses: [
-      encodedServerOptions(),
-      JSONEncoder().encode(MockConstants.mockPasskeyReadResponse)
-    ])
-    defer { storage.anchor = nil }
-
-    // when
-    let key = try await withTimeout { try await storage.read() }
-
-    // then
-    XCTAssertEqual(key, MockConstants.mockEncryptionKey)
-    XCTAssertEqual(try allowedCredentialIds(signedInWith: auth), [Self.firstCredentialId, Self.secondCredentialId])
-  }
-
-  func test_write_passesTheServersSignInOptionsToPasskeyAuth_whenAPasskeyIsRegistered() async throws {
-    // given
-    let auth = OptionsRecordingPasskeyAuth()
-    let storage = try makeStorage(auth: auth, responses: [
-      JSONEncoder().encode(PasskeyStatusResponse(status: .RegisteredWithCredential)),
-      encodedServerOptions(),
-      Data()
-    ])
-    defer { storage.anchor = nil }
-
-    // when
-    let didWrite = try await withTimeout { try await storage.write(MockConstants.mockEncryptionKey) }
-
-    // then
-    XCTAssertEqual(didWrite, true)
-    XCTAssertEqual(try allowedCredentialIds(signedInWith: auth), [Self.firstCredentialId, Self.secondCredentialId])
   }
 }
