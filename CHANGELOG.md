@@ -48,6 +48,7 @@ Possible Types of changes include:
 - Running a backup again keeps the previous backup recoverable until the new backup completes, with Google Drive, iCloud, local storage, Passkey, Passkey PRF, Firebase, and Password. With Self-Managed Backups, keep the previous cipher text until `storageCallback` succeeds.
     - Google Drive and iCloud keep the previous backup's key next to the new one, and recovery reads the key of the active backup.
     - With Self-Managed Backups, `storageCallback` completes exactly this backup and confirms Portal lists it as the active backup. Calling it again is safe. With Portal-Managed Backups, the backup is complete when `backupWallet` returns, and `storageCallback` returns right away.
+- `.Passkey` backup, recovery, and eject only offer the passkeys Portal has on record for the user, instead of any passkey the device has for the domain. If the device has none of them, no passkey sheet appears and the call fails with `ASAuthorizationError.canceled`, the same error as when the user closes the sheet.
 
 ## 8.2.0 - 2026-11-23
 

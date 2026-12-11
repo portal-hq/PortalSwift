@@ -63,10 +63,7 @@ public class PasskeyAuth: NSObject, ASAuthorizationControllerPresentationContext
   }
 
   func signInWith(_ options: AuthenticationOptions, preferImmediatelyAvailableCredentials: Bool) {
-    let publicKeyCredentialProvider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: domain)
-    let challenge = options.publicKey.challenge.decodeBase64Url()!
-
-    let assertionRequest = publicKeyCredentialProvider.createCredentialAssertionRequest(challenge: challenge)
+    let assertionRequest = self.makeAssertionRequest(options)
 
     // Pass in any mix of supported sign-in request types.
     let authController = ASAuthorizationController(authorizationRequests: [assertionRequest])
@@ -201,6 +198,39 @@ public class PasskeyAuth: NSObject, ASAuthorizationControllerPresentationContext
       .replacingOccurrences(of: "/", with: "_")
       .replacingOccurrences(of: "=", with: "")
     return base64URL
+  }
+}
+
+@available(iOS 16.0, *)
+extension PasskeyAuth {
+  /// Builds the sign-in request for `options`. It allows only the passkeys the server lists in
+  /// `allowCredentials`, so the system doesn't offer other passkeys the device has for the domain,
+  /// which the server would reject. IDs that are missing or can't be decoded are skipped. With no
+  /// usable ID it allows any passkey for the domain, as before. Both cases log a warning.
+  func makeAssertionRequest(_ options: AuthenticationOptions) -> ASAuthorizationPlatformPublicKeyCredentialAssertionRequest {
+    let publicKeyCredentialProvider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: domain)
+    let challenge = options.publicKey.challenge.decodeBase64Url()!
+
+    let assertionRequest = publicKeyCredentialProvider.createCredentialAssertionRequest(challenge: challenge)
+
+    let listed = options.publicKey.allowCredentials
+    let credentialIds = listed
+      .compactMap { $0.id?.decodeBase64Url() }
+      .filter { !$0.isEmpty }
+
+    if credentialIds.isEmpty {
+      let reason = listed.isEmpty ? "The server listed no passkeys" : "None of the \(listed.count) passkey IDs the server listed is usable"
+      self.logger.warn("[PasskeyAuth] \(reason), so the system may offer any passkey for \(self.domain).")
+      return assertionRequest
+    }
+
+    if credentialIds.count < listed.count {
+      self.logger.warn("[PasskeyAuth] Skipped \(listed.count - credentialIds.count) of the \(listed.count) passkey IDs the server listed because they are missing or can't be decoded.")
+    }
+    assertionRequest.allowedCredentials = credentialIds.map {
+      ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: $0)
+    }
+    return assertionRequest
   }
 }
 
