@@ -93,6 +93,8 @@ final class PortalMpcPasskeyPrfTests: XCTestCase {
 
   func test_backup_storesThePasswordCipherText_whenBackupWithPortalIsEnabled() async throws {
     api.client = ClientResponse.stub(environment: .stub(backupWithPortalEnabled: true))
+    // Portal lists the new pairs as completed, which confirms the backup.
+    api.getClientReturnValue = ClientResponse.stubWithActiveBackup(.PasskeyPrf)
     api.getPasskeyPrfCredentialResults = [.success(enrolled)]
     let mpc = makeMpc()
 
@@ -263,6 +265,25 @@ final class PortalMpcPasskeyPrfTests: XCTestCase {
     XCTAssertTrue(client.createRequests.isEmpty)
   }
 
+  func test_recover_rejectsABackupWhosePairsAreNotActive() async throws {
+    // A cipher text from a re-backup that never completed: Portal still lists the previous pairs.
+    api.client = ClientResponse.stubWithActiveBackup(.PasskeyPrf, backupWithPortalEnabled: false)
+    api.getPasskeyPrfCredentialResults = [.success(enrolled)]
+    encryption.decryptWithPasswordResult = UnitTestMockConstants.decodedShare
+    let mpc = makeMpc()
+    mpc.backupCompletionReadBackDelays = [0]
+
+    do {
+      _ = try await mpc.recover(.PasskeyPrf, withCipherText: "cipher-text")
+      XCTFail("Expected backupSharePairNotActive")
+    } catch let error as MpcError {
+      guard case .backupSharePairNotActive = error else {
+        return XCTFail("Unexpected error: \(error)")
+      }
+    }
+    XCTAssertEqual(encryption.decryptWithPasswordParams.count, 1)
+  }
+
   func test_backup_sendsItsTraceId_toTheCredentialCalls() async throws {
     client.createResults = [.success(PasskeyPrfCreateResult(
       credentialId: PasskeyPrfFixtures.createdCredentialId,
@@ -314,12 +335,11 @@ final class PortalMpcPasskeyPrfTests: XCTestCase {
   }
 
   func test_eject_readsTheSecret_andDecryptsWithThePasswordCipher() async throws {
-    api.client = ClientResponse.stub(
-      environment: .stub(backupWithPortalEnabled: true),
-      wallets: [
-        .stub(backupSharePairs: [.stub(backupMethod: .PasskeyPrf)], curve: .ED25519),
-        .stub(backupSharePairs: [.stub(backupMethod: .PasskeyPrf)], curve: .SECP256K1)
-      ]
+    // The decrypted backup belongs to pairs Portal lists as completed.
+    api.client = ClientResponse.stubWithActiveBackup(
+      .PasskeyPrf,
+      ed25519PairId: "cm0piz2ln000917zs8kkn5ery",
+      secp256k1PairId: "cm0piz4i7000216y1ap8rggcb"
     )
     api.getClientCipherTextReturnValue = "cipher-text"
     api.getPasskeyPrfCredentialResults = [.success(enrolled)]
