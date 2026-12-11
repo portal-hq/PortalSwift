@@ -786,8 +786,9 @@ extension PasskeyStorageTests {
     _ = try await storage.read()
 
     // then
-    let signInOptions = try XCTUnwrap(passkeyAuth?.signInOptions)
-    XCTAssertEqual(signInOptions.map { $0.publicKey.allowCredentials.map(\.id) }, [Self.serverAllowCredentialIds])
+    let auth = try XCTUnwrap(passkeyAuth)
+    let listedIds = await MainActor.run { auth.signInOptions.map { $0.publicKey.allowCredentials.map(\.id) } }
+    XCTAssertEqual(listedIds, [Self.serverAllowCredentialIds])
   }
 
   func test_write_willPassTheServersSignInOptionsToPasskeyAuth_whenAPasskeyIsRegistered() async throws {
@@ -806,8 +807,9 @@ extension PasskeyStorageTests {
 
     // then
     XCTAssertTrue(didWrite)
-    let signInOptions = try XCTUnwrap(passkeyAuth?.signInOptions)
-    XCTAssertEqual(signInOptions.map { $0.publicKey.allowCredentials.map(\.id) }, [Self.serverAllowCredentialIds])
+    let auth = try XCTUnwrap(passkeyAuth)
+    let listedIds = await MainActor.run { auth.signInOptions.map { $0.publicKey.allowCredentials.map(\.id) } }
+    XCTAssertEqual(listedIds, [Self.serverAllowCredentialIds])
   }
 }
 
