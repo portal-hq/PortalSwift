@@ -130,3 +130,22 @@ extension ClientResponseWallet {
     )
   }
 }
+
+extension ClientResponse {
+  /// A client whose active backup for `method` is `ed25519PairId` on the ED25519 wallet and
+  /// `secp256k1PairId` on the SECP256K1 wallet.
+  static func stubWithActiveBackup(
+    _ method: BackupMethods = .iCloud,
+    ed25519PairId: String = "test-share-id",
+    secp256k1PairId: String = "test-share-id",
+    backupWithPortalEnabled: Bool = true
+  ) -> Self {
+    ClientResponse.stub(
+      environment: .stub(backupWithPortalEnabled: backupWithPortalEnabled),
+      wallets: [
+        .stub(id: "ed25519-wallet", backupSharePairs: [.stub(backupMethod: method, id: ed25519PairId)], curve: .ED25519),
+        .stub(id: "secp256k1-wallet", backupSharePairs: [.stub(backupMethod: method, id: secp256k1PairId)], curve: .SECP256K1)
+      ]
+    )
+  }
+}
