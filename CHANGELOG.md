@@ -37,6 +37,10 @@ Possible Types of changes include:
     - The Portal Connect WebSocket message types (`ConnectData`, `ConnectError`, `SessionRequestData`, and the related types) and their `MockConstants` fixtures.
 - **Breaking:** The Starscream dependency, which only Portal Connect used. Apps that `import Starscream` without declaring it themselves need to add it to their own dependencies.
 
+### Fixed
+
+- Eject reads and decrypts the backup before it fetches the organization share, so a failed backup read (no passkey on the device, a dismissed prompt, a wrong password, a Drive error) no longer uses up the custodian's eject permission, and the app can retry with another backup method. A wallet that is not ejectable now fails after the backup prompt instead of before it.
+
 ### Improved
 
 - A client with a backup made by a method this SDK version doesn't know yet still loads; that method is reported as `.Unknown`.

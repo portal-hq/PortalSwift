@@ -417,6 +417,29 @@ public class PortalMpc: PortalMpcProtocol {
     let backupWithPortal = client.environment?.backupWithPortalEnabled ?? false
     if backupWithPortal {
       cipherText = try await self.api?.getClientCipherText(backupSharePairId, traceId: traceId)
+    }
+
+    // Always enforce Ethereum values are present
+    guard let cipherText else {
+      throw MpcError.noBackupCipherTextFound
+    }
+    // An organization share the app passed in is checked here, before the backup prompt, as before.
+    if !backupWithPortal, organizationShare == nil {
+      throw MpcError.noOrganizationShareFound("No organization share found for Ethereum wallet.")
+    }
+
+    // Read and decrypt the backup before asking Portal for the organization share. `prepareEject`
+    // uses up the custodian's eject permission when it returns the share, so a read that failed
+    // after it (no passkey on this device, a dismissed prompt, a wrong password, a Drive error)
+    // would leave the user unable to retry with another backup method until the custodian enabled
+    // eject again.
+    let decryptionKey = try await self.readKey(from: storage, method: method, traceId: traceId)
+    let decryptedString = try await storage.decrypt(cipherText, withKey: decryptionKey)
+
+    // Use the new formatShares function
+    let formattedShares = try await formatShares(sharesJSONString: decryptedString)
+
+    if backupWithPortal {
       organizationShare = try await self.api?.prepareEject(SECP256K1WalletId, method, traceId: traceId)
 
       // Conditionally prepare eject for Solana wallets
@@ -425,19 +448,9 @@ public class PortalMpc: PortalMpcProtocol {
       }
     }
 
-    // Always enforce Ethereum values are present
-    guard let cipherText else {
-      throw MpcError.noBackupCipherTextFound
-    }
     guard let organizationShare else {
       throw MpcError.noOrganizationShareFound("No organization share found for Ethereum wallet.")
     }
-
-    let decryptionKey = try await self.readKey(from: storage, method: method, traceId: traceId)
-    let decryptedString = try await storage.decrypt(cipherText, withKey: decryptionKey)
-
-    // Use the new formatShares function
-    let formattedShares = try await formatShares(sharesJSONString: decryptedString)
 
     var privateKeys: [PortalNamespace: String] = [:]
 
