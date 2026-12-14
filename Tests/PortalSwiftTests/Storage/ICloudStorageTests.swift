@@ -244,3 +244,295 @@ extension ICloudStorageTests {
     XCTAssertEqual(portalEncryption.decryptWithPrivateKeyPrivateKeyParam, privateKey)
   }
 }
+
+// MARK: - labelled backup key tests
+
+/// An in-memory iCloud key-value store. Keys in `droppedKeys` accept writes but never keep them,
+/// like a store over its quota.
+private final class InMemoryKeyValueStore: PortalKeyValueStoreProtocol {
+  var values: [String: String] = [:]
+  var droppedKeys: Set<String> = []
+  private(set) var readKeys: [String] = []
+
+  func delete(_ key: String) -> Bool {
+    values[key] = nil
+    return true
+  }
+
+  func read(_ key: String) -> String {
+    readKeys.append(key)
+    return values[key] ?? ""
+  }
+
+  func write(_ key: String, value: String) -> Bool {
+    if !droppedKeys.contains(key) {
+      values[key] = value
+    }
+    return true
+  }
+}
+
+extension ICloudStorageTests {
+  /// The MobileSpy hashes: every variant is "347847577" except the iOS one.
+  private var defaultKey: String { "347847577" }
+  private var iosKey: String { "b04be2b5803a6aec128101a506baafb34a90d16bba8d30133c9f5bd21236ff82" }
+  private var keyA: String { String(repeating: "a", count: 64) }
+  private var keyB: String { String(repeating: "b", count: 64) }
+
+  private func labelledStorage() -> InMemoryKeyValueStore {
+    let store = InMemoryKeyValueStore()
+    initICloudStorage(portalKeyValueStore: store)
+    return store
+  }
+
+  func test_writeWithPairIds_willStoreOneKeyPerPair_withoutTouchingTheLegacyKey() async throws {
+    // given
+    let store = labelledStorage()
+    store.values[defaultKey] = keyA
+
+    // and given
+    let success = try await storage?.write(keyB, backupSharePairIds: ["pair-ed", "pair-secp"])
+
+    // then
+    XCTAssertEqual(success, true)
+    XCTAssertEqual(store.values["\(defaultKey).pair-ed"], keyB)
+    XCTAssertEqual(store.values["\(defaultKey).pair-secp"], keyB)
+    XCTAssertEqual(store.values[defaultKey], keyA)
+  }
+
+  func test_writeWithPairIds_willThrow_whenTheKeyIsNotKept() async throws {
+    // given
+    let store = labelledStorage()
+    store.droppedKeys = ["\(defaultKey).pair-secp"]
+
+    do {
+      // and given
+      _ = try await storage?.write(keyB, backupSharePairIds: ["pair-secp"])
+      XCTFail("Expected error not thrown when iCloud does not keep the written key.")
+    } catch {
+      // then
+      guard case .failedValidateOperations = error as? ICloudStorage.ICloudStorageError else {
+        return XCTFail("Unexpected error: \(error)")
+      }
+    }
+  }
+
+  func test_writeWithPairIds_willThrow_whenThePairKeyExceeds64Bytes() async throws {
+    // given
+    _ = labelledStorage()
+    let longPairId = String(repeating: "p", count: 60)
+
+    do {
+      // and given
+      _ = try await storage?.write(keyB, backupSharePairIds: [longPairId])
+      XCTFail("Expected error not thrown for a key longer than 64 bytes.")
+    } catch {
+      // then
+      guard case .unableToDeriveKey = error as? ICloudStorage.ICloudStorageError else {
+        return XCTFail("Unexpected error: \(error)")
+      }
+    }
+  }
+
+  func test_writeWithoutPairIds_willThrow_withoutTouchingTheLegacyKey() async throws {
+    // given
+    let store = labelledStorage()
+    store.values[defaultKey] = keyA
+
+    do {
+      // and given
+      _ = try await storage?.write(keyB, backupSharePairIds: [])
+      XCTFail("Expected error not thrown for a labelled write without pair ids.")
+    } catch {
+      // then
+      guard case .unableToDeriveKey = error as? ICloudStorage.ICloudStorageError else {
+        return XCTFail("Unexpected error: \(error)")
+      }
+      XCTAssertEqual(store.values, [defaultKey: keyA])
+    }
+  }
+
+  func test_writeWithPairIds_willFitTheLongestRealKey_withinTheKeyValueStoreLimit() async throws {
+    // given the longest `default` hash the binary returns (an int32 in decimal, sign included)
+    // and a 25-character cuid pair id
+    let longestDefaultHash = "-2147483648"
+    let pairId = "cm2manx1r000817zzc0ddcogh"
+    let mobile = MobileSpy()
+    mobile.mobileGetCustodianIdClientIdHashesReturnValue = "{\"data\":{\"android\":\"\(longestDefaultHash)\",\"default\":\"\(longestDefaultHash)\",\"ios\":\"\(iosKey)\",\"react_native\":\"\(longestDefaultHash)\",\"web_sdk\":\"\(longestDefaultHash)\"}}"
+    let store = InMemoryKeyValueStore()
+    initICloudStorage(mobile: mobile, portalKeyValueStore: store)
+
+    // and given
+    let success = try await storage?.write(keyB, backupSharePairIds: [pairId])
+
+    // then
+    let key = "\(longestDefaultHash).\(pairId)"
+    XCTAssertEqual(success, true)
+    XCTAssertEqual(key.utf8.count, 37)
+    XCTAssertEqual(store.values[key], keyB)
+  }
+
+  func test_readFirstMatchingKey_willTryTheActivePairKeyFirst_thenTheLegacyKey() async throws {
+    // given
+    let store = labelledStorage()
+    store.values["\(defaultKey).active"] = keyA
+    store.values[defaultKey] = keyB
+    var tried: [String] = []
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: ["active"]) { candidate in
+      tried.append(candidate)
+      return candidate == self.keyB
+    }
+
+    // then
+    XCTAssertEqual(key, keyB)
+    XCTAssertEqual(tried, [keyA, keyB])
+  }
+
+  func test_readFirstMatchingKey_willIgnoreAPendingBackupsKey() async throws {
+    // given an interrupted re-backup left its key under its own pair id
+    let store = labelledStorage()
+    store.values["\(defaultKey).pending"] = keyA
+    store.values[defaultKey] = keyB
+    var tried: [String] = []
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: ["active"]) { candidate in
+      tried.append(candidate)
+      return true
+    }
+
+    // then
+    XCTAssertEqual(key, keyB)
+    XCTAssertEqual(tried, [keyB])
+  }
+
+  func test_readFirstMatchingKey_willReadTheLegacyKeysDefaultFirst() async throws {
+    // given an older iOS SDK wrote the iOS hash key
+    let store = labelledStorage()
+    store.values[iosKey] = keyA
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: []) { _ in true }
+
+    // then
+    XCTAssertEqual(key, keyA)
+    XCTAssertEqual(store.readKeys, [defaultKey, iosKey])
+  }
+
+  func test_readFirstMatchingKey_willSkipValuesThatAreNotKeys_andReturnNil_whenNoKeyIsAccepted() async throws {
+    // given
+    let store = labelledStorage()
+    store.values["\(defaultKey).active"] = "test_value"
+    store.values[defaultKey] = keyB
+    var tried: [String] = []
+
+    // and given
+    let key = try await storage?.readFirstMatchingKey(backupSharePairIds: ["active"]) { candidate in
+      tried.append(candidate)
+      return false
+    }
+
+    // then
+    XCTAssertNil(key)
+    XCTAssertEqual(tried, [keyB])
+  }
+
+  func test_readFirstMatchingKey_willThrowUnableToReadFile_whenNoKeyIsStored() async throws {
+    // given
+    _ = labelledStorage()
+
+    do {
+      // and given
+      _ = try await storage?.readFirstMatchingKey(backupSharePairIds: ["active"]) { _ in true }
+      XCTFail("Expected error not thrown when iCloud holds no key.")
+    } catch {
+      // then
+      guard case .unableToReadFile = error as? ICloudStorage.ICloudStorageError else {
+        return XCTFail("Unexpected error: \(error)")
+      }
+    }
+  }
+
+  func test_promoteBackupKey_willCopyTheNewKeyToTheLegacyKeys() async throws {
+    // given an older SDK left keys under the default and iOS hashes
+    let store = labelledStorage()
+    store.values["\(defaultKey).new-ed"] = keyB
+    store.values["\(defaultKey).new-secp"] = keyB
+    store.values[defaultKey] = keyA
+    store.values[iosKey] = keyA
+
+    // and given
+    try await storage?.promoteBackupKey(backupSharePairIds: ["new-ed", "new-secp"])
+
+    // then
+    XCTAssertEqual(store.values[defaultKey], keyB)
+    XCTAssertEqual(store.values[iosKey], keyB)
+  }
+
+  func test_promoteBackupKey_willWriteTheDefaultKeyOnly_whenNoOtherLegacyKeyExists() async throws {
+    // given
+    let store = labelledStorage()
+    store.values["\(defaultKey).new"] = keyB
+
+    // and given
+    try await storage?.promoteBackupKey(backupSharePairIds: ["new"])
+
+    // then
+    XCTAssertEqual(store.values[defaultKey], keyB)
+    XCTAssertNil(store.values[iosKey])
+  }
+
+  func test_promoteBackupKey_willThrow_andLeaveTheLegacyKey_whenThePairsHoldDifferentKeys() async throws {
+    // given
+    let store = labelledStorage()
+    store.values["\(defaultKey).new-ed"] = keyA
+    store.values["\(defaultKey).new-secp"] = keyB
+    store.values[defaultKey] = keyA
+
+    // and given
+    do {
+      try await storage?.promoteBackupKey(backupSharePairIds: ["new-ed", "new-secp"])
+      XCTFail("Expected error not thrown when the pairs do not share one key.")
+    } catch {
+      // then
+      XCTAssertEqual(store.values[defaultKey], keyA)
+    }
+  }
+
+  func test_deleteBackupKeys_willDeleteOnlyThePairKeys() async throws {
+    // given
+    let store = labelledStorage()
+    store.values["\(defaultKey).old"] = keyA
+    store.values["\(defaultKey).new"] = keyB
+    store.values[defaultKey] = keyA
+
+    // and given
+    try await storage?.deleteBackupKeys(backupSharePairIds: ["old"])
+
+    // then
+    XCTAssertNil(store.values["\(defaultKey).old"])
+    XCTAssertEqual(store.values["\(defaultKey).new"], keyB)
+    XCTAssertEqual(store.values[defaultKey], keyA)
+  }
+
+  func test_keys_willFollowTheSignedInClient() async throws {
+    // given a storage that already computed the keys of one client
+    let store = InMemoryKeyValueStore()
+    let mobile = MobileSpy()
+    initICloudStorage(mobile: mobile, portalKeyValueStore: store)
+    let api = PortalApiMock()
+    api.client = ClientResponse.stub(id: "client-1")
+    storage?.api = api
+    _ = try await storage?.write(keyA, backupSharePairIds: ["pair"])
+
+    // and given another client signs in on the same Portal
+    api.client = ClientResponse.stub(id: "client-2")
+    _ = try await storage?.write(keyB, backupSharePairIds: ["pair"])
+
+    // then the hashes were computed again for the new client
+    XCTAssertEqual(mobile.mobileGetCustodianIdClientIdHashesCallsCount, 2)
+    XCTAssertTrue(mobile.mobileGetCustodianIdClientIdHashesCustodianIdClientIdJSONParam?.contains("client-2") ?? false)
+  }
+}

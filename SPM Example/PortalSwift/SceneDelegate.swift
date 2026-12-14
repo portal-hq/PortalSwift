@@ -46,7 +46,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   /// Replaces `applicationDidBecomeActive(_:)`, which UIKit does not call on this lifecycle.
   func sceneDidBecomeActive(_: UIScene) {
     print("Application is now active...")
-    (UIApplication.shared.delegate as? AppDelegate)?.reconnectPortalConnect()
   }
 
   /// Warm start: a URL delivered while the app is already running.

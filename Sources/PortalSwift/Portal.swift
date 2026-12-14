@@ -716,9 +716,13 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: iCloud storage
   ///     - `.Password`: Password-protected storage
   ///     - `.Passkey`: Passkey authentication storage
+  ///     - `.PasskeyPrf`: A secret derived from a passkey through the WebAuthn PRF extension
+  ///       (`PasskeyPrfStorage`, iOS 18.4+). Not registered by default.
   ///     - `.Firebase`: Firebase authentication storage
-  ///     - `.local`: Local storage
-  ///     - `.Unknown`: Can be used for custom storage
+  ///     - `.local`: Local storage, or your own storage (wire value `CUSTOM`)
+  ///     - `.Unknown`: What Portal reports for a backup method this SDK version does not know.
+  ///       Register new custom storage under `.local`. Backups already made under `.Unknown` only
+  ///       recover with `.Unknown`, so keep that registration for them.
   ///   - withStorage: A custom implementation of `PortalStorage` protocol that handles
   ///     the storage operations for the specified backup method.
   ///
@@ -803,7 +807,8 @@ public final class Portal: PortalProtocol {
   ///
   /// - Throws: Errors if the passkey anchor configuration fails.
   ///
-  /// - Note: Required to be called before using passkey backup or recovery methods.
+  /// - Note: Required to be called before using passkey backup or recovery methods. Applies to
+  ///   both the `.Passkey` and `.PasskeyPrf` storages that are registered.
   @available(iOS 16, *)
   public func setPasskeyAuthenticationAnchor(_ anchor: ASPresentationAnchor) throws {
     try self.mpc.setPasskeyAuthenticationAnchor(anchor)
@@ -845,6 +850,18 @@ public final class Portal: PortalProtocol {
     try self.mpc.setPassword(value)
   }
 
+  /// Sets the user the Passkey PRF passkey is created for, for example the end user's account
+  /// name, so they can tell the passkey apart in their passkey provider.
+  ///
+  /// Defaults to `"<custodian name> Backup (PRF)"`. Only used when a `.PasskeyPrf` backup creates
+  /// the passkey: a client that already has one reuses it, and its labels cannot be changed.
+  /// Pass `nil` to go back to the default.
+  ///
+  /// - Throws: `MpcError.backupMethodNotRegistered` if no `PasskeyPrfStorage` is registered.
+  public func setPasskeyPrfUser(_ user: PasskeyPrfUser?) throws {
+    try self.mpc.setPasskeyPrfUser(user)
+  }
+
   // Wallet management helpers
 
   /// Creates a backup of the wallet using the specified backup method.
@@ -858,6 +875,7 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: Back up to iCloud
   ///     - `.Password`: Back up with password protection
   ///     - `.Passkey`: Back up with passkey authentication
+  ///     - `.PasskeyPrf`: Back up with a secret derived from a passkey (iOS 18.4+)
   ///     - `.local`: Back up to local storage
   ///   - usingProgressCallback: Optional callback to track the backup progress.
   ///     The callback receives an `MpcStatus` object containing:
@@ -877,17 +895,90 @@ public final class Portal: PortalProtocol {
   ///
   /// - Throws: Various backup method-specific errors if the backup process fails
   ///
-  /// - Note: The backup process is not complete until the storageCallback is executed successfully.
-  ///   The callback updates the server state and refreshes local metadata.
+  /// - Note: With Portal-Managed Backups, the backup is complete when this returns, and the
+  ///   storageCallback returns right away. With
+  ///   Self-Managed Backups, it is not complete until the storageCallback succeeds: the callback
+  ///   marks exactly this backup's share pairs as stored, confirms Portal lists them as the
+  ///   active backup, and refreshes local metadata. Until a backup completes, Portal keeps the
+  ///   previous backup active. If the callback throws:
+  ///   - A 404 (`PortalRequestsError.clientError`): a newer backup replaced this one, so its
+  ///     cipher text can never become active. Keep the previous cipher text as the current one,
+  ///     and run the backup again.
+  ///   - `MpcError.backupCompletionNotConfirmed`: Portal accepted the completion but lists
+  ///     another backup as active. Keep both cipher texts, since recovery uses the one stored
+  ///     for the active backup, and run the backup again.
+  ///   - Any other error: the backup may still have completed. Keep both cipher texts and call
+  ///     the callback again, which is safe to repeat.
+  ///   If Portal accepts the completion but can't be read back, the callback resolves without
+  ///   confirming it; the next backup that completes resolves that.
+  ///   To store the cipher text yourself, prefer `backupWalletWithResult`, which also returns
+  ///   the backup share pair ids.
   public func backupWallet(
     _ method: BackupMethods,
     usingProgressCallback: ((MpcStatus) -> Void)? = nil
   ) async throws -> (cipherText: String, storageCallback: () async throws -> Void) {
-    // Run backup
+    let result = try await backupWalletWithResult(method, usingProgressCallback: usingProgressCallback)
+
+    return (
+      cipherText: result.cipherText,
+      storageCallback: result.storageCallback
+    )
+  }
+
+  /// Backs up the wallet like `backupWallet`, and also returns the backup share pairs the backup
+  /// created, for apps that store the cipher text themselves.
+  ///
+  /// Portal keeps the previous backup as the active one until this backup completes, so an
+  /// interrupted backup leaves the previous one recoverable:
+  /// - **Portal-Managed Backups:** Portal stores the cipher text, and the backup is already
+  ///   complete when this returns. `storageCallback` returns right away and never throws.
+  /// - **Self-Managed Backups:** store `cipherText` under every id in `backupSharePairIds`, next to
+  ///   the previous backup's cipher text, then call `storageCallback`. Recovery uses the cipher
+  ///   text stored for the active pair (see `recoverWallet`). If you also keep one cipher text per
+  ///   backup method, make this one current only once `api.getClient()` lists every id in
+  ///   `backupSharePairIds` as a completed pair for the method, since `storageCallback` also
+  ///   resolves when Portal can't be read back. `storageCallback` marks exactly these pairs as
+  ///   stored and confirms Portal lists them as the active backup. If the callback throws:
+  ///     - A 404 (`PortalRequestsError.clientError`): a newer backup replaced this one, so its
+  ///       cipher text can never become active. Keep the previous cipher text as the current
+  ///       one, and run the backup again.
+  ///     - `MpcError.backupCompletionNotConfirmed`: Portal accepted the completion but lists
+  ///       another backup as active. Keep both cipher texts, since recovery uses the one stored
+  ///       for the active backup, and run the backup again.
+  ///     - Any other error: the backup may still have completed. Keep both cipher texts and
+  ///       call the callback again, which is safe to repeat.
+  ///
+  /// - Parameters:
+  ///   - method: The backup method to use.
+  ///   - usingProgressCallback: Optional callback to track the backup progress.
+  /// - Returns: The cipher text, the backup share pair ids (one per curve) and the storage callback.
+  public func backupWalletWithResult(
+    _ method: BackupMethods,
+    usingProgressCallback: ((MpcStatus) -> Void)? = nil
+  ) async throws -> PortalBackupWalletResult {
     let response = try await mpc.backup(method, usingProgressCallback: usingProgressCallback)
 
-    // Build the storage callback — reuse the backup operation's trace ID for correlation.
-    let storageCallback: () async throws -> Void = {
+    return PortalBackupWalletResult(
+      cipherText: response.cipherText,
+      backupSharePairIds: response.shareIds,
+      storageCallback: storageCallback(for: response)
+    )
+  }
+
+  /// The callback that completes a backup: the MPC layer's own when it built one, otherwise one
+  /// that marks the response's share pairs as stored, as earlier versions did.
+  private func storageCallback(for response: PortalMpcBackupResponse) -> () async throws -> Void {
+    if let completeBackup = response.completeBackup {
+      // `PortalMpc` holds the API and the keychain weakly. The callback keeps this `Portal`, and
+      // with it both, alive until it runs, as the callback of earlier versions did.
+      return { [self] in
+        defer { withExtendedLifetime(self) {} }
+        try await completeBackup()
+      }
+    }
+
+    // Reuse the backup operation's trace ID for correlation.
+    return {
       try await self.api.updateShareStatus(
         .backup,
         status: .STORED_CLIENT_BACKUP_SHARE,
@@ -897,11 +988,6 @@ public final class Portal: PortalProtocol {
       try await self.api.refreshClient(traceId: response.traceId)
       try await self.keychain.loadMetadata()
     }
-
-    return (
-      cipherText: response.cipherText,
-      storageCallback: storageCallback
-    )
   }
 
   /// Creates a new wallet and generates addresses for supported chains.
@@ -979,6 +1065,7 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: Authenticate using iCloud backup
   ///     - `.Password`: Authenticate using password
   ///     - `.Passkey`: Authenticate using passkey
+  ///     - `.PasskeyPrf`: Authenticate using the Passkey PRF passkey (iOS 18.4+)
   ///     - `.local`: Authenticate using local backup
   ///   - withCipherText: Optional cipher text from a previous backup. Required for some backup methods.
   ///   - andOrganizationBackupShare: Optional backup share provided by the organization.
@@ -995,6 +1082,11 @@ public final class Portal: PortalProtocol {
   ///
   /// - Note: This method only returns the Ethereum private key. For multi-chain support,
   ///   use `ejectPrivateKeys()` instead.
+  ///
+  /// - Note: With Self-Managed Backups, pass the cipher text and the organization backup share of
+  ///   the same backup: the one Portal lists as active, whose SECP256K1 backup share pair you can
+  ///   read from `portal.api.getClient()`. After an interrupted re-backup, the newest
+  ///   organization share can belong to the backup that never completed.
   public func eject(
     _ method: BackupMethods,
     withCipherText: String? = nil,
@@ -1026,6 +1118,7 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: Authenticate using iCloud backup
   ///     - `.Password`: Authenticate using password
   ///     - `.Passkey`: Authenticate using passkey
+  ///     - `.PasskeyPrf`: Authenticate using the Passkey PRF passkey (iOS 18.4+)
   ///     - `.local`: Authenticate using local backup
   ///   - withCipherText: Optional cipher text from a previous backup.
   ///   - andOrganizationBackupShare: Optional backup share provided by the organization for EVM chains.
@@ -1043,6 +1136,11 @@ public final class Portal: PortalProtocol {
   ///
   /// - Note: This is the multi-chain version of `eject()`. Use this method when you need to
   ///   retrieve private keys for multiple chains simultaneously.
+  ///
+  /// - Note: With Self-Managed Backups, pass the cipher text and the organization backup shares of
+  ///   the same backup: the one Portal lists as active, whose backup share pair per wallet you can
+  ///   read from `portal.api.getClient()`. After an interrupted re-backup, the newest
+  ///   organization shares can belong to the backup that never completed.
   public func ejectPrivateKeys(
     _ method: BackupMethods,
     withCipherText: String? = nil,
@@ -1070,6 +1168,7 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: Recover from iCloud backup
   ///     - `.Password`: Recover using password
   ///     - `.Passkey`: Recover using passkey
+  ///     - `.PasskeyPrf`: Recover using the Passkey PRF passkey (iOS 18.4+)
   ///     - `.local`: Recover from local backup
   ///   - withCipherText: Optional cipher text from a previous backup. Required for some backup methods.
   ///   - usingProgressCallback: Optional callback to track the recovery progress.
@@ -1093,6 +1192,17 @@ public final class Portal: PortalProtocol {
   ///
   /// - Note: The callback is invoked multiple times during the recovery process,
   ///   allowing you to update your UI with the current progress.
+  ///
+  /// - Note: Recovery uses the backup Portal lists as active for the method. With Self-Managed
+  ///   Backups, pass the cipher text of that backup: store each cipher text under every id in the
+  ///   `backupSharePairIds` `backupWalletWithResult` returned, then read the client
+  ///   (`portal.api.getClient()`) and use the cipher text stored for the SECP256K1 wallet's
+  ///   completed backup share pair for the method. A cipher text of a backup that never
+  ///   completed fails with `MpcError.backupSharePairNotActive` for Google Drive and with a
+  ///   decryption error for iCloud, local storage, Passkey, and Firebase. Password backups are
+  ///   not checked by the SDK, so Portal rejects one that never completed during recovery.
+  ///   Cipher texts stored before they were keyed by pair need a fallback, such as the one
+  ///   stored for the method.
   public func recoverWallet(
     _ method: BackupMethods,
     withCipherText: String? = nil,
@@ -1125,6 +1235,7 @@ public final class Portal: PortalProtocol {
   ///     - `.iCloud`: Store in iCloud
   ///     - `.Password`: Protect with password
   ///     - `.Passkey`: Protect with passkey
+  ///     - `.PasskeyPrf`: Protect with a secret derived from a passkey (iOS 18.4+)
   ///     - `.local`: Store locally
   ///   - usingProgressCallback: Optional callback to track the wallet creation progress.
   ///     The callback receives an `MpcStatus` object containing:
@@ -1148,28 +1259,18 @@ public final class Portal: PortalProtocol {
   /// - Important: This function is only for v3 to v4 migration purposes.
   ///   New implementations should use `createWallet()` instead.
   ///
-  /// - Note: The backup process is not complete until the storageCallback is executed successfully.
+  /// - Note: With Self-Managed Backups, the backup process is not complete until the storageCallback
+  ///   succeeds. With Portal-Managed Backups, it is complete when this returns.
   public func generateSolanaWalletAndBackupShares(
     _ method: BackupMethods, usingProgressCallback: ((MpcStatus) -> Void)? = nil
   ) async throws -> (solanaAddress: String, cipherText: String, storageCallback: () async throws -> Void) {
     // Run generateSolanaWalletAndBackupShares
     let result = try await mpc.generateSolanaWalletAndBackupShares(backupMethod: method, usingProgressCallback: usingProgressCallback)
 
-    // Build the storage callback — reuse the backup operation's trace ID for correlation.
-    let storageCallback: () async throws -> Void = {
-      try await self.api.updateShareStatus(
-        .backup,
-        status: .STORED_CLIENT_BACKUP_SHARE,
-        sharePairIds: result.backupResponse.shareIds,
-        traceId: result.backupResponse.traceId
-      )
-      try await self.api.refreshClient(traceId: result.backupResponse.traceId)
-    }
-
     return (
       solanaAddress: result.solanaAddress,
       cipherText: result.backupResponse.cipherText,
-      storageCallback: storageCallback
+      storageCallback: storageCallback(for: result.backupResponse)
     )
   }
 
@@ -1256,19 +1357,13 @@ public final class Portal: PortalProtocol {
   /// - Parameters:
   ///   - event: The event type to emit. Supported events include:
   ///     - `.ChainChanged`: Emitted when the active blockchain changes
-  ///     - `.PortalConnectChainChanged`: Emitted when Portal Connect chain changes
   ///     - `.Connect`: Emitted on successful connection
-  ///     - `.ConnectError`: Emitted when a connection error occurs
   ///     - `.Disconnect`: Emitted on disconnection
   ///     - `.PortalSignatureReceived`: Emitted when a signature is received
   ///     - `.PortalSigningApproved`: Emitted when signing is approved
   ///     - `.PortalSigningRejected`: Emitted when signing is rejected
-  ///     - `.PortalConnectSigningRequested`: Emitted when Portal Connect requests signing
   ///     - `.PortalSigningRequested`: Emitted when signing is requested
   ///     - `.PortalGetSessionRequest`: Emitted for session requests
-  ///     - `.PortalDappSessionRequested`: Emitted when a dApp requests a session
-  ///     - `.PortalDappSessionApproved`: Emitted when a dApp session is approved
-  ///     - `.PortalDappSessionRejected`: Emitted when a dApp session is rejected
   ///   - data: Any data to be passed along with the event.
   ///
   /// - Note: The emitted event can be captured by any listeners registered
@@ -1285,19 +1380,13 @@ public final class Portal: PortalProtocol {
   /// - Parameters:
   ///   - event: The event type to listen for. Supported events include:
   ///     - `.ChainChanged`: Triggered when the active blockchain changes
-  ///     - `.PortalConnectChainChanged`: Triggered when Portal Connect chain changes
   ///     - `.Connect`: Triggered on successful connection
-  ///     - `.ConnectError`: Triggered when a connection error occurs
   ///     - `.Disconnect`: Triggered on disconnection
   ///     - `.PortalSignatureReceived`: Triggered when a signature is received
   ///     - `.PortalSigningApproved`: Triggered when signing is approved
   ///     - `.PortalSigningRejected`: Triggered when signing is rejected
-  ///     - `.PortalConnectSigningRequested`: Triggered when Portal Connect requests signing
   ///     - `.PortalSigningRequested`: Triggered when signing is requested
   ///     - `.PortalGetSessionRequest`: Triggered for session requests
-  ///     - `.PortalDappSessionRequested`: Triggered when a dApp requests a session
-  ///     - `.PortalDappSessionApproved`: Triggered when a dApp session is approved
-  ///     - `.PortalDappSessionRejected`: Triggered when a dApp session is rejected
   ///   - callback: The function to be called when the event occurs. The callback receives
   ///     the event data as its parameter.
   ///
@@ -1315,19 +1404,13 @@ public final class Portal: PortalProtocol {
   /// - Parameters:
   ///   - event: The event type to listen for. Supported events include:
   ///     - `.ChainChanged`: Triggered when the active blockchain changes
-  ///     - `.PortalConnectChainChanged`: Triggered when Portal Connect chain changes
   ///     - `.Connect`: Triggered on successful connection
-  ///     - `.ConnectError`: Triggered when a connection error occurs
   ///     - `.Disconnect`: Triggered on disconnection
   ///     - `.PortalSignatureReceived`: Triggered when a signature is received
   ///     - `.PortalSigningApproved`: Triggered when signing is approved
   ///     - `.PortalSigningRejected`: Triggered when signing is rejected
-  ///     - `.PortalConnectSigningRequested`: Triggered when Portal Connect requests signing
   ///     - `.PortalSigningRequested`: Triggered when signing is requested
   ///     - `.PortalGetSessionRequest`: Triggered for session requests
-  ///     - `.PortalDappSessionRequested`: Triggered when a dApp requests a session
-  ///     - `.PortalDappSessionApproved`: Triggered when a dApp session is approved
-  ///     - `.PortalDappSessionRejected`: Triggered when a dApp session is rejected
   ///   - callback: The function to be called when the event occurs. The callback receives
   ///     the event data as its parameter.
   ///
@@ -1346,7 +1429,6 @@ public final class Portal: PortalProtocol {
   ///   - chainId: A CAIP-2 Blockchain ID associated with the request.
   ///   - method: The string literal of your RPC method.
   ///   - params: An array of parameters for the request (either RPC parameters or a transaction if signing).
-  ///   - connect: Optional `PortalConnect` object to use for the request.
   ///   - options: Optional request options: signature approval memo, gas sponsorship, trace ID, and an
   ///     idempotency key for `eth_sendTransaction`, `sol_signAndSendTransaction` and
   ///     `sol_signAndConfirmTransaction` (see `RequestOptions.idempotencyKey`).
@@ -1369,7 +1451,7 @@ public final class Portal: PortalProtocol {
       AnyCodable(param)
     }
 
-    return try await self.provider.request(chainId: chainId, method: method, params: anyCodableParams, connect: nil, options: options)
+    return try await self.provider.request(chainId: chainId, method: method, params: anyCodableParams, options: options)
   }
 
   /// Signs and submits an EVM transaction via `eth_sendTransaction`, returning the transaction hash.
@@ -1508,6 +1590,7 @@ public final class Portal: PortalProtocol {
   ///   - `.iCloud`: iCloud backup
   ///   - `.Password`: Password-protected backup
   ///   - `.Passkey`: Passkey backup
+  ///   - `.PasskeyPrf`: Passkey PRF backup
   ///   - `.local`: Local backup
   ///
   /// - Throws:
@@ -1768,7 +1851,7 @@ public final class Portal: PortalProtocol {
   ///   updateChain(newChainId: "eip155:1") // Switches to Ethereum mainnet
   ///   ```
   public func updateChain(newChainId: String) {
-    provider.updateChain(newChainId: newChainId, connect: nil)
+    provider.updateChain(newChainId: newChainId)
   }
 
   // MARK: - Api helpers
@@ -2283,7 +2366,7 @@ public final class Portal: PortalProtocol {
       AnyCodable(param)
     }
 
-    return try await self.provider.request(chainId: chainId, method: withMethod, params: params, connect: nil, options: RequestOptions(signatureApprovalMemo: signatureApprovalMemo))
+    return try await self.provider.request(chainId: chainId, method: withMethod, params: params, options: RequestOptions(signatureApprovalMemo: signatureApprovalMemo))
   }
 
   @available(*, deprecated, renamed: "evaluateTransaction", message: "Please use evaluateTransaction().")
@@ -2377,19 +2460,13 @@ public final class Portal: PortalProtocol {
   /// - Parameters:
   ///   - event: The event type to emit. Supported events include:
   ///     - `.ChainChanged`: Emitted when the active blockchain changes
-  ///     - `.PortalConnectChainChanged`: Emitted when Portal Connect chain changes
   ///     - `.Connect`: Emitted on successful connection
-  ///     - `.ConnectError`: Emitted when a connection error occurs
   ///     - `.Disconnect`: Emitted on disconnection
   ///     - `.PortalSignatureReceived`: Emitted when a signature is received
   ///     - `.PortalSigningApproved`: Emitted when signing is approved
   ///     - `.PortalSigningRejected`: Emitted when signing is rejected
-  ///     - `.PortalConnectSigningRequested`: Emitted when Portal Connect requests signing
   ///     - `.PortalSigningRequested`: Emitted when signing is requested
   ///     - `.PortalGetSessionRequest`: Emitted for session requests
-  ///     - `.PortalDappSessionRequested`: Emitted when a dApp requests a session
-  ///     - `.PortalDappSessionApproved`: Emitted when a dApp session is approved
-  ///     - `.PortalDappSessionRejected`: Emitted when a dApp session is rejected
   ///   - data: Any data to be passed along with the event.
   ///
   /// - Note: The emitted event can be captured by any listeners registered
@@ -2407,19 +2484,13 @@ public final class Portal: PortalProtocol {
   /// - Parameters:
   ///   - event: The event type to listen for. Supported events include:
   ///     - `.ChainChanged`: Triggered when the active blockchain changes
-  ///     - `.PortalConnectChainChanged`: Triggered when Portal Connect chain changes
   ///     - `.Connect`: Triggered on successful connection
-  ///     - `.ConnectError`: Triggered when a connection error occurs
   ///     - `.Disconnect`: Triggered on disconnection
   ///     - `.PortalSignatureReceived`: Triggered when a signature is received
   ///     - `.PortalSigningApproved`: Triggered when signing is approved
   ///     - `.PortalSigningRejected`: Triggered when signing is rejected
-  ///     - `.PortalConnectSigningRequested`: Triggered when Portal Connect requests signing
   ///     - `.PortalSigningRequested`: Triggered when signing is requested
   ///     - `.PortalGetSessionRequest`: Triggered for session requests
-  ///     - `.PortalDappSessionRequested`: Triggered when a dApp requests a session
-  ///     - `.PortalDappSessionApproved`: Triggered when a dApp session is approved
-  ///     - `.PortalDappSessionRejected`: Triggered when a dApp session is rejected
   ///   - callback: The function to be called when the event occurs. The callback receives
   ///     the event data as its parameter.
   ///
@@ -2438,19 +2509,13 @@ public final class Portal: PortalProtocol {
   /// - Parameters:
   ///   - event: The event type to listen for. Supported events include:
   ///     - `.ChainChanged`: Triggered when the active blockchain changes
-  ///     - `.PortalConnectChainChanged`: Triggered when Portal Connect chain changes
   ///     - `.Connect`: Triggered on successful connection
-  ///     - `.ConnectError`: Triggered when a connection error occurs
   ///     - `.Disconnect`: Triggered on disconnection
   ///     - `.PortalSignatureReceived`: Triggered when a signature is received
   ///     - `.PortalSigningApproved`: Triggered when signing is approved
   ///     - `.PortalSigningRejected`: Triggered when signing is rejected
-  ///     - `.PortalConnectSigningRequested`: Triggered when Portal Connect requests signing
   ///     - `.PortalSigningRequested`: Triggered when signing is requested
   ///     - `.PortalGetSessionRequest`: Triggered for session requests
-  ///     - `.PortalDappSessionRequested`: Triggered when a dApp requests a session
-  ///     - `.PortalDappSessionApproved`: Triggered when a dApp session is approved
-  ///     - `.PortalDappSessionRejected`: Triggered when a dApp session is rejected
   ///   - callback: The function to be called when the event occurs. The callback receives
   ///     the event data as its parameter.
   ///
@@ -2513,7 +2578,7 @@ public final class Portal: PortalProtocol {
     self.provider.request(payload: ETHRequestPayload(
       method: ETHRequestMethods.EstimateGas.rawValue,
       params: [transaction]
-    ), completion: completion, connect: nil)
+    ), completion: completion)
   }
 
   /// Retrieves the current gas price on the Ethereum network.
@@ -2534,7 +2599,7 @@ public final class Portal: PortalProtocol {
     self.provider.request(payload: ETHRequestPayload(
       method: ETHRequestMethods.GasPrice.rawValue,
       params: []
-    ), completion: completion, connect: nil)
+    ), completion: completion)
   }
 
   /// Retrieves the ETH balance for the current wallet address.
@@ -2562,7 +2627,7 @@ public final class Portal: PortalProtocol {
     self.provider.request(payload: ETHRequestPayload(
       method: ETHRequestMethods.GetBalance.rawValue,
       params: [address, "latest"]
-    ), completion: completion, connect: nil)
+    ), completion: completion)
   }
 
   /// Sends an Ethereum transaction to the network.
@@ -2588,7 +2653,7 @@ public final class Portal: PortalProtocol {
     self.provider.request(payload: ETHTransactionPayload(
       method: ETHRequestMethods.SendTransaction.rawValue,
       params: [transaction]
-    ), completion: completion, connect: nil)
+    ), completion: completion)
   }
 
   /// Signs an Ethereum message using the wallet's private key.
@@ -2622,7 +2687,7 @@ public final class Portal: PortalProtocol {
         address,
         message
       ]
-    ), completion: completion, connect: nil)
+    ), completion: completion)
   }
 
   /// Signs an Ethereum transaction without broadcasting it to the network.
@@ -2650,7 +2715,7 @@ public final class Portal: PortalProtocol {
     self.provider.request(payload: ETHTransactionPayload(
       method: ETHRequestMethods.SignTransaction.rawValue,
       params: [transaction]
-    ), completion: completion, connect: nil)
+    ), completion: completion)
   }
 
   /// Signs typed data according to EIP-712 (v3) specification.
@@ -2686,7 +2751,7 @@ public final class Portal: PortalProtocol {
     self.provider.request(payload: ETHRequestPayload(
       method: ETHRequestMethods.SignTypedDataV3.rawValue,
       params: [address, message]
-    ), completion: completion, connect: nil)
+    ), completion: completion)
   }
 
   /// Signs typed data according to EIP-712 (v4) specification.
@@ -2724,7 +2789,7 @@ public final class Portal: PortalProtocol {
     self.provider.request(payload: ETHRequestPayload(
       method: ETHRequestMethods.SignTypedDataV4.rawValue,
       params: [address, message]
-    ), completion: completion, connect: nil)
+    ), completion: completion)
   }
 
   /// Signs a message using the Ethereum personal message format.
@@ -2763,7 +2828,7 @@ public final class Portal: PortalProtocol {
         message,
         address
       ]
-    ), completion: completion, connect: nil)
+    ), completion: completion)
   }
 
   /// Generates raw signatures using the underlying key share without chain-specific formatting.
@@ -2794,7 +2859,6 @@ public final class Portal: PortalProtocol {
       chainId: chainId,
       method: .rawSign,
       params: [AnyCodable(message)],
-      connect: nil,
       options: RequestOptions(signatureApprovalMemo: signatureApprovalMemo, traceId: traceId)
     )
   }
@@ -2811,7 +2875,7 @@ public final class Portal: PortalProtocol {
     self.provider.request(payload: ETHRequestPayload(
       method: method,
       params: encodedParams
-    ), completion: completion, connect: nil)
+    ), completion: completion)
   }
 
   // MARK: - Solana Methods
@@ -2888,7 +2952,7 @@ public final class Portal: PortalProtocol {
   /// - Returns: Void
   @available(*, deprecated, renamed: "REMOVED", message: "The PortalProvider class will be chain agnostic very soon. Please update to the chainId-specific implementations of all Provider helper methods as this function will be removed in the future.")
   public func setChainId(to: Int) throws {
-    _ = try self.provider.setChainId(value: to, connect: nil)
+    _ = try self.provider.setChainId(value: to)
   }
 
   /****************************************
@@ -2903,43 +2967,6 @@ public final class Portal: PortalProtocol {
   @available(*, deprecated, renamed: "deleteShares", message: "The Portal SDK is now multi-wallet. Please update to the multi-wallet-compatible deleteShares() as this function will be removed in the future.")
   public func deleteSigningShare() throws {
     try self.keychain.deleteSigningShare()
-  }
-
-  /****************************************
-   * Portal Connect Helper Methods
-   ****************************************/
-
-  /// Creates an instance of Portal Connect for remote transaction signing.
-  ///
-  /// This method instantiates a Portal Connect object that enables remote
-  /// transaction signing capabilities using WebSocket communication.
-  ///
-  /// - Parameter webSocketServer: The WebSocket server hostname to connect to.
-  ///   Defaults to "connect.portalhq.io"
-  ///
-  /// - Returns: A configured `PortalConnect` instance
-  ///
-  /// - Throws: Various initialization errors if Portal Connect setup fails
-  ///
-  /// - Note:
-  ///   - Uses the current Portal instance's configuration for setup
-  ///   - If no chainId is set, defaults to Sepolia testnet (11155111)
-  ///   - The WebSocket server must be accessible from the client device
-  public func createPortalConnectInstance(
-    webSocketServer: String = "connect.portalhq.io"
-  ) throws -> PortalConnect {
-    try PortalConnect(
-      credentials: self.credentials,
-      chainId: self.provider.chainId ?? 11_155_111,
-      keychain: self.keychain,
-      rpcConfig: self.rpcConfig,
-      featureFlags: self.featureFlags,
-      webSocketServer: webSocketServer,
-      autoApprove: self.autoApprove,
-      apiHost: self.apiHost,
-      mpcHost: self.mpcHost,
-      version: self.version
-    )
   }
 
   private static func buildDefaultRpcConfig(_ apiHost: String) -> [String: String] {
@@ -2996,11 +3023,22 @@ public enum BackupMethods: String, Codable {
   case local = "CUSTOM"
   case Password = "PASSWORD"
   case Passkey = "PASSKEY"
+  /// A secret derived from a passkey through the WebAuthn PRF extension (`PasskeyPrfStorage`).
+  case PasskeyPrf = "PASSKEY_PRF"
   case Firebase = "FIREBASE"
   case Unknown = "UNKNOWN"
 
   init?(fromString: String) {
     self.init(rawValue: fromString)
+  }
+
+  /// Decodes a backup method Portal reports, mapping a value this SDK version does not know to
+  /// `.Unknown` instead of failing. A client response is decoded as a whole, so one share pair
+  /// backed up with a method added after this release must not make the client unreadable.
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    let rawValue = try container.decode(String.self)
+    self = BackupMethods(rawValue: rawValue) ?? .Unknown
   }
 }
 
