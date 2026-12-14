@@ -42,6 +42,10 @@ Possible Types of changes include:
     - The Portal Connect WebSocket message types (`ConnectData`, `ConnectError`, `SessionRequestData`, and the related types) and their `MockConstants` fixtures.
 - **Breaking:** The Starscream dependency, which only Portal Connect used. Apps that `import Starscream` without declaring it themselves need to add it to their own dependencies.
 
+### Fixed
+
+- With presignatures on, when Portal refuses a send's fallback sign over its idempotency key, the thrown `PortalMpcError` keeps the rejection's `id` and its `message` now also says how the presignature attempt ended, which was previously only logged.
+
 ### Improved
 
 - A client with a backup made by a method this SDK version doesn't know yet still loads; that method is reported as `.Unknown`.

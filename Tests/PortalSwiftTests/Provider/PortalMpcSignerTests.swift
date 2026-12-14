@@ -1365,7 +1365,57 @@ extension PortalMpcSignerTests {
     XCTAssertEqual((error as? PortalMpcError)?.id, PortalIdempotencyErrorId.requestPreviouslyFailed)
     let warning = try XCTUnwrap(self.logger.messages(at: .warn).first { $0.contains("fallback sign was rejected") })
     XCTAssertTrue(warning.contains("DecodingError"), warning)
+    let message = try XCTUnwrap((error as? PortalMpcError)?.message)
+    XCTAssertTrue(message.hasPrefix("mpc operation failed; an earlier presignature attempt with this key ended with: DecodingError: "), message)
+    XCTAssertTrue(message.hasSuffix(". It may still have been broadcast; check the transaction's status before retrying with a new key."), message)
+    XCTAssertFalse(message.contains(Self.idempotencyKey), message)
     self.logger.assertNoSecret(Self.idempotencyKey)
+  }
+
+  /// What `sign` appends to the message of a fallback's idempotency rejection after a failed
+  /// presignature attempt described as `description`.
+  private static func presignatureFailureSuffix(_ description: String) -> String {
+    "; an earlier presignature attempt with this key ended with: \(description). It may still have been broadcast; check the transaction's status before retrying with a new key."
+  }
+
+  func test_sign_fallbackRejectedWithIdempotencyId_willNameThePresignatureFailureInTheThrownError() async throws {
+    for id in PortalIdempotencyErrorId.all.sorted() {
+      let mobileSpy = MobileSpy()
+      mobileSpy.mobileSignWithPresignatureReturnValue = MpcJSON.error(id: "PRESIGNATURE_EXPIRED", message: "presignature expired")
+      mobileSpy.mobileSignReturnValue = MpcJSON.error(id: id, message: "rejected with \(id)")
+      let signer = self.makeSigner(binary: mobileSpy, source: self.makePresignatureSource())
+
+      let error = await self.captureError { try await self.signWithKey(signer, idempotencyKey: Self.idempotencyKey) }
+
+      let mpcError = try XCTUnwrap(error as? PortalMpcError, id)
+      XCTAssertEqual(mpcError.id, id, "The thrown error keeps the rejection's id.")
+      XCTAssertTrue(mpcError.isIdempotencyRejection, id)
+      XCTAssertEqual(
+        mpcError.message,
+        "rejected with \(id)" + Self.presignatureFailureSuffix("id=PRESIGNATURE_EXPIRED message=presignature expired")
+      )
+      // `description` is what the Flutter bridge reports, so the presignature failure must reach it.
+      XCTAssertTrue(mpcError.description.contains("ended with: id=PRESIGNATURE_EXPIRED message=presignature expired"), mpcError.description)
+      for text in [mpcError.message ?? "", mpcError.description] {
+        XCTAssertFalse(text.contains(Self.idempotencyKey), text)
+        XCTAssertFalse(text.contains(Self.idempotencyToken), text)
+      }
+      XCTAssertEqual(mobileSpy.mobileSignCallsCount, 1, id)
+    }
+  }
+
+  func test_sign_fallbackRejectionWithoutAMessage_willStillNameThePresignatureFailure() async throws {
+    let mobileSpy = MobileSpy()
+    mobileSpy.mobileSignWithPresignatureReturnValue = MpcJSON.error(id: "PRESIGNATURE_EXPIRED", message: "presignature expired")
+    // A rejection with no message, which `MpcJSON.error` cannot build.
+    mobileSpy.mobileSignReturnValue = #"{"data":null,"error":{"id":"IDEMPOTENT_REQUEST_PREVIOUSLY_FAILED"}}"#
+    let signer = self.makeSigner(binary: mobileSpy, source: self.makePresignatureSource())
+
+    let error = await self.captureError { try await self.signWithKey(signer, idempotencyKey: Self.idempotencyKey) }
+
+    let mpcError = try XCTUnwrap(error as? PortalMpcError)
+    XCTAssertEqual(mpcError.id, PortalIdempotencyErrorId.requestPreviouslyFailed)
+    XCTAssertEqual(mpcError.message, "unknown" + Self.presignatureFailureSuffix("id=PRESIGNATURE_EXPIRED message=presignature expired"))
   }
 
   func test_sign_normalSignRejectedWithIdempotencyId_withoutAPresignatureAttempt_willNotWarn() async throws {
@@ -1377,6 +1427,7 @@ extension PortalMpcSignerTests {
 
     XCTAssertTrue((error as? PortalMpcError)?.isIdempotencyRejection == true)
     XCTAssertFalse(self.logger.contains("fallback sign was rejected"), "There was no presignature attempt to report.")
+    XCTAssertEqual((error as? PortalMpcError)?.message, "mpc operation failed", "There was no presignature attempt to name.")
   }
 
   func test_sign_fallbackRejectedWithOtherError_willNotEmitTheIdempotencyWarning() async throws {
@@ -1389,6 +1440,7 @@ extension PortalMpcSignerTests {
 
     XCTAssertEqual((error as? PortalMpcError)?.id, "SIGN_FAIL")
     XCTAssertFalse(self.logger.contains("fallback sign was rejected"))
+    XCTAssertEqual((error as? PortalMpcError)?.message, "mpc operation failed", "Only an idempotency rejection names the presignature attempt.")
     self.logger.assertNoSecret(Self.idempotencyKey)
   }
 
@@ -1537,6 +1589,39 @@ extension PortalMpcSignerTests {
     XCTAssertEqual((requests.first?.payload as? [String: String])?["presignature"], "presig-data")
     XCTAssertNil((requests.last?.payload as? [String: String])?["presignature"])
     XCTAssertEqual(requests.map { self.enclaveKeyHeader(of: $0) }, [Self.enclaveKey, Self.enclaveKey])
+    self.logger.assertNoSecret(Self.enclaveKey)
+    self.logger.assertNoSecret(Self.enclaveToken)
+  }
+
+  func test_enclave_keyedPresignatureNetworkFailure_thenAnIdempotencyRejection_namesTheNetworkFailure() async throws {
+    // The presignature sign gets a 502, which may still have been processed, and the fallback is
+    // then refused over the key.
+    let rejection = "Idempotent request previously failed or is in unknown state"
+    let spy = try self.enclaveSigningSpy()
+    spy.executeThrowableErrorSequence = [
+      PortalRequestsError.internalServerError("502 - Bad Gateway", url: "https://\(Self.enclaveHost)/v1/sign"),
+      PortalRequestsError.clientError(
+        #"409 - {"id":"IDEMPOTENT_REQUEST_PREVIOUSLY_FAILED","message":"\#(rejection)","code":216}"#,
+        url: "https://\(Self.enclaveHost)/v1/sign"
+      )
+    ]
+    let source = self.makePresignatureSource()
+    let (signer, keychain) = self.makeEnclaveSigner(requests: spy, source: source)
+
+    let error = await self.captureError { try await self.signBroadcast(signer) }
+
+    withExtendedLifetime(keychain) {}
+    let mpcError = try XCTUnwrap(error as? PortalMpcError, String(describing: error))
+    XCTAssertEqual(mpcError.id, PortalIdempotencyErrorId.requestPreviouslyFailed)
+    XCTAssertEqual(
+      mpcError.message,
+      rejection + Self.presignatureFailureSuffix("id=SIGNING_NETWORK_ERROR message=502 - Bad Gateway")
+    )
+    XCTAssertEqual(spy.executeCallsCount, 2, "One presignature sign and one fallback sign.")
+    for text in [mpcError.message ?? "", mpcError.description] {
+      XCTAssertFalse(text.contains(Self.enclaveKey), text)
+      XCTAssertFalse(text.contains(Self.enclaveToken), text)
+    }
     self.logger.assertNoSecret(Self.enclaveKey)
     self.logger.assertNoSecret(Self.enclaveToken)
   }

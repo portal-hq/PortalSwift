@@ -150,6 +150,9 @@ public class PortalMpcSigner: PortalSignerProtocol {
   /// - Throws: `PortalIdempotencyError.invalidKey` before anything is signed when `idempotencyKey`
   ///   breaks Portal's rules, checked as `PortalProvider` does. A raw sign's key is dropped unchecked,
   ///   and a key on any other method Portal does not protect is dropped with a warning.
+  ///   `PortalMpcError` when the MPC service returns an error. When a failed presignature attempt
+  ///   is followed by a fallback sign that Portal refuses over its idempotency key, the error keeps
+  ///   the rejection's `id`, and its `message` also says how the presignature attempt ended.
   public func sign(
     _ chainId: String,
     withPayload: PortalSignRequest,
@@ -236,8 +239,12 @@ public class PortalMpcSigner: PortalSignerProtocol {
       let mpcError = PortalMpcError(error)
       if mpcError.isIdempotencyRejection, let presignatureFailure = presignatureFailure {
         // The presignature attempt carried the same key, so it may be what the fallback was
-        // refused over. Surface its failure, which the thrown error no longer carries.
-        self.logger.warn("[PortalMpcSigner] The fallback sign was rejected with \(mpcError.id ?? "unknown") after the presignature attempt failed with \(Self.logDescription(of: presignatureFailure)); that attempt may already have used this idempotency key. Check the transaction's status before retrying with a new key.")
+        // refused over. Name its failure in the thrown error as well as the log, keeping the
+        // rejection's id so callers that match on it behave as before. The attempt failed on this
+        // device but may still have reached Portal, so the message says it may have been broadcast.
+        let presignatureFailureDescription = Self.failureDescription(of: presignatureFailure)
+        self.logger.warn("[PortalMpcSigner] The fallback sign was rejected with \(mpcError.id ?? "unknown") after the presignature attempt failed with \(presignatureFailureDescription); that attempt may already have used this idempotency key. Check the transaction's status before retrying with a new key.")
+        mpcError.message = "\(mpcError.message ?? "unknown"); an earlier presignature attempt with this key ended with: \(presignatureFailureDescription). It may still have been broadcast; check the transaction's status before retrying with a new key."
       }
       throw mpcError
     }
@@ -249,8 +256,9 @@ public class PortalMpcSigner: PortalSignerProtocol {
   }
 
   /// The id and message of a `PortalMpcError`, or the type and description of any other error,
-  /// for a log line. Neither carries the token or the idempotency key.
-  private static func logDescription(of error: Error) -> String {
+  /// for a log line and for the message of the error `sign` throws. Neither carries the token or
+  /// the idempotency key.
+  private static func failureDescription(of error: Error) -> String {
     if let mpcError = error as? PortalMpcError {
       return "id=\(mpcError.id ?? "unknown") message=\(mpcError.message ?? "unknown")"
     }

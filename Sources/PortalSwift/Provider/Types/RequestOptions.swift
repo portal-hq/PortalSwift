@@ -40,8 +40,9 @@ public struct RequestOptions: Codable {
   /// (`usePresignatures`). With presignatures on, if the presignature attempt fails after reaching
   /// Portal, the fallback sign reuses the key and can be rejected (for example with
   /// `IDEMPOTENT_REQUEST_IN_PROGRESS` or `IDEMPOTENT_REQUEST_PREVIOUSLY_FAILED`) where a request
-  /// without a key would have been signed. Check the transaction's status before retrying with a
-  /// new key. A custom `PortalSignerProtocol` signer receives the key only if it implements
+  /// without a key would have been signed. That rejection's message also says how the presignature
+  /// attempt ended. Check the transaction's status before retrying with a new key. A custom
+  /// `PortalSignerProtocol` signer receives the key only if it implements
   /// `sign(...idempotencyKey:token:)`; otherwise the key is dropped with a warning.
   public var idempotencyKey: String? = nil
 
