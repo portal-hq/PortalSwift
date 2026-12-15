@@ -41,8 +41,10 @@ public struct RequestOptions: Codable {
   /// Portal, the fallback sign reuses the key and can be rejected (for example with
   /// `IDEMPOTENT_REQUEST_IN_PROGRESS` or `IDEMPOTENT_REQUEST_PREVIOUSLY_FAILED`) where a request
   /// without a key would have been signed. That rejection's message also says how the presignature
-  /// attempt ended. Check the transaction's status before retrying with a new key. A custom
-  /// `PortalSignerProtocol` signer receives the key only if it implements
+  /// attempt ended. Portal may still be processing that transaction or may already have broadcast
+  /// it, so not seeing it on-chain yet doesn't mean it wasn't sent: don't send it again with a new
+  /// key until its outcome is known. `PortalIdempotencyErrorId` says what each rejection id means.
+  /// A custom `PortalSignerProtocol` signer receives the key only if it implements
   /// `sign(...idempotencyKey:token:)`; otherwise the key is dropped with a warning.
   public var idempotencyKey: String? = nil
 

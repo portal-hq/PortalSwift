@@ -1347,7 +1347,7 @@ extension PortalMpcSignerTests {
       "Expected a warning naming the presignature attempt: \(self.logger.messages(at: .warn))"
     )
     XCTAssertTrue(warning.contains("IDEMPOTENCY_KEY_REUSED"), warning)
-    XCTAssertTrue(warning.contains("id=PRESIGN_EXPIRED"), warning)
+    XCTAssertTrue(warning.contains("after the presignature attempt ended with id=PRESIGN_EXPIRED"), warning)
     XCTAssertTrue(warning.contains("message=presignature expired"), warning)
     XCTAssertTrue(warning.hasSuffix("that attempt may already have used this idempotency key" + Self.unknownOutcomeAdvice), warning)
     self.logger.assertNoSecret(Self.idempotencyKey)
@@ -1369,6 +1369,7 @@ extension PortalMpcSignerTests {
     let message = try XCTUnwrap((error as? PortalMpcError)?.message)
     XCTAssertTrue(message.hasPrefix("mpc operation failed" + Self.presignatureFailureLead + "DecodingError: "), message)
     XCTAssertTrue(message.hasSuffix(Self.unknownOutcomeAdvice), message)
+    XCTAssertFalse(message.contains(".."), "The DecodingError's own period must not be doubled: \(message)")
     XCTAssertFalse(message.contains(Self.idempotencyKey), message)
     self.logger.assertNoSecret(Self.idempotencyKey)
   }
@@ -1410,6 +1411,20 @@ extension PortalMpcSignerTests {
       }
       XCTAssertEqual(mobileSpy.mobileSignCallsCount, 1, id)
     }
+  }
+
+  func test_sign_presignatureFailureEndingWithAPeriod_willNotDoubleThePeriod() async throws {
+    let mobileSpy = MobileSpy()
+    mobileSpy.mobileSignWithPresignatureReturnValue = MpcJSON.error(id: "PRESIGN_EXPIRED", message: "Presignature expired.")
+    mobileSpy.mobileSignReturnValue = MpcJSON.error(id: PortalIdempotencyErrorId.requestPreviouslyFailed, message: "rejected")
+    let signer = self.makeSigner(binary: mobileSpy, source: self.makePresignatureSource())
+
+    let error = await self.captureError { try await self.signWithKey(signer, idempotencyKey: Self.idempotencyKey) }
+
+    let mpcError = try XCTUnwrap(error as? PortalMpcError)
+    XCTAssertEqual(mpcError.message, "rejected" + Self.presignatureFailureSuffix("id=PRESIGN_EXPIRED message=Presignature expired"))
+    let warning = try XCTUnwrap(self.logger.messages(at: .warn).first { $0.contains("fallback sign was rejected") })
+    XCTAssertTrue(warning.contains("message=Presignature expired; that attempt"), warning)
   }
 
   func test_sign_fallbackRejectionWithoutAMessage_willStillNameThePresignatureFailure() async throws {

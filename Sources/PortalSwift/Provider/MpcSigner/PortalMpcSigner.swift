@@ -243,7 +243,7 @@ public class PortalMpcSigner: PortalSignerProtocol {
         // rejection's id so callers that match on it behave as before. The attempt failed on this
         // device but may still have reached Portal, so both end with `unknownOutcomeAdvice`.
         let presignatureFailureDescription = Self.failureDescription(of: presignatureFailure)
-        self.logger.warn("[PortalMpcSigner] The fallback sign was rejected with \(mpcError.id ?? "unknown") after the presignature attempt failed with \(presignatureFailureDescription); that attempt may already have used this idempotency key. \(Self.unknownOutcomeAdvice)")
+        self.logger.warn("[PortalMpcSigner] The fallback sign was rejected with \(mpcError.id ?? "unknown") after the presignature attempt ended with \(presignatureFailureDescription); that attempt may already have used this idempotency key. \(Self.unknownOutcomeAdvice)")
         mpcError.message = "\(mpcError.message ?? "unknown"); an earlier presignature attempt with this key ended with: \(presignatureFailureDescription). \(Self.unknownOutcomeAdvice)"
       }
       throw mpcError
@@ -257,18 +257,23 @@ public class PortalMpcSigner: PortalSignerProtocol {
 
   /// What `sign` tells the caller when a fallback sign is refused over its idempotency key after a
   /// failed presignature attempt. It has to be safe for every rejection id. After
-  /// `PortalIdempotencyErrorId.requestInProgress` the transaction is not on-chain yet, so advice
-  /// to check its status and then retry with a new key could send it twice.
+  /// `PortalIdempotencyErrorId.requestInProgress` the transaction may not be on-chain yet, so
+  /// advice to check its status and then retry with a new key could send it twice.
   private static let unknownOutcomeAdvice = "Portal may still be processing the transaction or may already have broadcast it, so not seeing it on-chain yet doesn't mean it wasn't sent. Don't send it again with a new key until its outcome is known."
 
   /// The id and message of a `PortalMpcError`, or the type and description of any other error,
   /// for a log line and for the message of the error `sign` throws. Neither carries the token or
-  /// the idempotency key.
+  /// the idempotency key. One trailing period is dropped, because `sign` puts its own punctuation
+  /// after this text.
   private static func failureDescription(of error: Error) -> String {
+    let description: String
     if let mpcError = error as? PortalMpcError {
-      return "id=\(mpcError.id ?? "unknown") message=\(mpcError.message ?? "unknown")"
+      description = "id=\(mpcError.id ?? "unknown") message=\(mpcError.message ?? "unknown")"
+    } else {
+      description = "\(type(of: error)): \(error.localizedDescription)"
     }
-    return "\(type(of: error)): \(error.localizedDescription)"
+    let trimmed = description.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.hasSuffix(".") ? String(trimmed.dropLast()) : trimmed
   }
 
   private func signWithPresignature(
