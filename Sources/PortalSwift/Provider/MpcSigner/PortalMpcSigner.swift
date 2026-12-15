@@ -241,10 +241,10 @@ public class PortalMpcSigner: PortalSignerProtocol {
         // The presignature attempt carried the same key, so it may be what the fallback was
         // refused over. Name its failure in the thrown error as well as the log, keeping the
         // rejection's id so callers that match on it behave as before. The attempt failed on this
-        // device but may still have reached Portal, so the message says it may have been broadcast.
+        // device but may still have reached Portal, so both end with `unknownOutcomeAdvice`.
         let presignatureFailureDescription = Self.failureDescription(of: presignatureFailure)
-        self.logger.warn("[PortalMpcSigner] The fallback sign was rejected with \(mpcError.id ?? "unknown") after the presignature attempt failed with \(presignatureFailureDescription); that attempt may already have used this idempotency key. Check the transaction's status before retrying with a new key.")
-        mpcError.message = "\(mpcError.message ?? "unknown"); an earlier presignature attempt with this key ended with: \(presignatureFailureDescription). It may still have been broadcast; check the transaction's status before retrying with a new key."
+        self.logger.warn("[PortalMpcSigner] The fallback sign was rejected with \(mpcError.id ?? "unknown") after the presignature attempt failed with \(presignatureFailureDescription); that attempt may already have used this idempotency key. \(Self.unknownOutcomeAdvice)")
+        mpcError.message = "\(mpcError.message ?? "unknown"); an earlier presignature attempt with this key ended with: \(presignatureFailureDescription). \(Self.unknownOutcomeAdvice)"
       }
       throw mpcError
     }
@@ -254,6 +254,12 @@ public class PortalMpcSigner: PortalSignerProtocol {
 
     return signature
   }
+
+  /// What `sign` tells the caller when a fallback sign is refused over its idempotency key after a
+  /// failed presignature attempt. It has to be safe for every rejection id. After
+  /// `PortalIdempotencyErrorId.requestInProgress` the transaction is not on-chain yet, so advice
+  /// to check its status and then retry with a new key could send it twice.
+  private static let unknownOutcomeAdvice = "Portal may still be processing the transaction or may already have broadcast it, so not seeing it on-chain yet doesn't mean it wasn't sent. Don't send it again with a new key until its outcome is known."
 
   /// The id and message of a `PortalMpcError`, or the type and description of any other error,
   /// for a log line and for the message of the error `sign` throws. Neither carries the token or
