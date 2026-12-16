@@ -1427,6 +1427,43 @@ extension PortalMpcSignerTests {
     XCTAssertTrue(warning.contains("message=Presignature expired; that attempt"), warning)
   }
 
+  func test_sign_presignatureFailureLongerThanTheLimit_isCut_inTheThrownErrorAndTheWarning() async throws {
+    // A body like a proxy's HTML page, which the binary can pass on in its message.
+    let longMessage = "<html>" + String(repeating: "x", count: 1000) + "SECRET_TAIL</html>"
+    let mobileSpy = MobileSpy()
+    mobileSpy.mobileSignWithPresignatureReturnValue = MpcJSON.error(id: "PRESIGN_EXPIRED", message: longMessage)
+    mobileSpy.mobileSignReturnValue = MpcJSON.error(id: PortalIdempotencyErrorId.requestPreviouslyFailed, message: "rejected")
+    let signer = self.makeSigner(binary: mobileSpy, source: self.makePresignatureSource())
+
+    let error = await self.captureError { try await self.signWithKey(signer, idempotencyKey: Self.idempotencyKey) }
+
+    let full = "id=PRESIGN_EXPIRED message=\(longMessage)"
+    let expected = String(full.prefix(PortalMpcSigner.maxFailureDescriptionLength)) + "…"
+    XCTAssertEqual(PortalMpcSigner.maxFailureDescriptionLength, 300, "Must match Android's MAX_FAILURE_DESCRIPTION_LENGTH.")
+    let mpcError = try XCTUnwrap(error as? PortalMpcError)
+    XCTAssertEqual(mpcError.id, PortalIdempotencyErrorId.requestPreviouslyFailed)
+    XCTAssertEqual(mpcError.message, "rejected" + Self.presignatureFailureSuffix(expected))
+    let warning = try XCTUnwrap(self.logger.messages(at: .warn).first { $0.contains("fallback sign was rejected") })
+    XCTAssertTrue(warning.contains(expected + "; that attempt"), warning)
+    for text in [mpcError.message ?? "", mpcError.description, warning] {
+      XCTAssertFalse(text.contains("SECRET_TAIL"), text)
+    }
+  }
+
+  func test_sign_presignatureFailureAtTheLimit_isNotCut() async throws {
+    let prefix = "id=PRESIGN_EXPIRED message="
+    let message = String(repeating: "y", count: PortalMpcSigner.maxFailureDescriptionLength - prefix.count)
+    let mobileSpy = MobileSpy()
+    mobileSpy.mobileSignWithPresignatureReturnValue = MpcJSON.error(id: "PRESIGN_EXPIRED", message: message)
+    mobileSpy.mobileSignReturnValue = MpcJSON.error(id: PortalIdempotencyErrorId.requestPreviouslyFailed, message: "rejected")
+    let signer = self.makeSigner(binary: mobileSpy, source: self.makePresignatureSource())
+
+    let error = await self.captureError { try await self.signWithKey(signer, idempotencyKey: Self.idempotencyKey) }
+
+    let mpcError = try XCTUnwrap(error as? PortalMpcError)
+    XCTAssertEqual(mpcError.message, "rejected" + Self.presignatureFailureSuffix(prefix + message))
+  }
+
   func test_sign_fallbackRejectionWithoutAMessage_willStillNameThePresignatureFailure() async throws {
     let mobileSpy = MobileSpy()
     mobileSpy.mobileSignWithPresignatureReturnValue = MpcJSON.error(id: "PRESIGN_EXPIRED", message: "presignature expired")

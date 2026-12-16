@@ -265,6 +265,10 @@ public class PortalMpcSigner: PortalSignerProtocol {
   /// for a log line and for the message of the error `sign` throws. Neither carries the token or
   /// the idempotency key. One trailing period is dropped, because `sign` puts its own punctuation
   /// after this text.
+  ///
+  /// Cut to `maxFailureDescriptionLength` Unicode scalars, followed by `…`, because the message can
+  /// carry a server's response body, such as a proxy's HTML error page, and this text reaches the
+  /// integrator's error. Android caps the same text at the same length.
   private static func failureDescription(of error: Error) -> String {
     let description: String
     if let mpcError = error as? PortalMpcError {
@@ -273,8 +277,15 @@ public class PortalMpcSigner: PortalSignerProtocol {
       description = "\(type(of: error)): \(error.localizedDescription)"
     }
     let trimmed = description.trimmingCharacters(in: .whitespacesAndNewlines)
+    if trimmed.unicodeScalars.count > self.maxFailureDescriptionLength {
+      return String(String.UnicodeScalarView(trimmed.unicodeScalars.prefix(self.maxFailureDescriptionLength))) + "…"
+    }
     return trimmed.hasSuffix(".") ? String(trimmed.dropLast()) : trimmed
   }
+
+  /// The most Unicode scalars of a presignature failure's description that `sign` logs and puts in
+  /// the error it throws. The same as Android's `MAX_FAILURE_DESCRIPTION_LENGTH`.
+  static let maxFailureDescriptionLength = 300
 
   private func signWithPresignature(
     _ chainId: String,
