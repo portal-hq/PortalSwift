@@ -137,7 +137,7 @@ public class PasskeyStorage: Storage, PortalStorage {
 
   /// Throws `PasskeyStorageError.noPresentationAnchor` when no anchor is set. Backup calls this
   /// before the MPC backup runs, and eject before `prepareEject`, so a missing anchor stops them
-  /// before anything changes on the server.
+  /// before anything changes on the server. Recover calls it before its first network call.
   public func validateOperations() async throws -> Bool {
     try await self.requirePresentationAnchor()
     return true

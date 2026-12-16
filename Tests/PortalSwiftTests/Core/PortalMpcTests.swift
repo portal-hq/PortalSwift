@@ -2204,6 +2204,27 @@ extension PortalMpcTests {
     XCTAssertEqual(requests.executeCallsCount, 0)
   }
 
+  func test_recoverWithPasskey_willThrowNoPresentationAnchor_beforeAnyApiCall_whenNoAnchorIsSet() async throws {
+    // given: a Portal-managed passkey backup, and a passkey storage that was never given an anchor
+    let requests = PortalRequestsSpy()
+    let storage = PasskeyStorage(auth: MockPasskeyAuth(), encryption: MockPortalEncryption(), requests: requests)
+    let portalApiMock = PortalApiMock()
+    portalApiMock.client = ClientResponse.stub(
+      environment: ClientResponseEnvironment.stub(backupWithPortalEnabled: true),
+      wallets: [.stub(backupSharePairs: [.stub(backupMethod: .Passkey)], curve: .SECP256K1)]
+    )
+    initPortalMpcWith(portalApi: portalApiMock, passKeyStorage: storage)
+    let mpc = try XCTUnwrap(self.mpc)
+
+    // and given
+    await assertThrowsNoPresentationAnchor { try await mpc.recover(.Passkey) }
+
+    // then: neither the client nor the cipher text was fetched
+    XCTAssertNil(portalApiMock.getClientTraceIdParam)
+    XCTAssertEqual(portalApiMock.getClientCipherTextCallsCount, 0)
+    XCTAssertEqual(requests.executeCallsCount, 0)
+  }
+
   func test_backupWithPasskey_willThrowNoPresentationAnchor_beforeMpcBackup_whenNoAnchorIsSet() async throws {
     // given: a real passkey storage that was never given an anchor
     let mobileSpy = MobileSpy()

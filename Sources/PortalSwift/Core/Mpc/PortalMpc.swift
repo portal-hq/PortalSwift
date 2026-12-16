@@ -1108,6 +1108,15 @@ public class PortalMpc: PortalMpcProtocol {
     let traceId = generateTraceId()
 
     do {
+      // A passkey storage with no presentation anchor can't show its prompt, so stop before any
+      // network call, as backup and eject do. `.PasskeyPrf` keeps its own order: a missing
+      // enrolled passkey is reported before a missing anchor.
+      if #available(iOS 16, *), let passkeyStorage = self.backupOptions[method] as? PasskeyStorage {
+        guard try await passkeyStorage.validateOperations() else {
+          throw MpcError.unexpectedErrorOnRecover("Could not validate operations.")
+        }
+      }
+
       // Read the client fresh: its active backup decides which cipher text and key recover.
       let client = try await self.fetchVerifiedClient(traceId: traceId)
 
