@@ -12,6 +12,50 @@ Possible Types of changes include:
 - Improved
 - Upgraded
 
+## Unreleased
+
+### Added
+
+- Passkey PRF backup (`BackupMethods.PasskeyPrf`, iOS 18.4+): back up with a secret derived from a passkey, and recover with the same passkey on iOS, React Native, or web.
+    - Register `PasskeyPrfStorage(relyingParty:)` with `portal.registerBackupMethod(.PasskeyPrf, withStorage:)`. The app needs the relying party's domain in its `webcredentials` Associated Domains.
+    - `portal.setPasskeyPrfUser(_:)` names the passkey the first backup creates.
+    - Passkey failures throw `PortalPasskeyPrfError`; branch on its `reason`.
+- `backupWalletWithResult(_:usingProgressCallback:)` backs up the wallet and also returns the backup share pair IDs, for apps that store the cipher text themselves.
+- New `MpcError` cases: `backupCompletionNotConfirmed`, `backupSharePairNotActive`, and `unableToDeriveBackupSharePairId`.
+
+### Changed
+
+- `BackupMethods` gains `PasskeyPrf`. If you switch exhaustively over `BackupMethods`, add it.
+- **Breaking:** `MpcError` has three new cases (see Added), so exhaustive `switch` statements over it need updating.
+- Backup, recovery, and ejection read the client from Portal first, and throw if it can't be read. With Portal-Managed Backups, `backupWallet` can throw `MpcError.backupCompletionNotConfirmed` after Portal stored the cipher text.
+- With Self-Managed Backups, calling a backup's `storageCallback` throws `MpcError.walletModificationAlreadyInProgress` while a wallet is being generated, backed up, recovered, or ejected, or another `storageCallback` is running, as backup and recovery already do.
+- Client Auth: a session saved by this version is not restored after the app is deleted and installed again, so `restoreSession()` returns `nil` and the reinstalled app starts signed out. Sessions saved by earlier versions are kept when the app is updated.
+    - The SDK records the install in Application Support/PortalSwift; deleting that folder signs the user out on the next launch.
+- Ejecting a wallet throws `MpcError.walletModificationAlreadyInProgress` while a wallet is being generated, backed up, or recovered, and those operations throw it while an eject runs.
+- `PasskeyStorageError` gains `noPresentationAnchor`, and `PasskeyAuthError` gains `MissingAttestationObject` and `UnableToEncodeCredential`. If you switch exhaustively over them, add the new cases.
+- `.Passkey` backup, recovery, and eject check the presentation anchor when they start, not when the passkey prompt appears, so set it with `portal.setPasskeyAuthenticationAnchor(_:)` before calling them.
+
+### Removed
+
+- **Breaking:** Portal Connect is removed because its backend (`connect.portalhq.io`) shuts down on 2026-11-30. Apps that use any of the APIs below no longer compile and need to drop those calls.
+    - `PortalConnect` and `Portal.createPortalConnectInstance(webSocketServer:)`.
+    - The `connect:` parameter of `PortalProvider.request(...)`, `updateChain(newChainId:)`, and `setChainId(value:)`, and of the matching `PortalProviderProtocol` requirements. Calls that passed `connect: nil` only need the argument removed.
+    - The Portal Connect events `Events.PortalConnectChainChanged`, `Events.PortalConnectSigningRequested`, `Events.ConnectError`, `Events.PortalDappSessionRequested`, `Events.PortalDappSessionApproved`, and `Events.PortalDappSessionRejected`. A listener registered with one of their raw strings, such as `portal.on(event: "portalConnect_chainChanged")`, still compiles but never fires.
+    - The Portal Connect WebSocket message types (`ConnectData`, `ConnectError`, `SessionRequestData`, and the related types) and their `MockConstants` fixtures.
+- **Breaking:** The Starscream dependency, which only Portal Connect used. Apps that `import Starscream` without declaring it themselves need to add it to their own dependencies.
+
+### Fixed
+
+- `.Passkey` backup, recovery, and eject no longer hang when no presentation anchor is set. They throw `PasskeyStorageError.noPresentationAnchor`, and later wallet operations no longer fail with `MpcError.walletModificationAlreadyInProgress`.
+
+### Improved
+
+- A client with a backup made by a method this SDK version doesn't know yet still loads; that method is reported as `.Unknown`.
+- Running a backup again keeps the previous backup recoverable until the new backup completes, with Google Drive, iCloud, local storage, Passkey, Passkey PRF, Firebase, and Password. With Self-Managed Backups, keep the previous cipher text until `storageCallback` succeeds.
+    - Google Drive and iCloud keep the previous backup's key next to the new one, and recovery reads the key of the active backup.
+    - With Self-Managed Backups, `storageCallback` completes exactly this backup and confirms Portal lists it as the active backup. Calling it again is safe. With Portal-Managed Backups, the backup is complete when `backupWallet` returns, and `storageCallback` returns right away.
+- `.Passkey` backup, recovery, and eject only offer the passkeys Portal has on record for the user, instead of any passkey the device has for the domain. If the device has none of them, no passkey sheet appears and the call fails with `ASAuthorizationError.canceled`, the same error as when the user closes the sheet.
+
 ## 8.2.0 - 2026-11-23
 
 ### Added

@@ -39,8 +39,14 @@ public class ICloudStorage: Storage, PortalStorage {
 
   public let encryption: PortalEncryptionProtocol
 
+  private let logger = PortalLogger.shared
   private let storage: PortalKeyValueStoreProtocol
-  private var filenameHashes: [String: String]?
+  /// The key hashes of the client they were computed for, so a different signed-in client
+  /// never reuses them.
+  private var filenameHashes: (clientId: String, hashes: [String: String])?
+
+  /// `NSUbiquitousKeyValueStore` rejects keys longer than 64 bytes (UTF-8).
+  private static let maxKeyBytes = 64
 
   public init(
     mobile: Mobile? = nil,
@@ -86,6 +92,93 @@ public class ICloudStorage: Storage, PortalStorage {
     return self.storage.write(key, value: value)
   }
 
+  /// Stores the key of a backup under one key per backup share pair, `<default hash>.<pair id>`,
+  /// so a new backup never overwrites the key of the backup that is still active. The key that
+  /// SDK versions without labelled keys read is left as it is until the backup completes (see
+  /// `promoteBackupKey`). Throws `unableToDeriveKey` without writing when `backupSharePairIds` is
+  /// empty, rather than replacing that key: use `write(_:)` to write it.
+  public func write(_ value: String, backupSharePairIds: [String]) async throws -> Bool {
+    guard !backupSharePairIds.isEmpty else {
+      throw ICloudStorageError.unableToDeriveKey("A backup key is written under the backup share pair IDs of its backup, and none was given.")
+    }
+
+    for key in try await getPairScopedKeys(backupSharePairIds) {
+      _ = self.storage.write(key, value: value)
+      guard self.storage.read(key) == value else {
+        throw ICloudStorageError.failedValidateOperations("Failed to verify the backup key written to iCloud under \(key).")
+      }
+    }
+
+    return true
+  }
+
+  /// Tries the keys stored for `backupSharePairIds` (the active backup) first, then the key
+  /// written before backups were stored per pair.
+  public func readFirstMatchingKey(
+    backupSharePairIds: [String],
+    matches: (String) async throws -> Bool
+  ) async throws -> String? {
+    let hashes = try await getFilenameHashes()
+    let pairScopedKeys = backupSharePairIds.compactMap { pairScopedKey($0, hashes: hashes) }
+    var seenKeys = Set<String>()
+    let candidateKeys = (pairScopedKeys + Self.legacyKeys(hashes)).filter { seenKeys.insert($0).inserted }
+
+    var triedValues = Set<String>()
+    for key in candidateKeys {
+      let value = self.storage.read(key).trimmingCharacters(in: .whitespacesAndNewlines)
+      if value.isEmpty {
+        continue
+      }
+      guard BackupSharePairs.isBackupKeyCandidate(value) else {
+        self.logger.info("ICloudStorage.readFirstMatchingKey() - Skipping \(key): it does not contain a backup key.")
+        continue
+      }
+      guard triedValues.insert(value).inserted else {
+        continue
+      }
+
+      if try await matches(value) {
+        return value
+      }
+    }
+
+    if triedValues.isEmpty {
+      throw ICloudStorageError.unableToReadFile
+    }
+
+    return nil
+  }
+
+  /// SDK versions without labelled keys read only the unlabelled key, so it is overwritten with
+  /// the new backup's key only once Portal lists that backup as the active one. Every legacy key
+  /// that already holds a value is updated, since older SDK versions read whichever they find.
+  public func promoteBackupKey(backupSharePairIds: [String]) async throws {
+    let values = try Set(await getPairScopedKeys(backupSharePairIds).map { self.storage.read($0) })
+    guard values.count == 1, let value = values.first, BackupSharePairs.isBackupKeyCandidate(value) else {
+      throw ICloudStorageError.unableToReadFile
+    }
+
+    let hashes = try await getFilenameHashes()
+    let legacyKeys = Self.legacyKeys(hashes).enumerated().filter { index, key in
+      // The default key is the one this SDK writes; the others only if an older SDK wrote them.
+      index == 0 || !self.storage.read(key).isEmpty
+    }.map(\.element)
+
+    for key in legacyKeys where self.storage.read(key) != value {
+      _ = self.storage.write(key, value: value)
+      guard self.storage.read(key) == value else {
+        throw ICloudStorageError.failedValidateOperations("Failed to verify the backup key copied to \(key).")
+      }
+    }
+  }
+
+  /// Deletes the keys stored for `backupSharePairIds`. Never deletes an unlabelled key.
+  public func deleteBackupKeys(backupSharePairIds: [String]) async throws {
+    for key in try await getPairScopedKeys(backupSharePairIds) {
+      _ = self.storage.delete(key)
+    }
+  }
+
   public func validateOperations() async throws -> Bool {
     let testKey = "portal_test"
     let testValue = "test_value"
@@ -106,10 +199,6 @@ public class ICloudStorage: Storage, PortalStorage {
    *******************************************/
 
   private func getFilenameHashes() async throws -> [String: String] {
-    if let hashes = self.filenameHashes {
-      return hashes
-    }
-
     guard let api = self.api else {
       throw ICloudStorageError.noAPIKeyProvided("No API key provided")
     }
@@ -118,11 +207,43 @@ public class ICloudStorage: Storage, PortalStorage {
       throw ICloudStorageError.unableToRetrieveClient("Unable to retrieve client from PortalApi.")
     }
 
-    let custodianId = client.custodian.id
-    let clientId = client.id
-    self.filenameHashes = try await self.fetchFileHashes(custodianId: custodianId, clientId: clientId)
+    if let cached = self.filenameHashes, cached.clientId == client.id {
+      return cached.hashes
+    }
 
-    return self.filenameHashes!
+    let hashes = try await self.fetchFileHashes(custodianId: client.custodian.id, clientId: client.id)
+    self.filenameHashes = (clientId: client.id, hashes: hashes)
+
+    return hashes
+  }
+
+  /// The key of one backup share pair, or nil when it would exceed the key-value store's limit.
+  private func pairScopedKey(_ backupSharePairId: String, hashes: [String: String]) -> String? {
+    guard let defaultHash = hashes["default"], !backupSharePairId.isEmpty else {
+      return nil
+    }
+    let key = "\(defaultHash).\(backupSharePairId)"
+    return key.utf8.count <= Self.maxKeyBytes ? key : nil
+  }
+
+  private func getPairScopedKeys(_ backupSharePairIds: [String]) async throws -> [String] {
+    let hashes = try await getFilenameHashes()
+
+    return try backupSharePairIds.map { backupSharePairId in
+      guard let key = pairScopedKey(backupSharePairId, hashes: hashes) else {
+        throw ICloudStorageError.unableToDeriveKey("Unable to derive an iCloud key of at most \(Self.maxKeyBytes) bytes for backup share pair \(backupSharePairId).")
+      }
+      return key
+    }
+  }
+
+  /// The unlabelled keys SDK versions without labelled keys wrote: `default` first, then the
+  /// platform variants in a fixed order, without duplicates.
+  private static func legacyKeys(_ hashes: [String: String]) -> [String] {
+    var seen = Set<String>()
+    let ordered = [hashes["default"]] + hashes.keys.sorted().filter { $0 != "default" }.map { hashes[$0] }
+
+    return ordered.compactMap { $0 }.filter { seen.insert($0).inserted }
   }
 
   private func getDefaultFilename() async throws -> String {

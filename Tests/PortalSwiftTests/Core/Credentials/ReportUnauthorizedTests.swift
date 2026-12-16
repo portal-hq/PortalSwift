@@ -501,8 +501,15 @@ final class ReportUnauthorizedTests: XCTestCase {
     let credentials = MockCredentials()
     try PortalCredentialSupport.reportUnauthorized(credentials)
 
-    let recorder = InvalidationListenerRecorder(credentials: credentials)
-    recorder.handle.cancel()
+    // Subscribe and cancel inside one main-actor turn. The late subscription queues its replay on
+    // the main actor, and that task cannot run before this closure returns, so cancel() always
+    // comes first. Run from the test's own thread instead, the replay could run on the main
+    // thread between the two calls.
+    let recorder = await MainActor.run {
+      let recorder = InvalidationListenerRecorder(credentials: credentials)
+      recorder.handle.cancel()
+      return recorder
+    }
 
     await self.flushPendingDeliveries()
     XCTAssertEqual(recorder.deliveries, 0, "Cancelling before the main-actor hop suppresses the replay")

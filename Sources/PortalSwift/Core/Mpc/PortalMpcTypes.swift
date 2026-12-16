@@ -3,11 +3,25 @@ public struct PortalMpcBackupResponse {
   public let shareIds: [String]
   /// Operation-scoped trace ID used as MPC `reqId` and on follow-up API calls during backup.
   public let traceId: String
+  /// Completes exactly this backup's share pairs, confirms Portal lists them as the active
+  /// backup, then replaces the previous backup's stored key. Nil for responses built with
+  /// `init(cipherText:shareIds:traceId:)`, for which `Portal` marks `shareIds` as stored instead.
+  public let completeBackup: (() async throws -> Void)?
 
   public init(cipherText: String, shareIds: [String], traceId: String) {
+    self.init(cipherText: cipherText, shareIds: shareIds, traceId: traceId, completeBackup: nil)
+  }
+
+  public init(
+    cipherText: String,
+    shareIds: [String],
+    traceId: String,
+    completeBackup: (() async throws -> Void)?
+  ) {
     self.cipherText = cipherText
     self.shareIds = shareIds
     self.traceId = traceId
+    self.completeBackup = completeBackup
   }
 }
 

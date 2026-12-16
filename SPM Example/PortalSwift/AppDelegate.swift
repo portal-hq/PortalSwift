@@ -13,8 +13,6 @@ import PulseProxy
 import UIKit
 
 protocol PortalExampleAppDelegate {
-  var connect: PortalConnect? { get set }
-  var connect2: PortalConnect? { get set }
   var portal: PortalProtocol? { get set }
 }
 
@@ -71,8 +69,6 @@ extension PortalExampleAppError: LocalizedError {
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate, PortalExampleAppDelegate {
   // NOTE: window ownership lives on `SceneDelegate`; this app runs on the UIScene lifecycle.
-  var connect: PortalConnect?
-  var connect2: PortalConnect?
   var portal: PortalProtocol?
 
   func application(_: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
@@ -98,32 +94,5 @@ class AppDelegate: UIResponder, UIApplicationDelegate, PortalExampleAppDelegate 
   ///   registers — the Google reversed client id — still reach their own handlers.
   func application(_: UIApplication, open url: URL, options _: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
     ClientAuthCoordinator.shared.handleIfClientAuth(url)
-  }
-
-  /// Reconnects any PortalConnect sessions after the app returns to the foreground.
-  ///
-  /// On the UIScene lifecycle UIKit never calls `applicationDidBecomeActive(_:)` or the other
-  /// app-level foreground/background callbacks, so `SceneDelegate.sceneDidBecomeActive(_:)`
-  /// calls this instead.
-  func reconnectPortalConnect() {
-    if
-      self.connect != nil
-    {
-      print("reconnecting connect 1...")
-      let uri = self.connect?.uri ?? nil
-      if uri != nil {
-        self.connect?.connect(uri! as String)
-      }
-    }
-
-    if
-      self.connect2 != nil
-    {
-      print("reconnecting connect 2...")
-      let uri = self.connect2?.uri ?? nil
-      if uri != nil {
-        self.connect2?.connect(uri! as String)
-      }
-    }
   }
 }

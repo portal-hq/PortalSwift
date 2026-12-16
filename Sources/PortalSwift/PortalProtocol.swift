@@ -86,7 +86,9 @@ public protocol PortalProtocol {
   @available(iOS 16, *)
   func setPasskeyConfiguration(relyingParty: String, webAuthnHost: String) throws
   func setPassword(_ value: String) throws
+  func setPasskeyPrfUser(_ user: PasskeyPrfUser?) throws
   func backupWallet(_ method: BackupMethods, usingProgressCallback: ((MpcStatus) -> Void)?) async throws -> (cipherText: String, storageCallback: () async throws -> Void)
+  func backupWalletWithResult(_ method: BackupMethods, usingProgressCallback: ((MpcStatus) -> Void)?) async throws -> PortalBackupWalletResult
   func createWallet(usingProgressCallback: ((MpcStatus) -> Void)?) async throws -> PortalCreateWalletResponse
   func createSolanaWallet(usingProgressCallback: ((MpcStatus) -> Void)?) async throws -> String
   func eject(_ method: BackupMethods, withCipherText: String?, andOrganizationBackupShare: String?) async throws -> String
@@ -121,7 +123,6 @@ public protocol PortalProtocol {
   func getWalletCapabilities() async throws -> WalletCapabilitiesResponse
   func provisionWallet(cipherText: String, method: BackupMethods.RawValue, backupConfigs: BackupConfigs?, completion: @escaping (Result<String>) -> Void, progress: ((MpcStatus) -> Void)?)
   func rawSign(message: String, chainId: String, signatureApprovalMemo: String?, traceId: String?) async throws -> PortalProviderResult
-  func createPortalConnectInstance(webSocketServer: String) throws -> PortalConnect
   func receiveTestnetAsset(chainId: String, params: FundParams) async throws -> FundResponse
   func sendAsset(chainId: String, params: SendAssetParams) async throws -> SendAssetResponse
   func updateChain(newChainId: String)
@@ -194,6 +195,11 @@ public protocol PortalProtocol {
 
 // Proxy functions to avoid releasing breaking changes after adding new params
 public extension PortalProtocol {
+  /// Default for conformers written before Passkey PRF (API-key-only wrappers and test doubles).
+  func setPasskeyPrfUser(_: PasskeyPrfUser?) throws {
+    throw MpcError.backupMethodNotRegistered("Could not find an instance of `PasskeyPrfStorage`. Please use `portal.registerBackupMethod()`")
+  }
+
   init(
     _ apiKey: String,
     withRpcConfig: [String: String],
@@ -255,5 +261,20 @@ public extension PortalProtocol {
   @discardableResult
   func onSessionInvalidated(_: @escaping @MainActor () -> Void) -> PortalSessionInvalidationHandle {
     .spent
+  }
+
+  /// Default for conformers that only implement `backupWallet` (wrappers and test doubles): the
+  /// same backup, without the backup share pair ids, which only `Portal` knows.
+  ///
+  /// The result's `backupSharePairIds` is always empty, so an app that stores the cipher text
+  /// under every backup share pair id stores nothing. A wrapper used for Self-Managed Backups
+  /// must forward this method to `Portal` instead of relying on this default.
+  func backupWalletWithResult(
+    _ method: BackupMethods,
+    usingProgressCallback: ((MpcStatus) -> Void)?
+  ) async throws -> PortalBackupWalletResult {
+    PortalLogger.shared.warn("[PortalProtocol] backupWalletWithResult: this conformer does not implement it, so the result has no backup share pair IDs. Forward it to Portal to get them.")
+    let (cipherText, storageCallback) = try await backupWallet(method, usingProgressCallback: usingProgressCallback)
+    return PortalBackupWalletResult(cipherText: cipherText, backupSharePairIds: [], storageCallback: storageCallback)
   }
 }

@@ -111,7 +111,6 @@ class ViewController: UIViewController, UITextFieldDelegate {
   @IBOutlet var generateButton: UIButton?
   @IBOutlet var generateSolanaButton: UIButton!
   @IBOutlet var logoutButton: UIButton?
-  @IBOutlet var portalConnectButton: UIButton?
 
   @IBOutlet var personalSignButton: UIButton?
   @IBOutlet var rawSignButton: UIButton?
@@ -131,6 +130,8 @@ class ViewController: UIViewController, UITextFieldDelegate {
 
   @IBOutlet var passkeyBackupButton: UIButton?
   @IBOutlet var passkeyRecoverButton: UIButton?
+  @IBOutlet var passkeyPrfBackupButton: UIButton?
+  @IBOutlet var passkeyPrfRecoverButton: UIButton?
   @IBOutlet var passwordBackupButton: UIButton!
   @IBOutlet var passwordRecoverButton: UIButton!
   @IBOutlet var gdriveBackupButton: UIButton!
@@ -260,10 +261,6 @@ class ViewController: UIViewController, UITextFieldDelegate {
   }
 
   override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
-    if let connectViewController = segue.destination as? ConnectViewController {
-      connectViewController.portal = self.portal
-    }
-
     if let webViewController = segue.destination as? WebViewController {
       webViewController.portal = self.portal
       webViewController.url = self.url?.text
@@ -297,7 +294,7 @@ class ViewController: UIViewController, UITextFieldDelegate {
     )
 
     self.logger.debug("ViewController.backup() - Starting backup...")
-    let (cipherText, storageCallback) = try await portal.backupWallet(withMethod) { status in
+    let result = try await portal.backupWalletWithResult(withMethod) { status in
       self.logger.debug("ViewController.backup() - Backup progress callback with status: \(status.status.rawValue), \(status.done)")
     }
 
@@ -307,23 +304,19 @@ class ViewController: UIViewController, UITextFieldDelegate {
       return ""
     }
 
-    guard let url = URL(string: "\(config.custodianServerUrl)/mobile/\(exchangeUserId)/cipher-text") else {
-      throw URLError(.badURL)
-    }
-    let payload = [
-      "backupMethod": withMethod.rawValue,
-      "cipherText": cipherText
-    ]
+    // Stored next to the active backup's cipher text, keyed by this backup's pairs: the previous
+    // backup stays recoverable until `storageCallback` completes this one.
+    let message = try await storeCipherTextAtCustodian(
+      result.cipherText,
+      backupMethod: withMethod,
+      backupSharePairIds: result.backupSharePairIds,
+      exchangeUserId: exchangeUserId,
+      custodianServerUrl: config.custodianServerUrl,
+      requests: requests
+    )
+    try await result.storageCallback()
 
-    struct ResponseType: Decodable {
-      let message: String?
-    }
-
-    let request = PortalAPIRequest.custodian(url: url, method: .post, payload: payload)
-    let result = try await requests.execute(request: request, mappingInResponse: ResponseType.self)
-    try await storageCallback()
-
-    return result.message ?? ""
+    return message ?? ""
   }
 
   public func deleteKeychain() async {
@@ -375,26 +368,25 @@ class ViewController: UIViewController, UITextFieldDelegate {
     let backupWithPortal = client.environment?.backupWithPortalEnabled ?? false
 
     if !backupWithPortal {
-      guard let cipherTextUrl = URL(
-        string: "\(config.custodianServerUrl)/mobile/\(user.exchangeUserId)/cipher-text/fetch?backupMethod=\(withBackupMethod.rawValue)"
-      ) else {
-        throw URLError(.badURL)
-      }
+      // The active backup's cipher text and organization shares, from the same fresh client: a
+      // re-backup that never completed leaves its own next to them.
+      let activeClient = try await portal.api.getClient()
+      cipherText = try await fetchCipherTextFromCustodian(
+        storage: .custodian(exchangeUserId: user.exchangeUserId),
+        backupMethod: withBackupMethod,
+        client: activeClient,
+        custodianServerUrl: config.custodianServerUrl,
+        requests: requests
+      )
 
-      let cipherTextRequest = PortalAPIRequest.custodian(url: cipherTextUrl)
-      let cipherTextResponse = try await requests.execute(request: cipherTextRequest, mappingInResponse: CipherTextResult.self)
-      cipherText = cipherTextResponse.cipherText
-
-      guard let organizationBackupShareUrl = URL(
-        string: "\(config.custodianServerUrl)/mobile/\(user.exchangeUserId)/org-share/fetch?backupMethod=\(withBackupMethod.rawValue)-SECP256K1"
-      ) else {
-        throw URLError(.badURL)
-      }
-
-      let organizationBackupShareRequest = PortalAPIRequest.custodian(url: organizationBackupShareUrl)
-      let organizationBackupShareResponse = try await requests.execute(request: organizationBackupShareRequest, mappingInResponse: OrgShareResult.self)
-
-      organizationShare = organizationBackupShareResponse.orgShare
+      organizationShare = try await fetchOrganizationShareFromCustodian(
+        exchangeUserId: user.exchangeUserId,
+        backupMethod: withBackupMethod,
+        curve: .SECP256K1,
+        client: activeClient,
+        custodianServerUrl: config.custodianServerUrl,
+        requests: requests
+      )
     } else {
       var walletId: String? = nil
 
@@ -462,37 +454,34 @@ class ViewController: UIViewController, UITextFieldDelegate {
     let backupWithPortal = client.environment?.backupWithPortalEnabled ?? false
 
     if !backupWithPortal {
-      guard let cipherTextUrl = URL(
-        string: "\(config.custodianServerUrl)/mobile/\(user.exchangeUserId)/cipher-text/fetch?backupMethod=\(withBackupMethod.rawValue)"
-      ) else {
-        throw URLError(.badURL)
-      }
+      // The active backup's cipher text and organization shares, from the same fresh client: a
+      // re-backup that never completed leaves its own next to them.
+      let activeClient = try await portal.api.getClient()
+      cipherText = try await fetchCipherTextFromCustodian(
+        storage: .custodian(exchangeUserId: user.exchangeUserId),
+        backupMethod: withBackupMethod,
+        client: activeClient,
+        custodianServerUrl: config.custodianServerUrl,
+        requests: requests
+      )
 
-      let cipherTextRequest = PortalAPIRequest.custodian(url: cipherTextUrl)
-      let cipherTextResponse = try await requests.execute(request: cipherTextRequest, mappingInResponse: CipherTextResult.self)
+      organizationShare = try await fetchOrganizationShareFromCustodian(
+        exchangeUserId: user.exchangeUserId,
+        backupMethod: withBackupMethod,
+        curve: .SECP256K1,
+        client: activeClient,
+        custodianServerUrl: config.custodianServerUrl,
+        requests: requests
+      )
 
-      cipherText = cipherTextResponse.cipherText
-
-      guard let organizationBackupShareUrl = URL(
-        string: "\(config.custodianServerUrl)/mobile/\(user.exchangeUserId)/org-share/fetch?backupMethod=\(withBackupMethod.rawValue)-SECP256K1"
-      ) else {
-        throw URLError(.badURL)
-      }
-      let organizationBackupShareRequest = PortalAPIRequest.custodian(url: organizationBackupShareUrl)
-      let organizationBackupShareResponse = try await requests.execute(request: organizationBackupShareRequest, mappingInResponse: OrgShareResult.self)
-
-      organizationShare = organizationBackupShareResponse.orgShare
-
-      guard let organizationSolanaBackupShareUrl = URL(
-        string: "\(config.custodianServerUrl)/mobile/\(user.exchangeUserId)/org-share/fetch?backupMethod=\(withBackupMethod.rawValue)-ED25519"
-      ) else {
-        throw URLError(.badURL)
-      }
-      let organizationSolanaBackupShareRequest = PortalAPIRequest.custodian(url: organizationSolanaBackupShareUrl)
-      let organizationSolanaBackupShareResponse = try? await requests.execute(request: organizationSolanaBackupShareRequest, mappingInResponse: OrgShareResult.self)
-      if let organizationSolanaBackupShareResponse {
-        organizationSolanaShare = organizationSolanaBackupShareResponse.orgShare
-      }
+      organizationSolanaShare = try? await fetchOrganizationShareFromCustodian(
+        exchangeUserId: user.exchangeUserId,
+        backupMethod: withBackupMethod,
+        curve: .ED25519,
+        client: activeClient,
+        custodianServerUrl: config.custodianServerUrl,
+        requests: requests
+      )
     } else {
       var walletId: String?
       var walletIdEd25519: String? = nil
@@ -685,14 +674,14 @@ class ViewController: UIViewController, UITextFieldDelegate {
       isBuiltWithBackupWithPortal: Settings.shared.isBuiltWithBackupWithPortal
     )
 
-    if let path = custodianCipherTextFetchPath(for: storage, backupMethod: withBackupMethod) {
-      guard let url = URL(string: "\(config.custodianServerUrl)\(path)") else {
-        throw URLError(.badURL)
-      }
-      let request = PortalAPIRequest.custodian(url: url)
-      let response = try await requests.execute(request: request, mappingInResponse: CipherTextResult.self)
-      cipherText = response.cipherText
-    }
+    // The active backup's cipher text: a re-backup that never completed leaves its own next to it.
+    cipherText = try await fetchCipherTextFromCustodian(
+      storage: storage,
+      backupMethod: withBackupMethod,
+      client: await portal.api.getClient(),
+      custodianServerUrl: config.custodianServerUrl,
+      requests: requests
+    )
 
     return try await portal.recoverWallet(withBackupMethod, withCipherText: cipherText) { status in
       self.logger.debug("ViewController.recover() - Recover progress callback with status: \(status.status.rawValue), \(status.done)")
@@ -1119,6 +1108,7 @@ class ViewController: UIViewController, UITextFieldDelegate {
       portal.setLogLevel(.debug)
       try portal.setGDriveConfiguration(clientId: config.googleClientId, backupOption: .appDataFolder)
       try portal.setGDriveView(self)
+      self.registerPasskeyPrfBackup(portal, relyingParty: config.relyingParty)
       // `viewDidAppear` re-applies this: the window is nil on the launch path, and a force unwrap
       // here used to crash the app when a restore beat the first layout.
       if let window = view.window {
@@ -1379,8 +1369,6 @@ class ViewController: UIViewController, UITextFieldDelegate {
           // dApp connection buttons
           self.dappBrowserButton?.isEnabled = walletExists && isWalletOnDevice
           self.dappBrowserButton?.isHidden = !walletExists || !isWalletOnDevice
-          self.portalConnectButton?.isEnabled = walletExists && isWalletOnDevice
-          self.portalConnectButton?.isHidden = !walletExists || !isWalletOnDevice
 
           // Backup buttons
           self.gdriveBackupButton?.isEnabled = walletExists && isWalletOnDevice
@@ -1389,6 +1377,8 @@ class ViewController: UIViewController, UITextFieldDelegate {
           self.iCloudBackupButton?.isHidden = !walletExists || !isWalletOnDevice
           self.passkeyBackupButton?.isEnabled = walletExists && isWalletOnDevice
           self.passkeyBackupButton?.isHidden = !walletExists || !isWalletOnDevice
+          self.passkeyPrfBackupButton?.isEnabled = walletExists && isWalletOnDevice && self.isPasskeyPrfAvailable
+          self.passkeyPrfBackupButton?.isHidden = !walletExists || !isWalletOnDevice
           self.passwordBackupButton?.isEnabled = walletExists && isWalletOnDevice
           self.passwordBackupButton?.isHidden = !walletExists || !isWalletOnDevice
 
@@ -1402,6 +1392,8 @@ class ViewController: UIViewController, UITextFieldDelegate {
           self.iCloudRecoverButton?.isHidden = !walletExists
           self.passkeyRecoverButton?.isEnabled = availableRecoveryMethods.contains(.Passkey)
           self.passkeyRecoverButton?.isHidden = !walletExists
+          self.passkeyPrfRecoverButton?.isEnabled = availableRecoveryMethods.contains(.PasskeyPrf) && self.isPasskeyPrfAvailable
+          self.passkeyPrfRecoverButton?.isHidden = !walletExists
           self.passwordRecoverButton?.isEnabled = availableRecoveryMethods.contains(.Password)
           self.passwordRecoverButton?.isHidden = !walletExists
 
@@ -1817,6 +1809,9 @@ class ViewController: UIViewController, UITextFieldDelegate {
       guard let url = URL(string: "\(config.custodianServerUrl)/mobile/\(exchangeUserId)/cipher-text") else {
         throw URLError(.badURL)
       }
+      // `generateSolanaWalletAndBackupShares` returns no backup share pair ids, so this cipher
+      // text is stored for the method without one, and replaces only an earlier cipher text that
+      // was also stored without one.
       let payload = [
         "backupMethod": withMethod.rawValue,
         "cipherText": generateSolanaResult.cipherText
@@ -2536,7 +2531,6 @@ class ViewController: UIViewController, UITextFieldDelegate {
           chainId: chainId,
           method: .rawSign,
           params: [AnyCodable("74657374")],
-          connect: nil,
           options: RequestOptions(signatureApprovalMemo: "test")
         )
 
@@ -2587,7 +2581,6 @@ class ViewController: UIViewController, UITextFieldDelegate {
           chainId: chainId,
           method: .eth_signUserOperation,
           params: [AnyCodable(userOp)],
-          connect: nil,
           options: nil
         )
 
