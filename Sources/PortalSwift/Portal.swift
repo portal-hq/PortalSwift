@@ -808,7 +808,10 @@ public final class Portal: PortalProtocol {
   /// - Throws: Errors if the passkey anchor configuration fails.
   ///
   /// - Note: Required to be called before using passkey backup or recovery methods. Applies to
-  ///   both the `.Passkey` and `.PasskeyPrf` storages that are registered.
+  ///   both the `.Passkey` and `.PasskeyPrf` storages that are registered. Call it on the main
+  ///   thread, before starting a passkey operation. Without an anchor, `.Passkey` backup,
+  ///   recovery, and eject throw `PasskeyStorageError.noPresentationAnchor`, and `.PasskeyPrf`
+  ///   ones throw `PortalPasskeyPrfError` with reason `.ceremonyFailed`.
   @available(iOS 16, *)
   public func setPasskeyAuthenticationAnchor(_ anchor: ASPresentationAnchor) throws {
     try self.mpc.setPasskeyAuthenticationAnchor(anchor)
