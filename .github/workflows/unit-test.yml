@@ -14,13 +14,25 @@ jobs:
     steps:
       - uses: actions/checkout@v2
 
-      - name: Cache Xcode Derived Data
-        uses: actions/cache@v4
+      - name: Read the Xcode build version
+        id: xcode
+        run: echo "build=$(xcodebuild -version | awk '/Build version/ { print $3 }')" >> "$GITHUB_OUTPUT"
+
+      # One cache entry per Xcode build and Package.resolved, not one per run. An entry can't be
+      # replaced, so a run whose key already exists on this branch or on main restores it and saves
+      # nothing. Any other run starts from the newest entry for the same Xcode and saves its own.
+      - name: Restore Derived Data
+        id: derived-data
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/Library/Developer/Xcode/DerivedData
-          key: ${{ runner.os }}-derived-data-${{ github.run_number }}
+          path: DerivedData
+          key: ${{ runner.os }}-xcode-${{ steps.xcode.outputs.build }}-derived-data-${{ hashFiles('Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-derived-data-
+            ${{ runner.os }}-xcode-${{ steps.xcode.outputs.build }}-derived-data-
+
+      # A restored cache can hold an earlier run's coverage. The upload below needs this run's only.
+      - name: Remove coverage from earlier runs
+        run: rm -rf DerivedData/Build/ProfileData
 
       # The restored Derived Data still holds the coverage files of earlier runs. Codecov's uploader
       # converts every Coverage.profdata it finds into the same report file, so the one it reaches
@@ -31,7 +43,7 @@ jobs:
 
       - name: Run Tests
         run: |
-          xcodebuild -quiet -scheme Unit\ Tests -workspace .swiftpm/xcode/package.xcworkspace test -sdk iphonesimulator -destination 'platform=iOS Simulator,arch=arm64,name=iPhone 17' -resultBundlePath TestResults.xcresult
+          xcodebuild -quiet -scheme Unit\ Tests -workspace .swiftpm/xcode/package.xcworkspace test -sdk iphonesimulator -destination 'platform=iOS Simulator,arch=arm64,name=iPhone 17' -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult
 
       # -quiet keeps the log short but drops assertion messages, so print each failure's message
       # from the result bundle. Xcode 16 and later need --legacy for this JSON; Xcode 15 rejects it.
@@ -52,7 +64,33 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      # The result bundle's coverage lists only the test target's own files, so read this run's
+      # profile with llvm-cov. Dependencies and generated files are under DerivedData; leave them out.
+      - name: Convert coverage to lcov
+        run: |
+          profiles=(DerivedData/Build/ProfileData/*/Coverage.profdata)
+          if [ ${#profiles[@]} -ne 1 ] || [ ! -f "${profiles[0]}" ]; then
+            echo "Expected one Coverage.profdata, found: ${profiles[*]}"
+            exit 1
+          fi
+          xcrun llvm-cov export -format=lcov -instr-profile "${profiles[0]}" \
+            DerivedData/Build/Products/Debug-iphonesimulator/PortalSwiftTests.xctest/PortalSwiftTests \
+            -ignore-filename-regex='/DerivedData/' > coverage.lcov
+
+      - name: Save Derived Data
+        if: steps.derived-data.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: DerivedData
+          key: ${{ steps.derived-data.outputs.cache-primary-key }}
+
+      # Upload coverage.lcov and nothing else: no file search, and no plugins (the Xcode plugin would
+      # convert every profile it finds in Derived Data again). Keep this step last: the action puts
+      # the Codecov token in the job's environment (CC_TOKEN) for every step after it.
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v1.2.1
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage.lcov
+          disable_search: true
+          plugins: noop
