@@ -1701,6 +1701,40 @@ extension PasskeyStorageTests {
     XCTAssertEqual((error as? ASAuthorizationError)?.code, .canceled)
   }
 
+  func test_passkeyAuth_signInWith_willAllowOnlyTheServersPasskeys_onTheRequestItPerforms() async throws {
+    // given: sign-in options that list two passkeys
+    let auth = PasskeyAuth()
+    auth.authenticationAnchor = MockAuthenticationAnchor()
+    let factory = FakeAuthorizationControllerFactory()
+    auth.makeController = { factory.make($0) }
+    let listedIds = [Data([0xFB, 0xFF, 0xBF, 0x01]), Data(repeating: 0x2A, count: 16)]
+    let options = AuthenticationOptions(publicKey: AuthenticationOptions.PublicKey(
+      challenge: Data("sign-in-challenge".utf8).toBase64Url(),
+      timeout: 60000,
+      rpId: "portalhq.io",
+      allowCredentials: listedIds.map { AuthenticationOptions.Credential(type: "public-key", id: $0.toBase64Url()) },
+      userVerification: "preferred"
+    ))
+
+    // and given
+    let caller = Task { @MainActor in
+      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
+        auth.continuation = continuation
+        auth.signInWith(options, preferImmediatelyAvailableCredentials: true)
+      }
+    }
+    let controller = try await waitForControllers(1, from: factory)[0]
+
+    // then: the request the prompt performs allows only the listed passkeys
+    XCTAssertEqual(controller.authorizationRequests.count, 1)
+    let request = try XCTUnwrap(controller.authorizationRequests.first as? ASAuthorizationPlatformPublicKeyCredentialAssertionRequest)
+    XCTAssertEqual(request.allowedCredentials.map(\.credentialID), listedIds)
+
+    // and then: end the prompt so the caller returns
+    auth.authorizationController(controller: controller, didCompleteWithError: ASAuthorizationError(.canceled))
+    _ = await error(of: caller)
+  }
+
   func test_passkeyAuth_signUpWith_willStartPromptWithoutPreferringImmediateCredentials() async throws {
     // given
     let auth = PasskeyAuth()
