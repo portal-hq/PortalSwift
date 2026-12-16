@@ -198,7 +198,7 @@ public class PasskeyAuth: NSObject, ASAuthorizationControllerPresentationContext
       return
     }
     guard let userID = assertion.userID else {
-      self.takeContinuation(for: controller)?.resume(throwing: PasskeyAuthError.MissingAuthenticatorData)
+      self.takeContinuation(for: controller)?.resume(throwing: PasskeyAuthError.MissingUserID)
       return
     }
     let clientDataJSON = assertion.rawClientDataJSON
