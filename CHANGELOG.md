@@ -44,6 +44,10 @@ Possible Types of changes include:
     - The Portal Connect WebSocket message types (`ConnectData`, `ConnectError`, `SessionRequestData`, and the related types) and their `MockConstants` fixtures.
 - **Breaking:** The Starscream dependency, which only Portal Connect used. Apps that `import Starscream` without declaring it themselves need to add it to their own dependencies.
 
+### Fixed
+
+- `.Passkey` backup, recovery, and eject no longer hang when no presentation anchor is set. They throw `PasskeyStorageError.noPresentationAnchor`, and later wallet operations no longer fail with `MpcError.walletModificationAlreadyInProgress`.
+
 ### Improved
 
 - A client with a backup made by a method this SDK version doesn't know yet still loads; that method is reported as `.Unknown`.
@@ -51,7 +55,6 @@ Possible Types of changes include:
     - Google Drive and iCloud keep the previous backup's key next to the new one, and recovery reads the key of the active backup.
     - With Self-Managed Backups, `storageCallback` completes exactly this backup and confirms Portal lists it as the active backup. Calling it again is safe. With Portal-Managed Backups, the backup is complete when `backupWallet` returns, and `storageCallback` returns right away.
 - `.Passkey` backup, recovery, and eject only offer the passkeys Portal has on record for the user, instead of any passkey the device has for the domain. If the device has none of them, no passkey sheet appears and the call fails with `ASAuthorizationError.canceled`, the same error as when the user closes the sheet.
-- `.Passkey` backup, recovery, and eject fail fast with `PasskeyStorageError.noPresentationAnchor` when no presentation anchor is set.
 
 ## 8.2.0 - 2026-11-23
 
