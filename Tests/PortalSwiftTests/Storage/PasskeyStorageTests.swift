@@ -1266,7 +1266,7 @@ extension PasskeyStorageTests {
 
     // and given: no strong local reference, so the storage can be released below
     _ = try await self.storage?.read()
-    self.storage = nil
+    replaceStorage(with: nil)
     self.passkeyAuth = nil
 
     // then: the sink is proven live by the deinit line, and nothing it saw was the bearer
