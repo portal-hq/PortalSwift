@@ -136,15 +136,36 @@ extension PasskeyStorageTests {
     requests: PortalRequestsProtocol? = nil
   ) {
     let portalRequests = requests ?? MockPortalRequests()
-    storage = PasskeyStorage(auth: MockPasskeyAuth(), encryption: MockPortalEncryption(), requests: portalRequests)
-    storage?.apiKey = MockConstants.mockApiKey
-    storage?.api = PortalApi(apiKey: MockConstants.mockApiKey, requests: MockPortalRequests())
+    let storage = PasskeyStorage(auth: MockPasskeyAuth(), encryption: MockPortalEncryption(), requests: portalRequests)
+    storage.apiKey = MockConstants.mockApiKey
+    storage.api = PortalApi(apiKey: MockConstants.mockApiKey, requests: MockPortalRequests())
+    replaceStorage(with: storage)
     // Runs before any passkey operation a case starts afterwards: the main queue runs blocks in
     // the order they were queued, and `read()`, `write()` and `validateOperations()` check the
-    // anchor on the main actor, which runs on that queue.
-    DispatchQueue.main.async {
-      self.storage?.anchor = MockAuthenticationAnchor()
+    // anchor on the main actor, which runs on that queue. Captures this storage rather than
+    // reading `self.storage`, which a case may be replacing on its own executor at that moment.
+    DispatchQueue.main.async { [weak storage] in
+      storage?.anchor = MockAuthenticationAnchor()
     }
+  }
+
+  /// Makes `newStorage` the case's storage, and hands the replaced one to the main queue.
+  ///
+  /// Cases call the `initPasskeyStorage` helpers from their own executor, while the blocks those
+  /// helpers queued earlier give a storage its anchor, a new window, on the main queue. Dropping
+  /// the last reference to a storage on the case's executor let it deinitialize while such a block
+  /// was loading it and building its window. The process then crashed in whichever case was
+  /// running: SIGABRT in `PasskeyStorage`'s deinit, or SIGSEGV in a later layout pass
+  /// (`-[UIView layoutSublayersOfLayer:]`). The block queued here holds the replaced storage until
+  /// every earlier block has run, then clears its anchor, so the window is released on the main
+  /// thread too.
+  func replaceStorage(with newStorage: PasskeyStorage?) {
+    if let replaced = self.storage {
+      DispatchQueue.main.async {
+        replaced.anchor = nil
+      }
+    }
+    self.storage = newStorage
   }
 }
 
@@ -433,7 +454,7 @@ extension PasskeyStorageTests {
     // transport under test is already in place.
     storage.credentials = credentials
     self.passkeyAuth = auth
-    self.storage = storage
+    replaceStorage(with: storage)
     // The ceremony only starts once an anchor is present. Captured weakly so the retain-cycle
     // case can drop the storage without a queued block holding it alive.
     DispatchQueue.main.async { [weak storage] in
@@ -563,7 +584,7 @@ extension PasskeyStorageTests {
     weak var weakStorage = self.storage
 
     // and given
-    self.storage = nil
+    replaceStorage(with: nil)
     self.passkeyAuth = nil
 
     // then: assigning a credential leaves nothing behind that keeps the storage alive
@@ -1338,8 +1359,8 @@ final class HookedPortalRequests: PortalRequestsProtocol {
 @available(iOS 16, *)
 @MainActor
 extension PasskeyStorageTests {
-  /// A storage that was never given an anchor. Kept out of `self.storage` on purpose: `setUp`
-  /// queues a block that sets an anchor on whatever `self.storage` holds when it runs.
+  /// A storage that was never given an anchor. `setUp`'s queued block gives an anchor only to the
+  /// storage `setUp` built, so this one stays without.
   func makeStorageWithoutAnchor(requests: PortalRequestsProtocol, credentials: PortalCredentials) -> (PasskeyStorage, RecordingPasskeyAuth) {
     let auth = RecordingPasskeyAuth()
     let storage = PasskeyStorage(auth: auth, encryption: MockPortalEncryption(), requests: requests)
