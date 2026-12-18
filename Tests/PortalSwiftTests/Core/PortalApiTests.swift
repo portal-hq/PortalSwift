@@ -1696,3 +1696,58 @@ extension PortalApiTests {
     XCTAssertEqual(portalRequestsSpy.executeCallsCount, 2)
   }
 }
+
+// MARK: - 2xx error envelope tests
+
+extension PortalApiTests {
+  private static let errorEnvelope = #"{"error":"Unable to update the client.","id":"CLIENT_UPDATE_FAILED"}"#
+
+  func test_eject_throwsA200ErrorEnvelope_insteadOfReturningItAsTheEjectResponse() async throws {
+    let portalRequestsSpy = PortalRequestsSpy()
+    portalRequestsSpy.returnData = Data(Self.errorEnvelope.utf8)
+    initPortalApiWith(requests: portalRequestsSpy)
+
+    do {
+      let response = try await api?.eject()
+      XCTFail("Expected the envelope to fail the eject, got \(String(describing: response))")
+    } catch {
+      XCTAssertEqual(
+        error as? PortalRequestsError,
+        .clientError("200 - \(Self.errorEnvelope)", url: "https://\(MockConstants.mockHost)/api/v3/clients/me/eject")
+      )
+    }
+  }
+
+  func test_updateShareStatus_throwsA200ErrorEnvelope() async throws {
+    for type in [PortalSharePairType.backup, .signing] {
+      let portalRequestsSpy = PortalRequestsSpy()
+      portalRequestsSpy.returnData = Data(Self.errorEnvelope.utf8)
+      initPortalApiWith(requests: portalRequestsSpy)
+
+      do {
+        try await api?.updateShareStatus(type, status: .STORED_CLIENT, sharePairIds: ["share-pair-1"])
+        XCTFail("Expected the envelope to fail the \(type) status update")
+      } catch {
+        XCTAssertEqual(
+          error as? PortalRequestsError,
+          .clientError("200 - \(Self.errorEnvelope)", url: "https://\(MockConstants.mockHost)/api/v3/clients/me/\(type.rawValue)-share-pairs/"),
+          "\(type)"
+        )
+      }
+    }
+  }
+
+  func test_updateShareStatus_succeedsOnAnEmptyOrNonEnvelopeBody() async throws {
+    for body in ["", "{}", #"{"error":null}"#, "[]", "OK"] {
+      let portalRequestsSpy = PortalRequestsSpy()
+      portalRequestsSpy.returnData = Data(body.utf8)
+      initPortalApiWith(requests: portalRequestsSpy)
+
+      do {
+        try await api?.updateShareStatus(.signing, status: .STORED_CLIENT, sharePairIds: ["share-pair-1"])
+      } catch {
+        XCTFail("Expected \(body.isEmpty ? "an empty body" : body) to succeed, got \(error)")
+      }
+    }
+  }
+}

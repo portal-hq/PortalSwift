@@ -412,3 +412,34 @@ final class PortalYieldXyzPerpsApiTests: XCTestCase {
     }
   }
 }
+
+// MARK: - 2xx error envelope
+
+extension PortalYieldXyzPerpsApiTests {
+  private static let errorEnvelope = #"{"error":"Yield.xyz Perps is not enabled.","id":"INTEGRATION_NOT_ENABLED"}"#
+
+  func test_a200ErrorEnvelope_isThrownWithStatus200_onReadsAndWrites_asARefusal() async {
+    let calls: [(url: String, call: (PortalYieldXyzPerpsApi) async throws -> Any)] = [
+      ("\(base)/providers", { try await $0.getProviders() }),
+      ("\(base)/transactions/tx-order-1/submit", { try await $0.submitTransaction(params: YieldXyzPerpsSubmitTransactionParams(
+        transactionId: "tx-order-1",
+        transactionHash: YieldXyzPerpsFixtures.fundingTxHash
+      )) })
+    ]
+
+    for (url, call) in calls {
+      spy.returnData = Data(Self.errorEnvelope.utf8)
+
+      do {
+        let response = try await call(api)
+        XCTFail("Expected the envelope to fail \(url), got \(response)")
+      } catch {
+        XCTAssertEqual(error as? PortalRequestsError, .clientError("200 - \(Self.errorEnvelope)", url: url), url)
+        XCTAssertEqual(YieldXyzPerpsApiError.from(error)?.status, 200, url)
+        XCTAssertEqual(YieldXyzPerpsApiError.from(error)?.id, "INTEGRATION_NOT_ENABLED", url)
+        XCTAssertFalse(YieldXyzRequestFailure.isAmbiguous(error), url)
+        XCTAssertFalse(YieldXyzRequestFailure.isTransient(error), url)
+      }
+    }
+  }
+}

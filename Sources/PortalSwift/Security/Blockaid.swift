@@ -15,31 +15,36 @@ public protocol BlockaidProtocol {
   /// Scans an EVM transaction for security risks.
   /// - Parameter request: The scan request containing chain, metadata, transaction data, and options
   /// - Returns: Response containing validation result, simulation, and risk features
-  /// - Throws: `URLError` if the request fails or network errors occur
+  /// - Throws: `URLError` if the request fails or network errors occur, and
+  ///   `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope
   func scanEVMTx(request: BlockaidScanEVMRequest) async throws -> BlockaidScanEVMResponse
 
   /// Scans a Solana transaction for security risks.
   /// - Parameter request: The scan request containing account address, serialized transactions, chain, and options
   /// - Returns: Response containing validation result, simulation, and extended features
-  /// - Throws: `URLError` if the request fails or network errors occur
+  /// - Throws: `URLError` if the request fails or network errors occur, and
+  ///   `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope
   func scanSolanaTx(request: BlockaidScanSolanaRequest) async throws -> BlockaidScanSolanaResponse
 
   /// Scans an address for security risks (EVM or Solana).
   /// - Parameter request: The scan request containing address, chain (CAIP-2), and optional metadata
   /// - Returns: Response containing result type (Benign, Warning, Malicious) and features
-  /// - Throws: `URLError` if the request fails or network errors occur
+  /// - Throws: `URLError` if the request fails or network errors occur, and
+  ///   `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope
   func scanAddress(request: BlockaidScanAddressRequest) async throws -> BlockaidScanAddressResponse
 
   /// Scans multiple tokens for security risks.
   /// - Parameter request: The scan request containing chain and array of token addresses
   /// - Returns: Response containing per-token results with result type, metadata, and features
-  /// - Throws: `URLError` if the request fails or network errors occur
+  /// - Throws: `URLError` if the request fails or network errors occur, and
+  ///   `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope
   func scanTokens(request: BlockaidScanTokensRequest) async throws -> BlockaidScanTokensResponse
 
   /// Scans a URL for security risks (phishing, malicious dApps).
   /// - Parameter request: The scan request containing the URL and optional metadata
   /// - Returns: Response containing status (hit/miss), isMalicious, and contract operations when available
-  /// - Throws: `URLError` if the request fails or network errors occur
+  /// - Throws: `URLError` if the request fails or network errors occur, and
+  ///   `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope
   func scanURL(request: BlockaidScanURLRequest) async throws -> BlockaidScanURLResponse
 }
 
@@ -107,7 +112,8 @@ public class Blockaid: BlockaidProtocol {
   ///   - `validation`: Result type (Benign, Warning, Malicious), reason, description, features
   ///   - `simulation`: When requested, assets_diffs, transaction_actions, account_summary
   ///   - `block`, `chain`, `account_address`
-  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails.
+  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails,
+  ///   including `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope.
   public func scanEVMTx(request: BlockaidScanEVMRequest) async throws -> BlockaidScanEVMResponse {
     try await api.scanEVMTx(request: request)
   }
@@ -135,7 +141,8 @@ public class Blockaid: BlockaidProtocol {
   ///   - `result.validation`: result_type, reason, features, extended_features
   ///   - `result.simulation`: When requested, assets_diff, account_summary, transaction_actions
   ///   - `status`, `encoding`, `request_id`
-  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails.
+  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails,
+  ///   including `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope.
   public func scanSolanaTx(request: BlockaidScanSolanaRequest) async throws -> BlockaidScanSolanaResponse {
     try await api.scanSolanaTx(request: request)
   }
@@ -157,7 +164,8 @@ public class Blockaid: BlockaidProtocol {
   ///   - `result_type`: Benign, Warning, Malicious, or Error
   ///   - `features`: Array of feature objects (type, feature_id, description)
   ///   - `error`: Present when result_type is Error
-  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails.
+  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails,
+  ///   including `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope.
   public func scanAddress(request: BlockaidScanAddressRequest) async throws -> BlockaidScanAddressResponse {
     try await api.scanAddress(request: request)
   }
@@ -179,7 +187,8 @@ public class Blockaid: BlockaidProtocol {
   /// - Returns: Response containing:
   ///   - `results`: Dictionary [token address → result] with result_type, malicious_score, attack_types,
   ///     chain, address, metadata, fees, features, trading_limits, financial_stats
-  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails.
+  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails,
+  ///   including `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope.
   public func scanTokens(request: BlockaidScanTokensRequest) async throws -> BlockaidScanTokensResponse {
     try await api.scanTokens(request: request)
   }
@@ -201,7 +210,8 @@ public class Blockaid: BlockaidProtocol {
   ///   - `status`: "hit" or "miss"
   ///   - When hit: `url`, `isMalicious`, `maliciousScore`, `isReachable`, `isWeb3Site`,
   ///     `attackTypes`, `networkOperations`, `jsonRpcOperations`, `contractWrite`, `contractRead`
-  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails.
+  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails,
+  ///   including `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope.
   public func scanURL(request: BlockaidScanURLRequest) async throws -> BlockaidScanURLResponse {
     try await api.scanURL(request: request)
   }

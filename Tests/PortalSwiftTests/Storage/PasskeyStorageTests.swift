@@ -1825,3 +1825,57 @@ extension PasskeyStorageTests {
     XCTAssertFalse(auth.presentationAnchor(for: makeAuthorizationController()) === anchor)
   }
 }
+
+// MARK: - 2xx error envelope tests
+
+@available(iOS 16, *)
+extension PasskeyStorageTests {
+  private static let errorEnvelope = #"{"error":"Unable to store the encryption key."}"#
+
+  /// A storage with a session id: `read()` ran with the begin-login and finish-login/read answers,
+  /// and the next request answers with `writeResponse`.
+  private func storageReadyToWrite(answering writeResponse: Data) async throws -> PasskeyStorage {
+    let spy = PortalRequestsSpy()
+    spy.executeReturnDataSequence = try [
+      encodedAuthenticationOptions(),
+      encodedReadResponse(),
+      writeResponse
+    ]
+    initPasskeyStorage(requests: spy, credentials: MockCredentials(tokenValue: "pk-tok-1"))
+    let storage = try XCTUnwrap(self.storage)
+    _ = try await storage.read()
+    return storage
+  }
+
+  func test_handleFinishLoginWrite_throwsA200ErrorEnvelope_insteadOfReportingTheKeyStored() async throws {
+    let storage = try await storageReadyToWrite(answering: Data(Self.errorEnvelope.utf8))
+
+    do {
+      let didWrite = try await storage.handleFinishLoginWrite(MockConstants.mockPasskeyAssertion, withValue: MockConstants.mockEncryptionKey)
+      XCTFail("Expected the envelope to fail the write, got \(didWrite)")
+    } catch {
+      let requestsError = try XCTUnwrap(error as? PortalRequestsError)
+      guard case let .clientError(message, url) = requestsError else {
+        return XCTFail("Expected a clientError, got \(requestsError)")
+      }
+      XCTAssertEqual(message, "200 - \(Self.errorEnvelope)")
+      XCTAssertTrue(url.hasSuffix("/passkeys/finish-login/write"), url)
+    }
+  }
+
+  func test_handleFinishRegistration_throwsA200ErrorEnvelope_insteadOfReportingTheKeyStored() async throws {
+    let storage = try await storageReadyToWrite(answering: Data(Self.errorEnvelope.utf8))
+
+    do {
+      let didWrite = try await storage.handleFinishRegistration(MockConstants.mockPasskeyAttestation, withPrivateKey: MockConstants.mockEncryptionKey)
+      XCTFail("Expected the envelope to fail the registration, got \(didWrite)")
+    } catch {
+      let requestsError = try XCTUnwrap(error as? PortalRequestsError)
+      guard case let .clientError(message, url) = requestsError else {
+        return XCTFail("Expected a clientError, got \(requestsError)")
+      }
+      XCTAssertEqual(message, "200 - \(Self.errorEnvelope)")
+      XCTAssertTrue(url.hasSuffix("/passkeys/finish-registration"), url)
+    }
+  }
+}

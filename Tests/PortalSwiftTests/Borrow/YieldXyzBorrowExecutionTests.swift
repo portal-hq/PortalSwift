@@ -1156,6 +1156,20 @@ final class YieldXyzBorrowExecutionTests: XCTestCase {
     XCTAssertEqual(api.submitTransactionCallsCount, 1)
   }
 
+  /// Classification guard: `PortalYieldXyzBorrowApi` throws a 2xx error envelope as a status-200
+  /// `clientError` (see `PortalYieldXyzBorrowApiTests`). The API answered, so the runner must reject
+  /// the submission, not reconcile it as an unknown outcome.
+  func test_failsWithTheBackendErrorWhenTheSubmissionIsRefusedWithA200ErrorEnvelope() async throws {
+    let action = singleTransactionAction()
+    fakeBackend(action).submitFailures = [backendError(200, #"{"error":"Yield.xyz Borrow refused the submission"}"#)]
+
+    let error = await expectFailure(.submitRejected) { try await self.execute(action) }
+
+    XCTAssertEqual(YieldXyzBorrowApiError.from(error)?.status, 200)
+    XCTAssertEqual(YieldXyzBorrowApiError.from(error)?.message, "Yield.xyz Borrow refused the submission")
+    XCTAssertEqual(api.submitTransactionCallsCount, 1)
+  }
+
   func test_doesNotReconcileOrResubmitASubmissionTheApiRefusedBeforeSendingIt() async throws {
     let action = singleTransactionAction()
     fakeBackend(action).submitFailures = [YieldXyzBorrowError.emptyIdentifier(name: "transactionId")]

@@ -14,12 +14,18 @@ import Foundation
 /// whose body is a JSON object with a non-null top-level `error` is the Portal API answering and
 /// rejecting the request, so it is thrown as `PortalRequestsError.clientError("200 - <body>")`,
 /// the error a 4xx would raise. The integrations' error types (`MeldApiError.from(_:)`,
-/// `AggApiError.from(_:)`) then read status 200 and the envelope's `error`, `id` and `details`, and
-/// the retry rules see a refusal: neither transient nor ambiguous.
+/// `AggApiError.from(_:)`, `YieldXyzPerpsApiError.from(_:)`, `YieldXyzBorrowApiError.from(_:)`)
+/// then read status 200 and the envelope's `error`, `id` and `details`, and the retry rules see a
+/// refusal: neither transient nor ambiguous.
 ///
 /// Like Android's `throwIfErrorResponse`, any non-null `error` counts, whatever its type and
 /// whatever else the object carries: `{"error": ""}`, `{"error": false}` and
 /// `{"data": {...}, "error": "x"}` all throw.
+///
+/// Meld, Agg, Blockaid, Perps and Borrow decode through `decode`. Calls that return or ignore the
+/// raw body instead of decoding it (`PortalApi.eject`, `PortalApi.updateShareStatus`, the passkey
+/// `finish-*` writes to the backup service) run `throwIfErrorEnvelope` on it, so an envelope fails
+/// them instead of reading as success.
 enum PortalIntegrationResponse {
   /// Throws for an error envelope, then decodes `data` as `ResponseType` with a default
   /// `JSONDecoder`, as the transport does.

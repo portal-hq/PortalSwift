@@ -41,7 +41,9 @@ public extension PortalYieldXyzPerpsApiProtocol {
 /// `/api/v3/clients/me/integrations/yield-xyz-perps/*`, require the client credential as a bearer
 /// token, and return `{ "data": ... }`. Failures are thrown as the transport reports them
 /// (`PortalRequestsError`); read the Portal error `id` and `details` with
-/// `YieldXyzPerpsApiError.from(_:)`.
+/// `YieldXyzPerpsApiError.from(_:)`. A 2xx whose body is a Portal error envelope (`{"error": ...}`) is
+/// thrown the same way, with status 200, so the action runners treat it as a refusal, not as an
+/// unknown outcome.
 public class PortalYieldXyzPerpsApi: PortalYieldXyzPerpsApiProtocol {
   /// Resolved per request and never cached, so a session rotated or invalidated underneath
   /// this instance is honoured on the next call. Shared by identity with the owning `PortalApi`.
@@ -258,7 +260,8 @@ public class PortalYieldXyzPerpsApi: PortalYieldXyzPerpsApiProtocol {
       // next call and a dead one fails before anything reaches the wire.
       let token = try PortalCredentialSupport.resolveToken(self.credentials)
       let portalRequest = PortalAPIRequest(url: url, bearerToken: token)
-      return try await requests.execute(request: portalRequest, mappingInResponse: ResponseType.self)
+      let data = try await requests.execute(request: portalRequest, mappingInResponse: Data.self)
+      return try PortalIntegrationResponse.decode(ResponseType.self, from: data, url: url)
     } catch {
       logger.error("PortalYieldXyzPerpsApi.\(method)() - Error: \(error.localizedDescription)")
       throw error
@@ -274,7 +277,8 @@ public class PortalYieldXyzPerpsApi: PortalYieldXyzPerpsApiProtocol {
       let url = try requestBuilder.makeUrl(path: path())
       let token = try PortalCredentialSupport.resolveToken(self.credentials)
       let portalRequest = PortalAPIRequest(url: url, method: .post, payload: payload, bearerToken: token)
-      return try await requests.execute(request: portalRequest, mappingInResponse: ResponseType.self)
+      let data = try await requests.execute(request: portalRequest, mappingInResponse: Data.self)
+      return try PortalIntegrationResponse.decode(ResponseType.self, from: data, url: url)
     } catch {
       logger.error("PortalYieldXyzPerpsApi.\(method)() - Error: \(error.localizedDescription)")
       throw error

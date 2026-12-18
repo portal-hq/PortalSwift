@@ -242,7 +242,9 @@ public class PasskeyStorage: Storage, PortalStorage {
       let payload = ["encryptionKey": withValue, "assertion": assertion, "sessionId": sessionId, "relyingParty": relyingParty]
       let request = PortalAPIRequest(url: url, method: .post, payload: payload, bearerToken: token)
 
-      try await requests.execute(request: request, mappingInResponse: Data.self)
+      let data = try await requests.execute(request: request, mappingInResponse: Data.self)
+      // Success is an empty 204; an error envelope must not read as a stored key.
+      try PortalIntegrationResponse.throwIfErrorEnvelope(data, url: url)
 
       return true
     }
@@ -260,7 +262,9 @@ public class PasskeyStorage: Storage, PortalStorage {
       let payload = ["attestation": attestation, "sessionId": sessionId, "encryptionKey": withPrivateKey, "relyingParty": relyingParty]
       let request = PortalAPIRequest(url: url, method: .post, payload: payload, bearerToken: token)
 
-      try await requests.execute(request: request, mappingInResponse: Data.self)
+      let data = try await requests.execute(request: request, mappingInResponse: Data.self)
+      // Success is an empty 204; an error envelope must not read as a stored key.
+      try PortalIntegrationResponse.throwIfErrorEnvelope(data, url: url)
 
       return true
     }

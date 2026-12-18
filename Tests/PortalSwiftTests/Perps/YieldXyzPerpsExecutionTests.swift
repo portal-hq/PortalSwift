@@ -999,6 +999,19 @@ final class YieldXyzPerpsExecutionTests: XCTestCase {
     XCTAssertEqual(YieldXyzPerpsApiError.from(error)?.status, 400)
   }
 
+  /// Classification guard: `PortalYieldXyzPerpsApi` throws a 2xx error envelope as a status-200
+  /// `clientError` (see `PortalYieldXyzPerpsApiTests`). The runner must treat that as a refusal and
+  /// stop polling instead of retrying it.
+  func test_failsPollingOnA200ErrorEnvelope_withoutRetrying() async {
+    backend.scriptedReads = [.failure(backendError(200, #"{"error":"Action not found","id":"ACTION_NOT_FOUND"}"#))]
+
+    let error = await expectFailure(.pollingFailed)
+
+    XCTAssertEqual(backend.getActionCallsCount, 1)
+    XCTAssertEqual(YieldXyzPerpsApiError.from(error)?.status, 200)
+    XCTAssertEqual(YieldXyzPerpsApiError.from(error)?.id, "ACTION_NOT_FOUND")
+  }
+
   func test_failsPollingAfterRepeatedTransientFailures() async {
     backend.scriptedReads = Array(repeating: .failure(backendError(503)), count: 5)
 
@@ -1033,6 +1046,19 @@ final class YieldXyzPerpsExecutionTests: XCTestCase {
     XCTAssertEqual(backend.submitted.count, 1)
     XCTAssertEqual(YieldXyzPerpsApiError.from(error)?.details?["code"], AnyCodable("EXECUTE_PRECONDITION_FAILED"))
     XCTAssertEqual(YieldXyzPerpsApiError.from(error)?.code, "EXECUTE_PRECONDITION_FAILED")
+  }
+
+  /// Classification guard: `PortalYieldXyzPerpsApi` throws a 2xx error envelope as a status-200
+  /// `clientError` (see `PortalYieldXyzPerpsApiTests`). The API answered, so the runner must reject
+  /// the submission, not reconcile it as an unknown outcome.
+  func test_submit_rejectsA200ErrorEnvelope_withoutReconciling() async {
+    backend.scriptedSubmits = [.failure(backendError(200, #"{"error":"Yield.xyz Perps refused the submission"}"#))]
+
+    let error = await expectFailure(.submitRejected)
+
+    XCTAssertEqual(backend.submitted.count, 1)
+    XCTAssertEqual(YieldXyzPerpsApiError.from(error)?.status, 200)
+    XCTAssertEqual(YieldXyzPerpsApiError.from(error)?.message, "Yield.xyz Perps refused the submission")
   }
 
   func test_submit_surfacesASignatureVerificationRejection() async {
