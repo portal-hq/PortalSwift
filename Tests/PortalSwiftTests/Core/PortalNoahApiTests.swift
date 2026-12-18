@@ -499,3 +499,24 @@ extension PortalNoahApiTests {
     XCTAssertNotNil(api)
   }
 }
+
+// MARK: - 2xx error envelope tests
+
+extension PortalNoahApiTests {
+  func test_initiateKyc_throwsA200ErrorEnvelope() async throws {
+    let envelope = #"{"error":"Noah is not enabled for this environment."}"#
+    let portalRequestMock = PortalRequestsMock()
+    portalRequestMock.returnValueData = Data(envelope.utf8)
+    initPortalNoahApiWith(requests: portalRequestMock)
+
+    do {
+      let response = try await api?.initiateKyc(request: .stub())
+      XCTFail("Expected the envelope to fail, got \(String(describing: response))")
+    } catch {
+      guard case let .clientError(message, _)? = error as? PortalRequestsError else {
+        return XCTFail("Expected a clientError, got \(error)")
+      }
+      XCTAssertEqual(message, "200 - \(envelope)")
+    }
+  }
+}

@@ -205,6 +205,9 @@ public enum LifiTradeAssetError: Error, LocalizedError, Equatable {
   case lifiTransferFailed(String)
   /// Polling exceeded the configured timeout.
   case pollTimeout
+  /// The Portal API answered the routes or step request with an error (the response's `error`)
+  /// and no data.
+  case apiError(String)
 
   public var errorDescription: String? {
     switch self {
@@ -230,6 +233,8 @@ public enum LifiTradeAssetError: Error, LocalizedError, Equatable {
       return "LiFi transfer FAILED: \(detail)."
     case .pollTimeout:
       return "Timed out while polling LiFi status."
+    case let .apiError(message):
+      return "The Portal API returned an error: \(message)"
     }
   }
 }

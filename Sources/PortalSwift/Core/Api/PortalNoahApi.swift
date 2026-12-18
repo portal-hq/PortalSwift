@@ -31,7 +31,8 @@ public extension PortalNoahApiProtocol {
 ///
 /// Mirrors the React Native `PortalNoahApi` HTTP surface. All endpoints sit
 /// under `/api/v3/clients/me/integrations/noah/*` and require the client API
-/// key as a bearer token.
+/// key as a bearer token. A 2xx whose body is a Portal error envelope (`{"error": ...}`) is thrown as
+/// `PortalRequestsError.clientError` with status 200, like a 4xx.
 public class PortalNoahApi: PortalNoahApiProtocol {
   /// Resolved per request and never cached, so a session rotated or invalidated underneath
   /// this instance is honoured on the next call. Shared by identity with the owning `PortalApi`.
@@ -292,7 +293,8 @@ public class PortalNoahApi: PortalNoahApiProtocol {
     // next call and a dead one fails before anything reaches the wire.
     let token = try PortalCredentialSupport.resolveToken(self.credentials)
     let portalRequest = PortalAPIRequest(url: url, bearerToken: token)
-    return try await requests.execute(request: portalRequest, mappingInResponse: mappingInResponse.self)
+    let data = try await requests.execute(request: portalRequest, mappingInResponse: Data.self)
+    return try PortalIntegrationResponse.decode(ResponseType.self, from: data, url: url)
   }
 
   @discardableResult
@@ -305,6 +307,7 @@ public class PortalNoahApi: PortalNoahApiProtocol {
     // next call and a dead one fails before anything reaches the wire.
     let token = try PortalCredentialSupport.resolveToken(self.credentials)
     let portalRequest = PortalAPIRequest(url: url, method: .post, payload: andPayload, bearerToken: token)
-    return try await requests.execute(request: portalRequest, mappingInResponse: mappingInResponse.self)
+    let data = try await requests.execute(request: portalRequest, mappingInResponse: Data.self)
+    return try PortalIntegrationResponse.decode(ResponseType.self, from: data, url: url)
   }
 }

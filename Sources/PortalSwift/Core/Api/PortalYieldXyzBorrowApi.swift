@@ -207,7 +207,9 @@ public class PortalYieldXyzBorrowApi: PortalYieldXyzBorrowApiProtocol, YieldXyzE
       }
       let token = try PortalCredentialSupport.resolveToken(self.credentials)
       let portalRequest = PortalAPIRequest(url: url, bearerToken: token)
-      let body = try await requests.execute(request: portalRequest, mappingInResponse: YieldXyzEvmTransactionLookupBody.self)
+      // Checked like every other call, so an error envelope is a refusal, not a transaction not yet visible.
+      let data = try await requests.execute(request: portalRequest, mappingInResponse: Data.self)
+      let body = try PortalIntegrationResponse.decode(YieldXyzEvmTransactionLookupBody.self, from: data, url: url)
       return body.data.map { data in
         YieldXyzEvmTransactionLookup(
           transactionHash: data.evmTransaction?.hash,

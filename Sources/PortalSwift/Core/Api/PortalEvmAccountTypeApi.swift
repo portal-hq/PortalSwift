@@ -53,6 +53,9 @@ public extension PortalEvmAccountTypeApiProtocol {
 }
 
 /// API class for EVM Account Type integration functionality.
+///
+/// A 2xx whose body is a Portal error envelope (`{"error": ...}`) is thrown as
+/// `PortalRequestsError.clientError` with status 200, like a 4xx.
 public class PortalEvmAccountTypeApi: PortalEvmAccountTypeApiProtocol {
   /// Resolved per request and never cached, so a session rotated or invalidated underneath
   /// this instance is honoured on the next call. Shared by identity with the owning `PortalApi`.
@@ -200,7 +203,8 @@ public class PortalEvmAccountTypeApi: PortalEvmAccountTypeApiProtocol {
     // next call and a dead one fails before anything reaches the wire.
     let token = try PortalCredentialSupport.resolveToken(self.credentials)
     let portalRequest = PortalAPIRequest(url: url, method: .post, payload: andPayload, bearerToken: token, traceId: traceId)
-    return try await requests.execute(request: portalRequest, mappingInResponse: mappingInResponse.self)
+    let data = try await requests.execute(request: portalRequest, mappingInResponse: Data.self)
+    return try PortalIntegrationResponse.decode(ResponseType.self, from: data, url: url)
   }
 
   private func get<ResponseType>(
@@ -212,6 +216,7 @@ public class PortalEvmAccountTypeApi: PortalEvmAccountTypeApiProtocol {
     // next call and a dead one fails before anything reaches the wire.
     let token = try PortalCredentialSupport.resolveToken(self.credentials)
     let portalRequest = PortalAPIRequest(url: url, bearerToken: token, traceId: traceId)
-    return try await requests.execute(request: portalRequest, mappingInResponse: mappingInResponse.self)
+    let data = try await requests.execute(request: portalRequest, mappingInResponse: Data.self)
+    return try PortalIntegrationResponse.decode(ResponseType.self, from: data, url: url)
   }
 }

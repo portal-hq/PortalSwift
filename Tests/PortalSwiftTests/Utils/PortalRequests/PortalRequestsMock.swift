@@ -40,6 +40,10 @@ final class PortalRequestsMock: PortalRequestsProtocol {
 
   func execute<ResponseType>(request _: any PortalSwift.PortalBaseRequestProtocol, mappingInResponse _: ResponseType.Type) async throws -> ResponseType where ResponseType: Decodable {
     let data = try getReturnValue()
+    // Like the real transport: `Data` is the raw body, undecoded.
+    if let data = data as? ResponseType {
+      return data
+    }
     return try JSONDecoder().decode(ResponseType.self, from: data)
   }
 

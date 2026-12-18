@@ -175,6 +175,9 @@ public class Lifi: LifiProtocol {
 
     let routesResponse = try await api.getRoutes(request: routesRequest)
     guard let routes = routesResponse.data?.rawResponse.routes, !routes.isEmpty else {
+      if routesResponse.data == nil, let error = routesResponse.error, !error.isEmpty {
+        throw LifiTradeAssetError.apiError(error)
+      }
       throw LifiTradeAssetError.noRoutesFound
     }
 
@@ -199,6 +202,9 @@ public class Lifi: LifiProtocol {
 
       let stepResponse = try await api.getRouteStep(request: step)
       guard let rawStep = stepResponse.data?.rawResponse else {
+        if let error = stepResponse.error, !error.isEmpty {
+          throw LifiTradeAssetError.apiError(error)
+        }
         throw LifiTradeAssetError.missingTransactionRequest
       }
       executedSteps.append(rawStep)

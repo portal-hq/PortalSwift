@@ -395,9 +395,8 @@ public class PortalApi: PortalApiProtocol {
           "clientPlatformVersion": SDK_VERSION
         ]
 
-        let ejectData = try await post(url, andPayload: body, traceId: traceId, mappingInResponse: Data.self)
         // The body is returned as is, so an error envelope would otherwise read as an acknowledged eject.
-        try PortalIntegrationResponse.throwIfErrorEnvelope(ejectData, url: url)
+        let ejectData = try await post(url, andPayload: body, traceId: traceId, errorEnvelope: .reject, mappingInResponse: Data.self)
         guard let ejectResponse = String(data: ejectData, encoding: .utf8) else {
           throw PortalApiError.unableToReadStringResponse
         }
@@ -418,7 +417,7 @@ public class PortalApi: PortalApiProtocol {
     let traceId = generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v3/clients/me/balances?chainId=\(chainId)") {
       do {
-        let balancesResponse = try await get(url, traceId: traceId, mappingInResponse: [FetchedBalance].self)
+        let balancesResponse = try await get(url, traceId: traceId, errorEnvelope: .reject, mappingInResponse: [FetchedBalance].self)
 
         return balancesResponse
       } catch {
@@ -439,7 +438,7 @@ public class PortalApi: PortalApiProtocol {
     let traceId = traceId ?? generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v3/clients/me") {
       do {
-        let clientResponse = try await get(url, traceId: traceId, mappingInResponse: ClientResponse.self)
+        let clientResponse = try await get(url, traceId: traceId, errorEnvelope: .reject, mappingInResponse: ClientResponse.self)
 
         return clientResponse
       } catch {
@@ -454,7 +453,7 @@ public class PortalApi: PortalApiProtocol {
     let traceId = generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v3/clients/me/chains/\(chainId)/assets") {
       do {
-        let assets = try await get(url, traceId: traceId, mappingInResponse: AssetsResponse.self)
+        let assets = try await get(url, traceId: traceId, errorEnvelope: .reject, mappingInResponse: AssetsResponse.self)
 
         return assets
       } catch {
@@ -471,7 +470,7 @@ public class PortalApi: PortalApiProtocol {
     let traceId = traceId ?? generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v3/clients/me/backup-share-pairs/\(backupSharePairId)/cipher-text") {
       do {
-        let response = try await get(url, traceId: traceId, mappingInResponse: ClientCipherTextResponse.self)
+        let response = try await get(url, traceId: traceId, errorEnvelope: .reject, mappingInResponse: ClientCipherTextResponse.self)
 
         return response.cipherText
       } catch {
@@ -492,7 +491,7 @@ public class PortalApi: PortalApiProtocol {
     }
 
     do {
-      let response = try await get(url, traceId: traceId, mappingInResponse: PasskeyPrfCredentialEnvelope.self)
+      let response = try await get(url, traceId: traceId, errorEnvelope: .reject, mappingInResponse: PasskeyPrfCredentialEnvelope.self)
       return response.data
     } catch let error as PortalRequestsError where error.statusCode == 404 {
       // Not having enrolled yet is an answer, not a failure.
@@ -508,7 +507,7 @@ public class PortalApi: PortalApiProtocol {
       throw URLError(.badURL)
     }
 
-    let response = try await put(url, andPayload: credential, traceId: traceId, mappingInResponse: PasskeyPrfCredentialEnvelope.self)
+    let response = try await put(url, andPayload: credential, traceId: traceId, errorEnvelope: .reject, mappingInResponse: PasskeyPrfCredentialEnvelope.self)
     return response.data
   }
 
@@ -518,7 +517,7 @@ public class PortalApi: PortalApiProtocol {
     let traceId = generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v3/swaps/sources") {
       let payload = ["apiKey": swapsApiKey, "chainId": forChainId]
-      let response = try await post(url, andPayload: payload, traceId: traceId, mappingInResponse: [String: String].self)
+      let response = try await post(url, andPayload: payload, traceId: traceId, errorEnvelope: .decode, mappingInResponse: [String: String].self)
 
       return response
     }
@@ -539,7 +538,7 @@ public class PortalApi: PortalApiProtocol {
       body["apiKey"] = AnyCodable(swapsApiKey)
       body["chainId"] = AnyCodable(chainId)
 
-      let response = try await post(url, andPayload: body, traceId: traceId, mappingInResponse: Quote.self)
+      let response = try await post(url, andPayload: body, traceId: traceId, errorEnvelope: .decode, mappingInResponse: Quote.self)
 
       return response
     }
@@ -551,7 +550,7 @@ public class PortalApi: PortalApiProtocol {
     let traceId = generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v3/clients/me/chains/\(chainId)/assets/nfts") {
       do {
-        let nfts = try await get(url, traceId: traceId, mappingInResponse: [NftAsset].self)
+        let nfts = try await get(url, traceId: traceId, errorEnvelope: .reject, mappingInResponse: [NftAsset].self)
 
         return nfts
       } catch {
@@ -568,7 +567,7 @@ public class PortalApi: PortalApiProtocol {
     let traceId = generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v3/clients/me/wallets/\(walletId)/\(type)-share-pairs") {
       do {
-        let sharePairs = try await get(url, traceId: traceId, mappingInResponse: [FetchedSharePair].self)
+        let sharePairs = try await get(url, traceId: traceId, errorEnvelope: .reject, mappingInResponse: [FetchedSharePair].self)
 
         return sharePairs
       } catch {
@@ -609,7 +608,7 @@ public class PortalApi: PortalApiProtocol {
     let traceId = generateTraceId()
     if let url = URL(string: requestUrlString) {
       do {
-        let transactions = try await get(url, traceId: traceId, mappingInResponse: [FetchedTransaction].self)
+        let transactions = try await get(url, traceId: traceId, errorEnvelope: .reject, mappingInResponse: [FetchedTransaction].self)
 
         return transactions
       } catch {
@@ -633,7 +632,7 @@ public class PortalApi: PortalApiProtocol {
 
     let traceId = generateTraceId()
     do {
-      return try await get(url, traceId: traceId, mappingInResponse: GetTransactionDetailsResponse.self)
+      return try await get(url, traceId: traceId, errorEnvelope: .reject, mappingInResponse: GetTransactionDetailsResponse.self)
     } catch {
       self.logger.error("PortalApi.getTransactionDetails() - Error: \(error.localizedDescription)")
       throw error
@@ -643,7 +642,7 @@ public class PortalApi: PortalApiProtocol {
   public func identify(_ traits: [String: AnyCodable] = [:]) async throws -> MetricsResponse {
     let traceId = generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v1/analytics/identify") {
-      let response = try await post(url, andPayload: ["traits": traits], traceId: traceId, mappingInResponse: MetricsResponse.self)
+      let response = try await post(url, andPayload: ["traits": traits], traceId: traceId, errorEnvelope: .reject, mappingInResponse: MetricsResponse.self)
 
       return response
     }
@@ -654,7 +653,7 @@ public class PortalApi: PortalApiProtocol {
   public func prepareEject(_ walletId: String, _ backupMethod: BackupMethods, traceId: String? = nil) async throws -> String {
     let traceId = traceId ?? generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v3/clients/me/wallets/\(walletId)/prepare-eject") {
-      let prepareEjectResponse = try await post(url, andPayload: ["backupMethod": backupMethod.rawValue], traceId: traceId, mappingInResponse: PrepareEjectResponse.self)
+      let prepareEjectResponse = try await post(url, andPayload: ["backupMethod": backupMethod.rawValue], traceId: traceId, errorEnvelope: .reject, mappingInResponse: PrepareEjectResponse.self)
 
       return prepareEjectResponse.share
     }
@@ -698,7 +697,7 @@ public class PortalApi: PortalApiProtocol {
         if let operationType {
           payload["operationType"] = operationType.rawValue
         }
-        let response = try await post(url, andPayload: payload, traceId: traceId, mappingInResponse: BlockaidValidateTrxRes.self)
+        let response = try await post(url, andPayload: payload, traceId: traceId, errorEnvelope: .reject, mappingInResponse: BlockaidValidateTrxRes.self)
 
         return response
       } catch {
@@ -718,7 +717,7 @@ public class PortalApi: PortalApiProtocol {
         let payload = AnyCodable([
           "clientCipherText": cipherText
         ])
-        try await patch(url, andPayload: payload, traceId: traceId, mappingInResponse: Data.self)
+        try await patch(url, andPayload: payload, traceId: traceId, errorEnvelope: .reject, mappingInResponse: Data.self)
 
         return true
       } catch {
@@ -738,7 +737,7 @@ public class PortalApi: PortalApiProtocol {
         event: event,
         properties: withProperties
       )
-      let response = try await post(url, andPayload: payload, traceId: traceId, mappingInResponse: MetricsResponse.self)
+      let response = try await post(url, andPayload: payload, traceId: traceId, errorEnvelope: .reject, mappingInResponse: MetricsResponse.self)
 
       return response
     }
@@ -755,7 +754,7 @@ public class PortalApi: PortalApiProtocol {
 
     do {
       let payload = GenerateApiRequest(usePreGenerated: true, metadataStr: metadataStr)
-      return try await self.post(url, andPayload: payload, traceId: traceId, mappingInResponse: GenerateApiResponse.self)
+      return try await self.post(url, andPayload: payload, traceId: traceId, errorEnvelope: .decode, mappingInResponse: GenerateApiResponse.self)
     } catch {
       self.logger.error("PortalApi.generatePreGeneratedShares() - Unable to generate pre-generated shares: \(error.localizedDescription)")
       throw error
@@ -777,9 +776,8 @@ public class PortalApi: PortalApiProtocol {
           status: status
         )
 
-        let data = try await self.patch(url, andPayload: payload, traceId: traceId, mappingInResponse: Data.self)
         // The body is otherwise ignored, so an error envelope would read as an updated status.
-        try PortalIntegrationResponse.throwIfErrorEnvelope(data, url: url)
+        try await self.patch(url, andPayload: payload, traceId: traceId, errorEnvelope: .reject, mappingInResponse: Data.self)
 
         return
       } catch {
@@ -796,7 +794,7 @@ public class PortalApi: PortalApiProtocol {
     let traceId = generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v3/clients/me/fund") {
       let payload = FundRequestBody(amount: params.amount, chainId: chainId, token: params.token)
-      let response = try await post(url, andPayload: payload, traceId: traceId, mappingInResponse: FundResponse.self)
+      let response = try await post(url, andPayload: payload, traceId: traceId, errorEnvelope: .decode, mappingInResponse: FundResponse.self)
 
       return response
     }
@@ -810,7 +808,7 @@ public class PortalApi: PortalApiProtocol {
     }
 
     if let url = URL(string: "\(baseUrl)/api/v3/clients/me/chains/\(chainId)/assets/send/broadcast-transaction") {
-      let response = try await post(url, andPayload: params, traceId: traceId, mappingInResponse: BroadcastBitcoinP2wpkhTransactionResponse.self)
+      let response = try await post(url, andPayload: params, traceId: traceId, errorEnvelope: .reject, mappingInResponse: BroadcastBitcoinP2wpkhTransactionResponse.self)
 
       return response
     }
@@ -824,7 +822,7 @@ public class PortalApi: PortalApiProtocol {
     }
 
     if let url = getBuildTransactionUrl(chainId: chainId) {
-      let response = try await post(url, andPayload: params.toDictionary(), traceId: traceId, mappingInResponse: BuildBitcoinP2wpkhTransactionResponse.self)
+      let response = try await post(url, andPayload: params.toDictionary(), traceId: traceId, errorEnvelope: .decode, mappingInResponse: BuildBitcoinP2wpkhTransactionResponse.self)
 
       return response
     }
@@ -838,7 +836,7 @@ public class PortalApi: PortalApiProtocol {
     }
 
     if let url = getBuildTransactionUrl(chainId: chainId) {
-      let response = try await post(url, andPayload: params.toDictionary(), traceId: traceId, mappingInResponse: BuildEip115TransactionResponse.self)
+      let response = try await post(url, andPayload: params.toDictionary(), traceId: traceId, errorEnvelope: .decode, mappingInResponse: BuildEip115TransactionResponse.self)
 
       return response
     }
@@ -852,7 +850,7 @@ public class PortalApi: PortalApiProtocol {
     }
 
     if let url = getBuildTransactionUrl(chainId: chainId) {
-      let response = try await post(url, andPayload: params.toDictionary(), traceId: traceId, mappingInResponse: BuildSolanaTransactionResponse.self)
+      let response = try await post(url, andPayload: params.toDictionary(), traceId: traceId, errorEnvelope: .decode, mappingInResponse: BuildSolanaTransactionResponse.self)
 
       return response
     }
@@ -863,7 +861,7 @@ public class PortalApi: PortalApiProtocol {
   public func getWalletCapabilities(traceId: String? = nil) async throws -> WalletCapabilitiesResponse {
     let traceId = traceId ?? generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v3/clients/me/wallet_getCapabilities") {
-      let response = try await get(url, traceId: traceId, mappingInResponse: WalletCapabilitiesResponse.self)
+      let response = try await get(url, traceId: traceId, errorEnvelope: .reject, mappingInResponse: WalletCapabilitiesResponse.self)
 
       return response
     }
@@ -888,34 +886,62 @@ public class PortalApi: PortalApiProtocol {
   // `PortalCredentialError` before anything reaches the wire. Callers validate their URL before
   // reaching a helper, so local validation always precedes credential access.
 
+  /// How a helper treats a 2xx whose body is a Portal error envelope (`{"error": ...}`). Every call
+  /// names one, so a new endpoint has to decide.
+  private enum ErrorEnvelope {
+    /// Thrown as `PortalRequestsError.clientError("200 - <body>")`, the error a 4xx raises
+    /// (`PortalIntegrationResponse`).
+    case reject
+    /// Decoded as before. For a response type that declares its own top-level `error` (`fund`,
+    /// `simulateTransaction`, the `build*Transaction` calls), a body Portal does not shape (the
+    /// deprecated swaps proxy), or a host other than the Portal API (the enclave).
+    case decode
+  }
+
   @discardableResult
-  private func get<ResponseType>(_ url: URL, traceId: String? = nil,
-                                 mappingInResponse: ResponseType.Type) async throws -> ResponseType where ResponseType: Decodable
+  private func get<ResponseType>(_ url: URL, traceId: String? = nil, errorEnvelope: ErrorEnvelope,
+                                 mappingInResponse _: ResponseType.Type) async throws -> ResponseType where ResponseType: Decodable
   {
     let token = try PortalCredentialSupport.resolveToken(self.credentials)
     let portalRequest = PortalAPIRequest(url: url, bearerToken: token, traceId: traceId)
-    return try await self.requests.execute(request: portalRequest, mappingInResponse: mappingInResponse.self)
+    return try await self.execute(portalRequest, errorEnvelope: errorEnvelope)
   }
 
   @discardableResult
-  private func patch<ResponseType>(_ url: URL, andPayload: Codable, traceId: String? = nil, mappingInResponse: ResponseType.Type) async throws -> ResponseType where ResponseType: Decodable {
+  private func patch<ResponseType>(_ url: URL, andPayload: Codable, traceId: String? = nil, errorEnvelope: ErrorEnvelope, mappingInResponse _: ResponseType.Type) async throws -> ResponseType where ResponseType: Decodable {
     let token = try PortalCredentialSupport.resolveToken(self.credentials)
     let portalRequest = PortalAPIRequest(url: url, method: .patch, payload: andPayload, bearerToken: token, traceId: traceId)
-    return try await self.requests.execute(request: portalRequest, mappingInResponse: mappingInResponse.self)
+    return try await self.execute(portalRequest, errorEnvelope: errorEnvelope)
   }
 
   @discardableResult
-  private func put<ResponseType>(_ url: URL, andPayload: Codable, traceId: String? = nil, mappingInResponse: ResponseType.Type) async throws -> ResponseType where ResponseType: Decodable {
+  private func put<ResponseType>(_ url: URL, andPayload: Codable, traceId: String? = nil, errorEnvelope: ErrorEnvelope, mappingInResponse _: ResponseType.Type) async throws -> ResponseType where ResponseType: Decodable {
     let token = try PortalCredentialSupport.resolveToken(self.credentials)
     let portalRequest = PortalAPIRequest(url: url, method: .put, payload: andPayload, bearerToken: token, traceId: traceId)
-    return try await self.requests.execute(request: portalRequest, mappingInResponse: mappingInResponse.self)
+    return try await self.execute(portalRequest, errorEnvelope: errorEnvelope)
   }
 
   @discardableResult
-  private func post<ResponseType>(_ url: URL, andPayload: Codable? = nil, traceId: String? = nil, mappingInResponse: ResponseType.Type) async throws -> ResponseType where ResponseType: Decodable {
+  private func post<ResponseType>(_ url: URL, andPayload: Codable? = nil, traceId: String? = nil, errorEnvelope: ErrorEnvelope, mappingInResponse _: ResponseType.Type) async throws -> ResponseType where ResponseType: Decodable {
     let token = try PortalCredentialSupport.resolveToken(self.credentials)
     let portalRequest = PortalAPIRequest(url: url, method: .post, payload: andPayload, bearerToken: token, traceId: traceId)
-    return try await self.requests.execute(request: portalRequest, mappingInResponse: mappingInResponse.self)
+    return try await self.execute(portalRequest, errorEnvelope: errorEnvelope)
+  }
+
+  /// Sends `request` and maps its body to `ResponseType`. With `.reject`, the body is fetched raw
+  /// and checked for an error envelope first; `Data` is then returned as is.
+  private func execute<ResponseType: Decodable>(_ request: PortalAPIRequest, errorEnvelope: ErrorEnvelope) async throws -> ResponseType {
+    switch errorEnvelope {
+    case .decode:
+      return try await self.requests.execute(request: request, mappingInResponse: ResponseType.self)
+    case .reject:
+      let data = try await self.requests.execute(request: request, mappingInResponse: Data.self)
+      try PortalIntegrationResponse.throwIfErrorEnvelope(data, url: request.url)
+      if let data = data as? ResponseType {
+        return data
+      }
+      return try JSONDecoder().decode(ResponseType.self, from: data)
+    }
   }
 
   /*******************************************
@@ -941,7 +967,7 @@ public class PortalApi: PortalApiProtocol {
     if let url = URL(string: "\(baseUrl)/api/v3/clients/me/simulate-transaction?chainId=\(chainId)") {
       do {
         let transformedTransaction = AnyCodable(transaction)
-        let simulatedTransaction = try await post(url, andPayload: transformedTransaction, traceId: traceId, mappingInResponse: SimulatedTransaction.self)
+        let simulatedTransaction = try await post(url, andPayload: transformedTransaction, traceId: traceId, errorEnvelope: .decode, mappingInResponse: SimulatedTransaction.self)
 
         return simulatedTransaction
       } catch {

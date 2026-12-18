@@ -227,3 +227,22 @@ final class PortalEvmAccountTypeApiTests: XCTestCase {
     }
   }
 }
+
+// MARK: - 2xx error envelope tests
+
+extension PortalEvmAccountTypeApiTests {
+  func test_getStatus_throwsA200ErrorEnvelope() async {
+    let envelope = #"{"error":"Account type is unavailable."}"#
+    requestsSpy.returnData = Data(envelope.utf8)
+
+    do {
+      let response = try await sut.getStatus(chainId: "eip155:11155111")
+      XCTFail("Expected the envelope to fail, got \(response)")
+    } catch {
+      guard case let .clientError(message, _)? = error as? PortalRequestsError else {
+        return XCTFail("Expected a clientError, got \(error)")
+      }
+      XCTAssertEqual(message, "200 - \(envelope)")
+    }
+  }
+}
