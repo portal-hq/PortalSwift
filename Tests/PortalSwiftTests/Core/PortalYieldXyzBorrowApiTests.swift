@@ -469,8 +469,8 @@ extension PortalYieldXyzBorrowApiTests {
 // MARK: - 2xx error envelope (transaction lookup)
 
 extension PortalYieldXyzBorrowApiTests {
-  /// The lookup decoded an envelope as `data: nil`, which the runner retried up to
-  /// `maxConsecutivePollErrors` times before failing with no data. It is now a status-200 refusal,
+  /// The lookup decoded an envelope as `data: nil`, which the runner read up to
+  /// `maxConsecutivePollErrors` times in a row before failing with no data. It is now a status-200 refusal,
   /// which the runner does not retry.
   func test_lookupEvmTransaction_throwsA200ErrorEnvelope_insteadOfReturningNoLookup() async {
     let hash = YieldXyzBorrowFixtures.approvalHash
