@@ -98,8 +98,8 @@ extension PortalApiTests {
     let response = try await api?.generatePreGeneratedShares(metadataStr: "{\"clientPlatform\":\"NATIVE_IOS\"}")
 
     // then: decode the base64 shares back into MpcShare and compare (base64 string key ordering is not stable)
-    let secpData = try XCTUnwrap(PortalMpc.decodeStandardBase64(XCTUnwrap(response?.secp256k1.share)))
-    let edData = try XCTUnwrap(PortalMpc.decodeStandardBase64(XCTUnwrap(response?.ed25519.share)))
+    let secpData = try XCTUnwrap(PortalMpc.decodeStandardBase64(try XCTUnwrap(response?.secp256k1.share)))
+    let edData = try XCTUnwrap(PortalMpc.decodeStandardBase64(try XCTUnwrap(response?.ed25519.share)))
     let secpShare = try JSONDecoder().decode(MpcShare.self, from: secpData)
     let edShare = try JSONDecoder().decode(MpcShare.self, from: edData)
     XCTAssertEqual(secpShare, MockConstants.mockMpcShare)

@@ -8,6 +8,10 @@
 import Foundation
 
 /// Protocol for Blockaid Security API interactions.
+///
+/// Every scan throws `PortalRequestsError` for a failed request. That includes a 2xx whose body is
+/// a Portal error envelope (`{"error": ...}`), thrown as `PortalRequestsError.clientError` with
+/// status 200, so a scan never returns an empty result in place of an error.
 public protocol PortalBlockaidApiProtocol: AnyObject {
   /// Scans an EVM transaction for security risks.
   /// - Parameters:
@@ -41,6 +45,9 @@ public protocol PortalBlockaidApiProtocol: AnyObject {
 }
 
 /// API class for Blockaid security integration functionality.
+///
+/// A 2xx whose body is a Portal error envelope (`{"error": ...}`) is thrown as
+/// `PortalRequestsError.clientError` with status 200, like a 4xx.
 public class PortalBlockaidApi: PortalBlockaidApiProtocol {
   /// Resolved per request and never cached, so a session rotated or invalidated underneath
   /// this instance is honoured on the next call. Shared by identity with the owning `PortalApi`.
@@ -120,7 +127,8 @@ public class PortalBlockaidApi: PortalBlockaidApiProtocol {
   ///   - `validation`: Result type (Benign, Warning, Malicious), reason, description, features
   ///   - `simulation`: When requested, assets_diffs, transaction_actions, account_summary
   ///   - `block`, `chain`, `account_address`
-  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails.
+  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails,
+  ///   including `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope.
   public func scanEVMTx(request: BlockaidScanEVMRequest) async throws -> BlockaidScanEVMResponse {
     guard let url = URL(string: "\(baseUrl)/api/v3/clients/me/integrations/blockaid/evm/scan") else {
       logger.error("PortalBlockaidApi.scanEVMTx() - Unable to build request URL.")
@@ -152,7 +160,8 @@ public class PortalBlockaidApi: PortalBlockaidApiProtocol {
   ///   - `result.validation`: result_type, reason, features, extended_features
   ///   - `result.simulation`: When requested, assets_diff, account_summary, transaction_actions
   ///   - `status`, `encoding`, `request_id`
-  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails.
+  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails,
+  ///   including `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope.
   public func scanSolanaTx(request: BlockaidScanSolanaRequest) async throws -> BlockaidScanSolanaResponse {
     guard let url = URL(string: "\(baseUrl)/api/v3/clients/me/integrations/blockaid/solana/scan") else {
       logger.error("PortalBlockaidApi.scanSolanaTx() - Unable to build request URL.")
@@ -181,7 +190,8 @@ public class PortalBlockaidApi: PortalBlockaidApiProtocol {
   ///   - `result_type`: Benign, Warning, Malicious, or Error
   ///   - `features`: Array of feature objects (type, feature_id, description)
   ///   - `error`: Present when result_type is Error
-  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails.
+  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails,
+  ///   including `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope.
   public func scanAddress(request: BlockaidScanAddressRequest) async throws -> BlockaidScanAddressResponse {
     guard let url = URL(string: "\(baseUrl)/api/v3/clients/me/integrations/blockaid/address/scan") else {
       logger.error("PortalBlockaidApi.scanAddress() - Unable to build request URL.")
@@ -209,7 +219,8 @@ public class PortalBlockaidApi: PortalBlockaidApiProtocol {
   /// - Returns: Response containing:
   ///   - `results`: Dictionary [token address → result] with result_type, malicious_score, attack_types,
   ///     chain, address, metadata, fees, features, trading_limits, financial_stats
-  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails.
+  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails,
+  ///   including `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope.
   public func scanTokens(request: BlockaidScanTokensRequest) async throws -> BlockaidScanTokensResponse {
     guard let url = URL(string: "\(baseUrl)/api/v3/clients/me/integrations/blockaid/tokens/scan") else {
       logger.error("PortalBlockaidApi.scanTokens() - Unable to build request URL.")
@@ -238,7 +249,8 @@ public class PortalBlockaidApi: PortalBlockaidApiProtocol {
   ///   - `status`: "hit" or "miss"
   ///   - When hit: url, isMalicious, maliciousScore, isReachable, isWeb3Site, attackTypes,
   ///     networkOperations, jsonRpcOperations, contractWrite, contractRead
-  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails.
+  /// - Throws: `URLError` if the URL cannot be constructed, or network/decoding errors if the request fails,
+  ///   including `PortalRequestsError.clientError` with status 200 for a 2xx Portal error envelope.
   public func scanURL(request: BlockaidScanURLRequest) async throws -> BlockaidScanURLResponse {
     guard let url = URL(string: "\(baseUrl)/api/v3/clients/me/integrations/blockaid/url/scan") else {
       logger.error("PortalBlockaidApi.scanURL() - Unable to build request URL.")

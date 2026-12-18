@@ -999,8 +999,9 @@ final class YieldXyzPerpsExecutionTests: XCTestCase {
     XCTAssertEqual(YieldXyzPerpsApiError.from(error)?.status, 400)
   }
 
-  /// `PortalYieldXyzPerpsApi` throws a 2xx error envelope as a status-200 `clientError`: a refusal,
-  /// so polling stops instead of retrying it.
+  /// Classification guard: `PortalYieldXyzPerpsApi` throws a 2xx error envelope as a status-200
+  /// `clientError` (see `PortalYieldXyzPerpsApiTests`). The runner must treat that as a refusal and
+  /// stop polling instead of retrying it.
   func test_failsPollingOnA200ErrorEnvelope_withoutRetrying() async {
     backend.scriptedReads = [.failure(backendError(200, #"{"error":"Action not found","id":"ACTION_NOT_FOUND"}"#))]
 
@@ -1047,8 +1048,9 @@ final class YieldXyzPerpsExecutionTests: XCTestCase {
     XCTAssertEqual(YieldXyzPerpsApiError.from(error)?.code, "EXECUTE_PRECONDITION_FAILED")
   }
 
-  /// `PortalYieldXyzPerpsApi` throws a 2xx error envelope as a status-200 `clientError`: the API
-  /// answered, so the submission is rejected, not reconciled as an unknown outcome.
+  /// Classification guard: `PortalYieldXyzPerpsApi` throws a 2xx error envelope as a status-200
+  /// `clientError` (see `PortalYieldXyzPerpsApiTests`). The API answered, so the runner must reject
+  /// the submission, not reconcile it as an unknown outcome.
   func test_submit_rejectsA200ErrorEnvelope_withoutReconciling() async {
     backend.scriptedSubmits = [.failure(backendError(200, #"{"error":"Yield.xyz Perps refused the submission"}"#))]
 
