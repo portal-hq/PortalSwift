@@ -1766,7 +1766,16 @@ extension PortalApiTests {
       ("prepareEject", { try await $0.prepareEject("wallet-1", .Password) }),
       ("getWalletCapabilities", { try await $0.getWalletCapabilities() }),
       ("getPasskeyPrfCredential", { try await $0.getPasskeyPrfCredential() }),
-      ("storePasskeyPrfCredential", { try await $0.storePasskeyPrfCredential(PasskeyPrfCredential(credentialId: "AQID", rpId: "example.com")) })
+      ("storePasskeyPrfCredential", { try await $0.storePasskeyPrfCredential(PasskeyPrfCredential(credentialId: "AQID", rpId: "example.com")) }),
+      ("getBalances", { try await $0.getBalances("eip155:1") }),
+      ("getNftAssets", { try await $0.getNftAssets("eip155:1") }),
+      ("getTransactions", { try await $0.getTransactions("eip155:1") }),
+      ("evaluateTransaction", { try await $0.evaluateTransaction(chainId: "eip155:1", transaction: EvaluateTransactionParam(to: "0x2", value: nil, data: nil, maxFeePerGas: nil, maxPriorityFeePerGas: nil, gas: nil, gasPrice: nil)) }),
+      ("broadcastBitcoinP2wpkhTransaction", { try await $0.broadcastBitcoinP2wpkhTransaction(chainId: "bip122:000000000019d6689c085ae165831e93", params: BroadcastParam(signatures: ["0xsig"], rawTxHex: "0xraw"), traceId: nil) }),
+      ("identify", { try await $0.identify([:]) }),
+      ("track", { try await $0.track("Test Event", withProperties: [:]) }),
+      ("getSources", { try await $0.getSources("swaps-key", forChainId: "eip155:1") }),
+      ("getQuote", { try await $0.getQuote("swaps-key", withArgs: QuoteArgs(buyToken: "USDC", sellToken: "ETH", sellAmount: "1"), forChainId: "eip155:1") })
     ]
 
     for (name, call) in calls {

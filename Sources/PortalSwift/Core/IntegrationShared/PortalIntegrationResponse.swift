@@ -22,10 +22,11 @@ import Foundation
 /// whatever else the object carries: `{"error": ""}`, `{"error": false}` and
 /// `{"data": {...}, "error": "x"}` all throw.
 ///
-/// Meld, Agg, Blockaid, Perps and Borrow decode through `decode`. Calls that return or ignore the
-/// raw body instead of decoding it (`PortalApi.eject`, `PortalApi.updateShareStatus`, the passkey
-/// `finish-*` writes to the backup service) run `throwIfErrorEnvelope` on it, so an envelope fails
-/// them instead of reading as success.
+/// Meld, Agg, Blockaid, Perps, Borrow (its transaction lookup included), Delegations, Noah and EVM
+/// account type decode through `decode`. `PortalApi` runs `throwIfErrorEnvelope` in its request
+/// helpers for every call marked `.reject` (see its `ErrorEnvelope`). Calls that ignore the raw
+/// body (the passkey `finish-*` writes to the backup service, `FirebaseStorage`'s encryption-key
+/// write) run it too, so an envelope fails them instead of reading as success.
 enum PortalIntegrationResponse {
   /// Throws for an error envelope, then decodes `data` as `ResponseType` with a default
   /// `JSONDecoder`, as the transport does.

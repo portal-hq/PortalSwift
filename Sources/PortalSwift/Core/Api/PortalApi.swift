@@ -517,7 +517,7 @@ public class PortalApi: PortalApiProtocol {
     let traceId = generateTraceId()
     if let url = URL(string: "\(baseUrl)/api/v3/swaps/sources") {
       let payload = ["apiKey": swapsApiKey, "chainId": forChainId]
-      let response = try await post(url, andPayload: payload, traceId: traceId, errorEnvelope: .decode, mappingInResponse: [String: String].self)
+      let response = try await post(url, andPayload: payload, traceId: traceId, errorEnvelope: .reject, mappingInResponse: [String: String].self)
 
       return response
     }
@@ -538,7 +538,7 @@ public class PortalApi: PortalApiProtocol {
       body["apiKey"] = AnyCodable(swapsApiKey)
       body["chainId"] = AnyCodable(chainId)
 
-      let response = try await post(url, andPayload: body, traceId: traceId, errorEnvelope: .decode, mappingInResponse: Quote.self)
+      let response = try await post(url, andPayload: body, traceId: traceId, errorEnvelope: .reject, mappingInResponse: Quote.self)
 
       return response
     }
@@ -893,8 +893,8 @@ public class PortalApi: PortalApiProtocol {
     /// (`PortalIntegrationResponse`).
     case reject
     /// Decoded as before. For a response type that declares its own top-level `error` (`fund`,
-    /// `simulateTransaction`, the `build*Transaction` calls), a body Portal does not shape (the
-    /// deprecated swaps proxy), or a host other than the Portal API (the enclave).
+    /// `simulateTransaction`, the `build*Transaction` calls), or a host other than the Portal API
+    /// (the enclave).
     case decode
   }
 
@@ -929,7 +929,8 @@ public class PortalApi: PortalApiProtocol {
   }
 
   /// Sends `request` and maps its body to `ResponseType`. With `.reject`, the body is fetched raw
-  /// and checked for an error envelope first; `Data` is then returned as is.
+  /// and checked for an error envelope first, then mapped as the transport maps it: `Data` as is,
+  /// `String` as UTF-8 text, anything else decoded.
   private func execute<ResponseType: Decodable>(_ request: PortalAPIRequest, errorEnvelope: ErrorEnvelope) async throws -> ResponseType {
     switch errorEnvelope {
     case .decode:
@@ -939,6 +940,9 @@ public class PortalApi: PortalApiProtocol {
       try PortalIntegrationResponse.throwIfErrorEnvelope(data, url: request.url)
       if let data = data as? ResponseType {
         return data
+      }
+      if ResponseType.self == String.self, let text = (String(data: data, encoding: .utf8) ?? "") as? ResponseType {
+        return text
       }
       return try JSONDecoder().decode(ResponseType.self, from: data)
     }
