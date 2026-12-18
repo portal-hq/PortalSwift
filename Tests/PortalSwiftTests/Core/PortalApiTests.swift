@@ -1737,6 +1737,88 @@ extension PortalApiTests {
     }
   }
 
+  func test_storeClientCipherText_throwsA200ErrorEnvelope_insteadOfReportingItStored() async throws {
+    let portalRequestsSpy = PortalRequestsSpy()
+    portalRequestsSpy.returnData = Data(Self.errorEnvelope.utf8)
+    initPortalApiWith(requests: portalRequestsSpy)
+
+    do {
+      let stored = try await api?.storeClientCipherText("pair-1", cipherText: "cipher-text")
+      XCTFail("Expected the envelope to fail the store, got \(String(describing: stored))")
+    } catch {
+      XCTAssertEqual(
+        error as? PortalRequestsError,
+        .clientError("200 - \(Self.errorEnvelope)", url: "https://\(MockConstants.mockHost)/api/v3/clients/me/backup-share-pairs/pair-1")
+      )
+    }
+  }
+
+  /// One call per method and per shape: an object (`getAssets` has only optional fields, so the
+  /// envelope used to decode as no assets), an array, a `PUT`, and the passkey PRF read, whose 404
+  /// handling must not swallow a 200.
+  func test_decodingCalls_throwA200ErrorEnvelope() async throws {
+    let calls: [(name: String, call: (PortalApi) async throws -> Any?)] = [
+      ("getClient", { try await $0.getClient() }),
+      ("getAssets", { try await $0.getAssets("eip155:1") }),
+      ("getClientCipherText", { try await $0.getClientCipherText("pair-1") }),
+      ("getSharePairs", { try await $0.getSharePairs(.backup, walletId: "wallet-1") }),
+      ("getTransactionDetails", { try await $0.getTransactionDetails(chain: "eip155:1", signature: "0xabc") }),
+      ("prepareEject", { try await $0.prepareEject("wallet-1", .Password) }),
+      ("getWalletCapabilities", { try await $0.getWalletCapabilities() }),
+      ("getPasskeyPrfCredential", { try await $0.getPasskeyPrfCredential() }),
+      ("storePasskeyPrfCredential", { try await $0.storePasskeyPrfCredential(PasskeyPrfCredential(credentialId: "AQID", rpId: "example.com")) }),
+      ("getBalances", { try await $0.getBalances("eip155:1") }),
+      ("getNftAssets", { try await $0.getNftAssets("eip155:1") }),
+      ("getTransactions", { try await $0.getTransactions("eip155:1") }),
+      ("evaluateTransaction", { try await $0.evaluateTransaction(chainId: "eip155:1", transaction: EvaluateTransactionParam(to: "0x2", value: nil, data: nil, maxFeePerGas: nil, maxPriorityFeePerGas: nil, gas: nil, gasPrice: nil)) }),
+      ("broadcastBitcoinP2wpkhTransaction", { try await $0.broadcastBitcoinP2wpkhTransaction(chainId: "bip122:000000000019d6689c085ae165831e93", params: BroadcastParam(signatures: ["0xsig"], rawTxHex: "0xraw"), traceId: nil) }),
+      ("identify", { try await $0.identify([:]) }),
+      ("track", { try await $0.track("Test Event", withProperties: [:]) }),
+      ("getSources", { try await $0.getSources("swaps-key", forChainId: "eip155:1") }),
+      ("getQuote", { try await $0.getQuote("swaps-key", withArgs: QuoteArgs(buyToken: "USDC", sellToken: "ETH", sellAmount: "1"), forChainId: "eip155:1") })
+    ]
+
+    for (name, call) in calls {
+      let portalRequestsSpy = PortalRequestsSpy()
+      portalRequestsSpy.returnData = Data(Self.errorEnvelope.utf8)
+      initPortalApiWith(requests: portalRequestsSpy)
+
+      do {
+        let response = try await call(XCTUnwrap(api))
+        XCTFail("Expected the envelope to fail \(name), got \(String(describing: response))")
+      } catch {
+        guard case let .clientError(message, _)? = error as? PortalRequestsError else {
+          XCTFail("Expected a clientError from \(name), got \(error)")
+          continue
+        }
+        XCTAssertEqual(message, "200 - \(Self.errorEnvelope)", name)
+      }
+    }
+  }
+
+  /// These responses declare their own top-level `error`, so a body carrying one still decodes.
+  func test_callsWhoseResponseDeclaresAnError_stillDecodeIt() async throws {
+    let portalRequestsSpy = PortalRequestsSpy()
+    initPortalApiWith(requests: portalRequestsSpy)
+    let api = try XCTUnwrap(self.api)
+
+    portalRequestsSpy.returnData = Data(#"{"changes":[],"error":{"message":"execution reverted"}}"#.utf8)
+    let simulated = try await api.simulateTransaction(["to": "0x1"], withChainId: "eip155:1")
+    XCTAssertEqual(simulated.error?.message, "execution reverted")
+
+    portalRequestsSpy.returnData = Data("""
+    {"metadata":{"amount":"0.01","chainId":"eip155:11155111","clientId":"c","custodianId":"cu","environmentId":"e","token":"ETH"},"error":{"id":"FUNDING_FAILED","message":"No funds"}}
+    """.utf8)
+    let funded = try await api.fund(chainId: "eip155:11155111", params: FundParams(amount: "0.01", token: "ETH"))
+    XCTAssertEqual(funded.error?.id, "FUNDING_FAILED")
+
+    portalRequestsSpy.returnData = Data("""
+    {"transaction":{"from":"0x1","to":"0x2"},"metadata":{"amount":"1","fromAddress":"0x1","toAddress":"0x2","tokenDecimals":18,"rawAmount":"1"},"error":"partial"}
+    """.utf8)
+    let built = try await api.buildEip155Transaction(chainId: "eip155:1", params: BuildTransactionParam(to: "0x2", token: "ETH", amount: "1"), traceId: nil)
+    XCTAssertEqual(built.error, "partial")
+  }
+
   func test_updateShareStatus_succeedsOnAnEmptyOrNonEnvelopeBody() async throws {
     for body in ["", "{}", #"{"error":null}"#, "[]", "OK"] {
       let portalRequestsSpy = PortalRequestsSpy()

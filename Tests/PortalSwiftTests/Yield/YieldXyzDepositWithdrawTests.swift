@@ -81,6 +81,29 @@ extension YieldXyzDepositWithdrawTests {
     XCTAssertEqual(portalMock.sendCalls, 1)
   }
 
+  /// Tracking is best effort: a refused track is logged with Portal's message, and the deposit
+  /// still succeeds.
+  func test_deposit_logsARefusedHashTrack_andStillSucceeds() async throws {
+    let tx = YieldXyzActionTransaction.stub(unsignedTransaction: evmUnsignedTransaction(), stepIndex: 0)
+    apiMock.enterYieldReturnValue = makeEnterResponse(transactions: [tx])
+    apiMock.submitTransactionHashReturnValue = YieldXyzTrackTransactionResponse(error: "Transaction tracking is unavailable.")
+    let logger = RecordingLogger()
+    logger.install()
+    defer { logger.uninstall() }
+
+    let result = try await yieldXyz.deposit(
+      params: YieldDepositParams(target: .yieldId("yield-1"), amount: "0.1"),
+      options: fastOptions
+    )
+
+    XCTAssertEqual(result.status, .success)
+    XCTAssertEqual(apiMock.submitTransactionHashCalls, 1)
+    XCTAssertTrue(
+      logger.messages(at: .error).contains { $0.contains("trackHashBestEffort") && $0.contains("Transaction tracking is unavailable.") },
+      "Expected the refused track to be logged, got \(logger.messages(at: .error))"
+    )
+  }
+
   func test_deposit_mergesAmountIntoArguments() async throws {
     let tx = YieldXyzActionTransaction.stub(unsignedTransaction: evmUnsignedTransaction(), stepIndex: 0)
     apiMock.enterYieldReturnValue = makeEnterResponse(transactions: [tx])

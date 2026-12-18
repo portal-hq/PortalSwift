@@ -465,3 +465,27 @@ extension PortalYieldXyzBorrowApiTests {
     }
   }
 }
+
+// MARK: - 2xx error envelope (transaction lookup)
+
+extension PortalYieldXyzBorrowApiTests {
+  /// The lookup decoded an envelope as `data: nil`, which the runner read up to
+  /// `maxConsecutivePollErrors` times in a row before failing with no data. It is now a status-200 refusal,
+  /// which the runner does not retry.
+  func test_lookupEvmTransaction_throwsA200ErrorEnvelope_insteadOfReturningNoLookup() async {
+    let hash = YieldXyzBorrowFixtures.approvalHash
+    let envelope = #"{"error":"Transaction lookups are unavailable."}"#
+    respond(json: envelope)
+
+    do {
+      let lookup = try await api.lookupEvmTransaction(chainId: "eip155:8453", hash: hash)
+      XCTFail("Expected the envelope to fail, got \(String(describing: lookup))")
+    } catch {
+      XCTAssertEqual(
+        error as? PortalRequestsError,
+        .clientError("200 - \(envelope)", url: "\(host)/api/v3/clients/me/chains/eip155%3A8453/transactions/\(hash)")
+      )
+      XCTAssertFalse(YieldXyzRequestFailure.isTransient(error))
+    }
+  }
+}

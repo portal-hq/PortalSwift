@@ -1240,3 +1240,37 @@ extension FirebaseStorageTests {
     XCTAssertEqual(key, MockConstants.mockEncryptionKey)
   }
 }
+
+// MARK: - 2xx error envelope tests
+
+extension FirebaseStorageTests {
+  func test_write_throwsA200ErrorEnvelope_insteadOfReportingTheKeyStored() async throws {
+    let spy = initFirebaseStorageWithSpy()
+    let envelope = #"{"error":"storage failed"}"#
+    spy.returnData = Data(envelope.utf8)
+    let storage = try XCTUnwrap(self.storage)
+
+    await XCTAssertThrowsAsync(try await storage.write(MockConstants.mockEncryptionKey)) { error in
+      guard case .requestFailed(let underlying)? = error as? FirebaseStorageError else {
+        XCTFail("Expected FirebaseStorageError.requestFailed, got \(type(of: error)).")
+        return
+      }
+      guard case let .clientError(message, url)? = underlying as? PortalRequestsError else {
+        XCTFail("Expected a clientError, got \(underlying)")
+        return
+      }
+      XCTAssertEqual(message, "200 - \(envelope)")
+      XCTAssertTrue(url.hasSuffix("/v1/backup/encrypt-key"), url)
+    }
+    XCTAssertEqual(spy.executeCallsCount, 1)
+  }
+
+  func test_write_stillSucceedsOnTheStatusOkBody() async throws {
+    let spy = initFirebaseStorageWithSpy()
+    spy.returnData = Data(#"{"status":"ok"}"#.utf8)
+
+    let success = try await storage?.write(MockConstants.mockEncryptionKey) ?? false
+
+    XCTAssertTrue(success)
+  }
+}

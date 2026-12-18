@@ -413,3 +413,34 @@ final class PortalDelegationsApiTests: XCTestCase {
     }
   }
 }
+
+// MARK: - 2xx error envelope tests
+
+extension PortalDelegationsApiTests {
+  /// `approve` and `revoke` responses have only optional fields, so before the check an envelope
+  /// decoded as a response with no transactions.
+  func test_everyCall_throwsA200ErrorEnvelope() async {
+    let envelope = #"{"error":"Delegations are not enabled.","id":"DELEGATIONS_NOT_ENABLED"}"#
+    let calls: [(name: String, call: (PortalDelegationsApi) async throws -> Any)] = [
+      ("approve", { try await $0.approve(request: .stub()) }),
+      ("revoke", { try await $0.revoke(request: .stub()) }),
+      ("getStatus", { try await $0.getStatus(request: .stub()) }),
+      ("transferFrom", { try await $0.transferFrom(request: .stub()) })
+    ]
+
+    for (name, call) in calls {
+      requestsSpy.returnData = Data(envelope.utf8)
+
+      do {
+        let response = try await call(sut)
+        XCTFail("Expected the envelope to fail \(name), got \(response)")
+      } catch {
+        guard case let .clientError(message, _)? = error as? PortalRequestsError else {
+          XCTFail("Expected a clientError from \(name), got \(error)")
+          continue
+        }
+        XCTAssertEqual(message, "200 - \(envelope)", name)
+      }
+    }
+  }
+}

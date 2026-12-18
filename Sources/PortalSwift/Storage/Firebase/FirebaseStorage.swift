@@ -259,7 +259,9 @@ public class FirebaseStorage: Storage, PortalStorage {
     let request = PortalAPIRequest(url: url, method: .put, payload: payload, bearerToken: bearerToken)
     request.headers["X-Firebase-Token"] = firebaseToken
 
-    try await requests.execute(request: request, mappingInResponse: Data.self)
+    let data = try await requests.execute(request: request, mappingInResponse: Data.self)
+    // The body is otherwise ignored, so an error envelope would read as a stored key.
+    try PortalIntegrationResponse.throwIfErrorEnvelope(data, url: url)
 
     return true
   }

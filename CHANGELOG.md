@@ -40,6 +40,12 @@ Possible Types of changes include:
     - `portal.api.eject()`, `portal.api.updateShareStatus(...)`, and the passkey backup writes of `PasskeyStorage` used to report success. Wallet creation, backup, recovery, and eject now fail at that step. The one exception is the last backup step, which still succeeds if Portal already lists the new backup as completed.
     - The Blockaid scans (`portal.security.blockaid`) used to return a response with no `data`.
     - Yield.xyz Perps and Borrow (`portal.perps.yieldxyz`, `portal.borrow.yieldxyz`) used to throw a `DecodingError`. Their action runs read the action back before failing a submission, and retried while polling; they now fail with `submitRejected` or `pollingFailed`.
+    - The other `portal.api` calls, `portal.delegations`, `portal.ramps.noah`, and `portal.evmAccountType` used to throw a `DecodingError`, or, for `getAssets`, `approve`, and `revoke`, return a response with no data; `getSources` returned the error as a source. Calls whose response has its own `error` field (`fund`, `simulateTransaction`, the `build*Transaction` calls) and `generatePreGeneratedShares` are unchanged.
+    - `storeClientCipherText` and the Firebase backup's key write used to report success. A backup now fails at that step; for `storeClientCipherText`, unless reading the cipher text back shows Portal stored it.
+    - The transaction lookup of Yield.xyz Borrow actions used to return no data, which the action read up to five times before failing with `pollingFailed`; it now fails with `pollingFailed` on the first read, with Portal's error.
+- `portal.trading.lifi.tradeAsset` throws the new `LifiTradeAssetError.apiError(_:)` with the Portal API's message when the routes or step response carries only an `error`, instead of `noRoutesFound` or `missingTransactionRequest`.
+- Yield.xyz deposits and withdrawals log the Portal API's message when tracking their transaction hash is refused. They still succeed, as before.
+- **Breaking:** `LifiTradeAssetError` has a new case, `apiError(_:)`, so exhaustive `switch` statements over it need updating.
 
 ### Removed
 

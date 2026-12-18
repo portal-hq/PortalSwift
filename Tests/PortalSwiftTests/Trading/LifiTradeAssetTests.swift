@@ -566,6 +566,50 @@ extension LifiTradeAssetTests {
     }
   }
 
+  func test_tradeAsset_throwsTheApiError_whenTheRoutesResponseCarriesOnlyAnError() async {
+    apiMock.getRoutesReturnValue = LifiRoutesResponse(data: nil, error: "Li.Fi is not enabled for this environment.")
+    let lifi = makeLifi(signAndSend: { _, _ in "0xhash" }, waitForConfirmation: { _, _ in .confirmed })
+
+    do {
+      _ = try await lifi.tradeAsset(params: LifiTradeAssetParams.stub())
+      XCTFail("Expected error to be thrown")
+    } catch {
+      XCTAssertEqual(error as? LifiTradeAssetError, .apiError("Li.Fi is not enabled for this environment."))
+    }
+  }
+
+  func test_tradeAsset_throwsTheApiError_whenTheStepResponseCarriesOnlyAnError() async {
+    let route = LifiRoute.stub(steps: [makeStepWithTransactionRequest()])
+    apiMock.getRoutesReturnValue = LifiRoutesResponse.stub(
+      data: LifiRoutesData(rawResponse: LifiRoutesRawResponse(routes: [route]))
+    )
+    apiMock.getRouteStepReturnValue = LifiStepTransactionResponse(data: nil, error: "The quote expired.")
+    let lifi = makeLifi(signAndSend: { _, _ in XCTFail("Must not sign"); return "0xhash" }, waitForConfirmation: { _, _ in .confirmed })
+
+    do {
+      _ = try await lifi.tradeAsset(params: LifiTradeAssetParams.stub())
+      XCTFail("Expected error to be thrown")
+    } catch {
+      XCTAssertEqual(error as? LifiTradeAssetError, .apiError("The quote expired."))
+    }
+  }
+
+  func test_tradeAsset_stillThrowsMissingTransactionRequest_whenTheStepResponseHasNeitherDataNorError() async {
+    let route = LifiRoute.stub(steps: [makeStepWithTransactionRequest()])
+    apiMock.getRoutesReturnValue = LifiRoutesResponse.stub(
+      data: LifiRoutesData(rawResponse: LifiRoutesRawResponse(routes: [route]))
+    )
+    apiMock.getRouteStepReturnValue = LifiStepTransactionResponse(data: nil, error: nil)
+    let lifi = makeLifi(signAndSend: { _, _ in "0xhash" }, waitForConfirmation: { _, _ in .confirmed })
+
+    do {
+      _ = try await lifi.tradeAsset(params: LifiTradeAssetParams.stub())
+      XCTFail("Expected error to be thrown")
+    } catch {
+      XCTAssertEqual(error as? LifiTradeAssetError, .missingTransactionRequest)
+    }
+  }
+
   func test_tradeAsset_invalidTransactionRequest_throws() async {
     let route = LifiRoute.stub(steps: [makeStepWithTransactionRequest()])
     apiMock.getRoutesReturnValue = LifiRoutesResponse.stub(

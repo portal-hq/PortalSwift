@@ -550,7 +550,10 @@ public class YieldXyz: YieldXyzProtocol {
   }
 
   private func trackHash(transactionId: String, hash: String) async throws {
-    _ = try await api.submitTransactionHash(request: YieldXyzTrackTransactionRequest(transactionId: transactionId, hash: hash))
+    let response = try await api.submitTransactionHash(request: YieldXyzTrackTransactionRequest(transactionId: transactionId, hash: hash))
+    if let error = response.error, !error.isEmpty {
+      throw YieldXyzError.apiError(error)
+    }
   }
 
   /// Best-effort hash tracking: failures are logged but do not fail the overall deposit/withdraw result.
