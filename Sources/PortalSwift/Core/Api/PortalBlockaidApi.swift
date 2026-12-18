@@ -9,7 +9,7 @@ import Foundation
 
 /// Protocol for Blockaid Security API interactions.
 ///
-/// Every scan throws `PortalRequestsError` for a failed request. That includes a 2xx whose body is
+/// A scan throws `PortalRequestsError` for an HTTP failure. That includes a 2xx whose body is
 /// a Portal error envelope (`{"error": ...}`), thrown as `PortalRequestsError.clientError` with
 /// status 200, so a scan never returns an empty result in place of an error.
 public protocol PortalBlockaidApiProtocol: AnyObject {
