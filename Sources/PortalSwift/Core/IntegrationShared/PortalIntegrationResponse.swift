@@ -20,6 +20,11 @@ import Foundation
 /// Like Android's `throwIfErrorResponse`, any non-null `error` counts, whatever its type and
 /// whatever else the object carries: `{"error": ""}`, `{"error": false}` and
 /// `{"data": {...}, "error": "x"}` all throw.
+///
+/// Not only for integrations: Blockaid, Perps and Borrow decode through it, and the `PortalApi`
+/// and passkey writes that ignore their body (`eject`, `updateShareStatus`, the passkey `finish-*`
+/// writes) run `throwIfErrorEnvelope` on it, so an envelope fails them instead of reading as
+/// success.
 enum PortalIntegrationResponse {
   /// Throws for an error envelope, then decodes `data` as `ResponseType` with a default
   /// `JSONDecoder`, as the transport does.

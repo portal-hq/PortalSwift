@@ -263,7 +263,9 @@ public class PortalBlockaidApi: PortalBlockaidApiProtocol {
   ///   - andPayload: Optional Codable payload to send in the request body
   ///   - mappingInResponse: The response type to decode the response into
   /// - Returns: Decoded response of the specified type
-  /// - Throws: Network or decoding errors if the request fails
+  /// - Throws: Network or decoding errors if the request fails, and a 2xx error envelope as
+  ///   `PortalRequestsError.clientError("200 - <body>")`: the scan responses carry only an optional
+  ///   `data`, so the envelope would otherwise decode as an empty scan.
   @discardableResult
   private func post<ResponseType>(
     _ url: URL,
@@ -274,6 +276,7 @@ public class PortalBlockaidApi: PortalBlockaidApiProtocol {
     // next call and a dead one fails before anything reaches the wire.
     let token = try PortalCredentialSupport.resolveToken(self.credentials)
     let portalRequest = PortalAPIRequest(url: url, method: .post, payload: andPayload, bearerToken: token)
-    return try await requests.execute(request: portalRequest, mappingInResponse: mappingInResponse.self)
+    let data = try await requests.execute(request: portalRequest, mappingInResponse: Data.self)
+    return try PortalIntegrationResponse.decode(ResponseType.self, from: data, url: url)
   }
 }

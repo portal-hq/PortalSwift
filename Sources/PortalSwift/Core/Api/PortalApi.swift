@@ -396,6 +396,8 @@ public class PortalApi: PortalApiProtocol {
         ]
 
         let ejectData = try await post(url, andPayload: body, traceId: traceId, mappingInResponse: Data.self)
+        // The body is returned as is, so an error envelope would otherwise read as an acknowledged eject.
+        try PortalIntegrationResponse.throwIfErrorEnvelope(ejectData, url: url)
         guard let ejectResponse = String(data: ejectData, encoding: .utf8) else {
           throw PortalApiError.unableToReadStringResponse
         }
@@ -775,7 +777,9 @@ public class PortalApi: PortalApiProtocol {
           status: status
         )
 
-        try await self.patch(url, andPayload: payload, traceId: traceId, mappingInResponse: Data.self)
+        let data = try await self.patch(url, andPayload: payload, traceId: traceId, mappingInResponse: Data.self)
+        // The body is otherwise ignored, so an error envelope would read as an updated status.
+        try PortalIntegrationResponse.throwIfErrorEnvelope(data, url: url)
 
         return
       } catch {

@@ -391,3 +391,41 @@ final class PortalBlockaidApiTests: XCTestCase {
     }
   }
 }
+
+// MARK: - 2xx error envelope tests
+
+extension PortalBlockaidApiTests {
+  private static let errorEnvelope = #"{"error":"Blockaid is not enabled for this environment."}"#
+
+  /// The scan responses carry only an optional `data`, so before the check an envelope decoded as
+  /// an empty scan.
+  func test_everyScan_throwsA200ErrorEnvelope_insteadOfReturningAnEmptyScan() async {
+    let base = "https://api.portalhq.io/api/v3/clients/me/integrations/blockaid"
+    let scans: [(path: String, call: (PortalBlockaidApi) async throws -> Any)] = [
+      ("evm/scan", { try await $0.scanEVMTx(request: .stub()) }),
+      ("solana/scan", { try await $0.scanSolanaTx(request: .stub()) }),
+      ("address/scan", { try await $0.scanAddress(request: .stub()) }),
+      ("tokens/scan", { try await $0.scanTokens(request: .stub()) }),
+      ("url/scan", { try await $0.scanURL(request: .stub()) })
+    ]
+
+    for (path, call) in scans {
+      requestsSpy.returnData = Data(Self.errorEnvelope.utf8)
+
+      do {
+        let response = try await call(sut)
+        XCTFail("Expected the envelope to fail \(path), got \(response)")
+      } catch {
+        XCTAssertEqual(error as? PortalRequestsError, .clientError("200 - \(Self.errorEnvelope)", url: "\(base)/\(path)"), path)
+      }
+    }
+  }
+
+  func test_scanEVMTx_stillReturnsAResponseWithoutData() async throws {
+    requestsSpy.returnData = Data("{}".utf8)
+
+    let response = try await sut.scanEVMTx(request: .stub())
+
+    XCTAssertNil(response.data)
+  }
+}

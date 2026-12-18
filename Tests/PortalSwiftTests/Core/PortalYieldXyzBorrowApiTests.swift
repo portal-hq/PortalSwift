@@ -432,3 +432,36 @@ final class PortalYieldXyzBorrowApiTests: XCTestCase {
     )
   }
 }
+
+// MARK: - 2xx error envelope
+
+extension PortalYieldXyzBorrowApiTests {
+  private static let errorEnvelope = #"{"error":"Yield.xyz Borrow is not enabled.","id":"INTEGRATION_NOT_ENABLED"}"#
+
+  func test_a200ErrorEnvelope_isThrownWithStatus200_onReadsAndWrites_asARefusal() async {
+    let hash = "0x" + String(repeating: "ab", count: 32)
+    let calls: [(url: String, call: (PortalYieldXyzBorrowApi) async throws -> Any)] = [
+      ("\(base)/health", { try await $0.getHealth() }),
+      ("\(base)/actions/act-1/step", { try await $0.stepAction(actionId: "act-1") }),
+      ("\(base)/transactions/tx-1/submit", { try await $0.submitTransaction(
+        transactionId: "tx-1",
+        params: YieldXyzBorrowSubmitTransactionParams(transactionHash: hash)
+      ) })
+    ]
+
+    for (url, call) in calls {
+      respond(json: Self.errorEnvelope)
+
+      do {
+        let response = try await call(api)
+        XCTFail("Expected the envelope to fail \(url), got \(response)")
+      } catch {
+        XCTAssertEqual(error as? PortalRequestsError, .clientError("200 - \(Self.errorEnvelope)", url: url), url)
+        XCTAssertEqual(YieldXyzBorrowApiError.from(error)?.status, 200, url)
+        XCTAssertEqual(YieldXyzBorrowApiError.from(error)?.id, "INTEGRATION_NOT_ENABLED", url)
+        XCTAssertFalse(YieldXyzRequestFailure.isAmbiguous(error), url)
+        XCTAssertFalse(YieldXyzRequestFailure.isTransient(error), url)
+      }
+    }
+  }
+}

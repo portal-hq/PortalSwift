@@ -36,6 +36,8 @@ Possible Types of changes include:
 - `.Passkey` backup, recovery, and eject check the presentation anchor when they start, not when the passkey prompt appears, so set it with `portal.setPasskeyAuthenticationAnchor(_:)` before calling them.
 - Meld (`portal.ramps.meld`) and Agg (`portal.predictionMarkets.agg`) calls throw `PortalRequestsError.clientError` with status 200 (inside `AggRequestError` for Agg) when the Portal API reports an error in a successful response, so `MeldApiError.from(_:)` and `AggApiError.from(_:)` read its message and `id`. Before, they threw a `DecodingError`, and `getNetworkPartnerCountryDefaults` returned no defaults.
     - Agg's `buy`, `sell`, and `withdraw` throw that error as is, instead of `orderOutcomeUnknown` or `withdrawalOutcomeUnknown`.
+- More calls throw `PortalRequestsError.clientError` with status 200 when the Portal API reports an error in a successful response, instead of reporting success: `portal.api.eject()` and `portal.api.updateShareStatus(...)` (so `eject`, wallet creation, backup and recovery fail at that step), the passkey backup writes of `PasskeyStorage`, the Blockaid scans (`portal.security.blockaid`), and Yield.xyz Perps and Borrow (`portal.perps.yieldxyz`, `portal.borrow.yieldxyz`).
+    - The Blockaid scans used to return a response with no `data`. Perps and Borrow used to throw a `DecodingError`, which their action runs reported as `submitOutcomeUnknown` or retried while polling; they now fail with `submitRejected` or `pollingFailed`.
 
 ### Removed
 
