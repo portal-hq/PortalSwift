@@ -173,6 +173,13 @@ public struct MeldNetworkPartner: Codable, Equatable {
   public let lastLoadedAt: String?
   public let logo: Logo
   public let headless: Headless
+  public let supportUrl: String?
+  /// Whether the partner supports Meld's checkout.
+  public let checkout: Bool?
+  /// The KYC level the partner requires, such as `LEVEL_2`.
+  public let kycLevel: String?
+  /// How the partner accepts shared KYC, such as `TOKEN` or `RAW`.
+  public let kycShareMethods: [String]?
 
   public struct Capability: Codable, Equatable {
     public let category: MeldCategory
@@ -223,7 +230,11 @@ public struct MeldNetworkPartner: Codable, Equatable {
     kycMode: String? = nil,
     lastLoadedAt: String? = nil,
     logo: Logo,
-    headless: Headless
+    headless: Headless,
+    supportUrl: String? = nil,
+    checkout: Bool? = nil,
+    kycLevel: String? = nil,
+    kycShareMethods: [String]? = nil
   ) {
     self.serviceProvider = serviceProvider
     self.name = name
@@ -236,6 +247,10 @@ public struct MeldNetworkPartner: Codable, Equatable {
     self.lastLoadedAt = lastLoadedAt
     self.logo = logo
     self.headless = headless
+    self.supportUrl = supportUrl
+    self.checkout = checkout
+    self.kycLevel = kycLevel
+    self.kycShareMethods = kycShareMethods
   }
 }
 
@@ -253,6 +268,8 @@ public struct MeldNetworkPartnerPaymentMethod: Codable, Equatable {
   public let logo: MeldLogo
   public let headlessSupported: Bool?
   public let cardRenderMode: MeldCardRenderMode?
+  public let category: MeldCategory?
+  public let checkoutSupported: Bool?
 
   public init(
     countryCode: String,
@@ -262,7 +279,9 @@ public struct MeldNetworkPartnerPaymentMethod: Codable, Equatable {
     type: MeldPaymentType,
     logo: MeldLogo,
     headlessSupported: Bool? = nil,
-    cardRenderMode: MeldCardRenderMode? = nil
+    cardRenderMode: MeldCardRenderMode? = nil,
+    category: MeldCategory? = nil,
+    checkoutSupported: Bool? = nil
   ) {
     self.countryCode = countryCode
     self.providerMethod = providerMethod
@@ -272,6 +291,8 @@ public struct MeldNetworkPartnerPaymentMethod: Codable, Equatable {
     self.logo = logo
     self.headlessSupported = headlessSupported
     self.cardRenderMode = cardRenderMode
+    self.category = category
+    self.checkoutSupported = checkoutSupported
   }
 }
 
@@ -294,6 +315,8 @@ public struct MeldNetworkPartnerRoute: Codable, Equatable {
     public let logo: MeldLogo
     public let headlessSupported: Bool?
     public let cardRenderMode: MeldCardRenderMode?
+    public let category: MeldCategory?
+    public let checkoutSupported: Bool?
 
     public init(
       paymentType: MeldPaymentType,
@@ -302,7 +325,9 @@ public struct MeldNetworkPartnerRoute: Codable, Equatable {
       limits: Limits? = nil,
       logo: MeldLogo,
       headlessSupported: Bool? = nil,
-      cardRenderMode: MeldCardRenderMode? = nil
+      cardRenderMode: MeldCardRenderMode? = nil,
+      category: MeldCategory? = nil,
+      checkoutSupported: Bool? = nil
     ) {
       self.paymentType = paymentType
       self.name = name
@@ -311,6 +336,8 @@ public struct MeldNetworkPartnerRoute: Codable, Equatable {
       self.logo = logo
       self.headlessSupported = headlessSupported
       self.cardRenderMode = cardRenderMode
+      self.category = category
+      self.checkoutSupported = checkoutSupported
     }
   }
 
