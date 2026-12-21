@@ -14,6 +14,9 @@ import XCTest
 
 @available(iOS 16, *)
 final class PasskeyStorageTests: XCTestCase {
+  /// Assign only through `replaceStorage(with:)`, except in `tearDownWithError`, which runs on the
+  /// main thread. Assigning it on a case's executor can free a storage while a block on the main
+  /// queue is still giving it an anchor, which crashes the test process.
   var storage: PasskeyStorage?
 
   /// The passkey ceremony double the credentials cases build the storage with, so a case can
@@ -151,14 +154,9 @@ extension PasskeyStorageTests {
 
   /// Makes `newStorage` the case's storage, and hands the replaced one to the main queue.
   ///
-  /// Cases call the `initPasskeyStorage` helpers from their own executor, while the blocks those
-  /// helpers queued earlier give a storage its anchor, a new window, on the main queue. Dropping
-  /// the last reference to a storage on the case's executor let it deinitialize while such a block
-  /// was loading it and building its window. The process then crashed in whichever case was
-  /// running: SIGABRT in `PasskeyStorage`'s deinit, or SIGSEGV in a later layout pass
-  /// (`-[UIView layoutSublayersOfLayer:]`). The block queued here holds the replaced storage until
-  /// every earlier block has run, then clears its anchor, so the window is released on the main
-  /// thread too.
+  /// Holds the replaced storage on the main queue until every block queued earlier has run, then
+  /// clears its anchor, so a storage is never deinitialized while one of those blocks is using it
+  /// and its window is always released on the main thread.
   func replaceStorage(with newStorage: PasskeyStorage?) {
     if let replaced = self.storage {
       DispatchQueue.main.async {
