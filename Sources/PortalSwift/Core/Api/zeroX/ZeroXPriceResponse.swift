@@ -61,6 +61,10 @@ public struct ZeroXPriceRawResponse: Codable {
   public let tokenMetadata: ZeroXTokenMetadata?
   /// Total network fee for the transaction (optional).
   public let totalNetworkFee: String?
+  /// The address to set the sell token's allowance for (optional).
+  public let allowanceTarget: String?
+  /// The swap mode (optional).
+  public let mode: String?
 
   public init(
     blockNumber: String? = nil,
@@ -76,7 +80,9 @@ public struct ZeroXPriceRawResponse: Codable {
     sellAmount: String? = nil,
     sellToken: String? = nil,
     tokenMetadata: ZeroXTokenMetadata? = nil,
-    totalNetworkFee: String? = nil
+    totalNetworkFee: String? = nil,
+    allowanceTarget: String? = nil,
+    mode: String? = nil
   ) {
     self.blockNumber = blockNumber
     self.buyAmount = buyAmount
@@ -92,5 +98,7 @@ public struct ZeroXPriceRawResponse: Codable {
     self.sellToken = sellToken
     self.tokenMetadata = tokenMetadata
     self.totalNetworkFee = totalNetworkFee
+    self.allowanceTarget = allowanceTarget
+    self.mode = mode
   }
 }

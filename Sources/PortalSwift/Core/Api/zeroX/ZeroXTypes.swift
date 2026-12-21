@@ -17,14 +17,14 @@ public struct ZeroXFees: Codable {
   /// The integrator fees (plural, optional).
   public let integratorFees: [ZeroXFeeDetail]?
   /// The 0x protocol fee (optional).
-  public let zeroExFee: ZeroXZeroExFeeDetail?
+  public let zeroExFee: ZeroXFeeDetail?
   /// The gas fee (optional).
   public let gasFee: ZeroXFeeDetail?
 
   public init(
     integratorFee: ZeroXFeeDetail? = nil,
     integratorFees: [ZeroXFeeDetail]? = nil,
-    zeroExFee: ZeroXZeroExFeeDetail? = nil,
+    zeroExFee: ZeroXFeeDetail? = nil,
     gasFee: ZeroXFeeDetail? = nil
   ) {
     self.integratorFee = integratorFee
@@ -47,25 +47,6 @@ public struct ZeroXFeeDetail: Codable {
     self.amount = amount
     self.token = token
     self.type = type
-  }
-}
-
-/// 0x protocol fee detail.
-public struct ZeroXZeroExFeeDetail: Codable {
-  /// The billing type for the fee (optional).
-  public let billingType: String?
-  /// The fee amount (optional).
-  public let feeAmount: String?
-  /// The fee token address (optional).
-  public let feeToken: String?
-  /// The type of fee (optional).
-  public let feeType: String?
-
-  public init(billingType: String? = nil, feeAmount: String? = nil, feeToken: String? = nil, feeType: String? = nil) {
-    self.billingType = billingType
-    self.feeAmount = feeAmount
-    self.feeToken = feeToken
-    self.feeType = feeType
   }
 }
 
