@@ -32,7 +32,7 @@ public struct ScanNftsDataContent: Codable {
 
 public struct ScanNftsResponseItem: Codable {
   public let address: String
-  public let evmChainId: String
+  public let evmChainId: String?
   public let accept: Bool
-  public let chain: String
+  public let chain: String?
 }

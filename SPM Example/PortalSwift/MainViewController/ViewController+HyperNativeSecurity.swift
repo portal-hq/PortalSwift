@@ -407,7 +407,7 @@ extension ViewController {
       if let data = rawResponse.data {
         for nft in data.nfts {
           logger.info("  NFT: \(nft.address)")
-          logger.info("    Chain: \(nft.chain)")
+          logger.info("    Chain: \(nft.chain ?? "n/a")")
           logger.info("    Accept: \(nft.accept)")
         }
       }
@@ -426,7 +426,7 @@ extension ViewController {
       if let data = rawResponse.data {
         for token in data.tokens {
           logger.info("  Token: \(token.address)")
-          logger.info("    Chain: \(token.chain)")
+          logger.info("    Chain: \(token.chain ?? "n/a")")
           if let reputation = token.reputation {
             logger.info("    Reputation: \(reputation.recommendation)")
           }

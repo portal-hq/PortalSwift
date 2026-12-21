@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import AnyCodable
 import Foundation
 @testable import PortalSwift
 import XCTest
@@ -200,5 +201,114 @@ extension ScanAddressesCodableTests {
     XCTAssertEqual(items[1].recommendation, "Approve")
     XCTAssertNil(items[1].totalIncomingUsd)
     XCTAssertNil(items[1].totalOutgoingUsd)
+  }
+}
+
+// MARK: - Fields added in SDK-305
+
+extension ScanAddressesCodableTests {
+  func test_scanAddressesResponse_decodesItemIdsAndEventAliasAndTraceType() throws {
+    let json = """
+    {
+      "data": {
+        "rawResponse": [{
+          "address": "0x31c05d73f2333b5a176cfdbb7c5ef96ec7bb04ac",
+          "recommendation": "Deny",
+          "severity": "High",
+          "policyId": "policy-1",
+          "timestamp": "2026-12-01T00:00:00Z",
+          "id": "screening-1",
+          "entityId": "entity-1",
+          "entityName": "Example Exchange",
+          "flags": [{
+            "title": "Interaction with a flagged address",
+            "flagId": "F-1101",
+            "chain": "eip155:1",
+            "severity": "High",
+            "events": [{
+              "eventId": "event-1",
+              "address": "0x31c05d73f2333b5a176cfdbb7c5ef96ec7bb04ac",
+              "chain": "eip155:1",
+              "flagId": "F-1101",
+              "timestampEvent": "2026-11-30T00:00:00Z",
+              "source": "hypernative",
+              "alias": "Example Exchange Hot Wallet",
+              "traceType": "direct"
+            }],
+            "exposures": []
+          }]
+        }]
+      }
+    }
+    """
+
+    let response = try decoder.decode(ScanAddressesResponse.self, from: Data(json.utf8))
+
+    let item = try XCTUnwrap(response.data?.rawResponse.first)
+    XCTAssertEqual(item.id, "screening-1")
+    XCTAssertEqual(item.entityId, "entity-1")
+    XCTAssertEqual(item.entityName, "Example Exchange")
+    let event = try XCTUnwrap(item.flags?.first?.events?.first)
+    XCTAssertEqual(event.alias, "Example Exchange Hot Wallet")
+    XCTAssertEqual(event.traceType, "direct")
+  }
+
+  func test_scanAddressesResponse_decodesItemWithoutIdsAndEventWithoutAliasOrTraceType() throws {
+    let json = """
+    {
+      "data": {
+        "rawResponse": [{
+          "address": "0x2753a0d37a2ad09be3ccc0afcb650bea8ea57a8f",
+          "recommendation": "Approve",
+          "severity": "N/A",
+          "entityId": null,
+          "entityName": null,
+          "flags": [{
+            "title": "Flag",
+            "flagId": "F-1",
+            "severity": "Low",
+            "events": [{ "eventId": "event-1", "source": "hypernative" }],
+            "exposures": []
+          }]
+        }]
+      }
+    }
+    """
+
+    let item = try XCTUnwrap(decoder.decode(ScanAddressesResponse.self, from: Data(json.utf8)).data?.rawResponse.first)
+
+    XCTAssertNil(item.id)
+    XCTAssertNil(item.entityId)
+    XCTAssertNil(item.entityName)
+    XCTAssertNil(item.flags?.first?.events?.first?.alias)
+    XCTAssertNil(item.flags?.first?.events?.first?.traceType)
+  }
+}
+
+// MARK: - Staging capture (SDK-305)
+
+/// A response captured on 2026-12-21 from staging (`api.portalhq.dev`) through connect-api's
+/// `/api/v3/clients/me/integrations/hypernative/addresses/scan` proxy, for two public addresses.
+/// It is the whole response body, redacted: item and policy ids are placeholders, and lists are
+/// cut to their first two items.
+extension ScanAddressesCodableTests {
+  static let capturedScanAddresses = #"""
+  {"data":{"rawResponse":[{"id":"00000000-0000-4000-8000-000000000001","address":"0x31c05d73f2333b5a176cfdbb7c5ef96ec7bb04ac","recommendation":"Deny","severity":"High","totalIncomingUsd":863957.6173053561,"totalOutgoingUsd":2114823.2094358453,"policyId":"00000000-0000-4000-8000-000000000003","timestamp":"2026-12-21T18:29:47.828Z","flags":[{"title":"Related to Mixer address","flagId":"RF1510","chain":"eip155:1","severity":"High","events":[],"lastUpdate":"2025-07-09T08:51:11Z","exposures":[{"exposurePortion":0.9210908284853275,"exposureType":"direct","totalExposureUsd":795783.4375,"flaggedInteractions":[{"address":"0x910cbd523d972eb0a6f4cae4618ad62622b39dbf","chain":"eip155:1","alias":"Tornado.cash","minHop":1,"totalExposureUsd":89824.4375,"entityId":"790","entityName":"Tornado.Cash","severity":"Medium"},{"address":"0xa160cdab225685da1d56aa342ad8841c3b53f291","chain":"eip155:1","alias":"Tornado.cash","minHop":1,"totalExposureUsd":705959,"entityId":"790","entityName":"Tornado.Cash","severity":"High"}],"direction":"incoming","severity":"High"}]},{"title":"Related to Instant Exchange","flagId":"RF1713","chain":"eip155:1","severity":"Low","events":[],"lastUpdate":"2025-07-09T08:51:11Z","exposures":[{"exposurePortion":0.01391895933111182,"exposureType":"indirect","totalExposureUsd":29436.138244628906,"flaggedInteractions":[{"address":"0x67a6707d5d981bd5d95291a25ada2de11e0916db","chain":"eip155:1","alias":"FixedFloat","minHop":2,"totalExposureUsd":6743.0400390625,"entityId":"38","entityName":"Fixedfloat","severity":"Low"},{"address":"0x684334b64a2b6ffeed36d6eb1b6f32720a40451b","chain":"eip155:1","alias":"FixedFloat","minHop":2,"totalExposureUsd":6772.52001953125,"entityId":"38","entityName":"Fixedfloat","severity":"Low"}],"direction":"outgoing","severity":"Low"}]}]},{"id":"00000000-0000-4000-8000-000000000002","address":"0x2753a0d37a2ad09be3ccc0afcb650bea8ea57a8f","recommendation":"Approve","severity":"N/A","policyId":"00000000-0000-4000-8000-000000000003","timestamp":"2026-12-21T18:29:47.828Z","flags":[]}]}}
+  """#
+
+  func test_capturedScanAddresses_decodes() throws {
+    let items = try XCTUnwrap(decoder.decode(ScanAddressesResponse.self, from: Data(Self.capturedScanAddresses.utf8)).data?.rawResponse)
+
+    XCTAssertEqual(items.map(\.id), ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"])
+    XCTAssertEqual(items[0].recommendation, "Deny")
+    XCTAssertEqual(items[1].severity, "N/A")
+    XCTAssertEqual(items[1].flags?.isEmpty, true)
+    // Hypernative sends the entity on each flagged interaction here, not on the item.
+    XCTAssertNil(items[0].entityId)
+    XCTAssertNil(items[0].entityName)
+    let interaction = try XCTUnwrap(items[0].flags?.first?.exposures.first?.flaggedInteractions.first)
+    XCTAssertEqual(interaction.alias, "Tornado.cash")
+    XCTAssertEqual(interaction.entityId, "790")
+    XCTAssertEqual(interaction.entityName, "Tornado.Cash")
   }
 }

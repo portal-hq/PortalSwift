@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import AnyCodable
 import Foundation
 
 // MARK: - ScanEVMResponse
@@ -36,6 +37,8 @@ public struct ScanEVMRiskData: Codable {
   public let blockNumber: Int?
   public let trace: [ScanEVMTrace]?
   public let riIds: [String]?
+  public let assessmentPolicyId: String?
+  public let assessmentPolicyName: String?
 }
 
 // MARK: - EVM-Specific Types
@@ -123,9 +126,39 @@ public struct ScanEVMTrace: Codable {
   public let to: String
   public let funcId: String?
   public let callType: String?
-  public let value: Int?
+  public let value: ScanTraceValue?
   public let traceAddress: [Int]?
   public let status: Bool?
   public let callInput: String?
-  public let extraInfo: [String: String]?
+  public let extraInfo: [String: AnyCodable]?
+  /// The exact value as a string, when Hypernative sends it.
+  public let valueExact: String?
+}
+
+/// A trace's `value` on an EVM or EIP-712 scan, which Hypernative sends as a string or a number.
+///
+/// A number may have been rounded; `valueExact` on the trace carries the exact amount when
+/// Hypernative sends it.
+public enum ScanTraceValue: Codable, Equatable {
+  case string(String)
+  case number(Double)
+
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    if let stringValue = try? container.decode(String.self) {
+      self = .string(stringValue)
+    } else if let numberValue = try? container.decode(Double.self) {
+      self = .number(numberValue)
+    } else {
+      self = .string("")
+    }
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var container = encoder.singleValueContainer()
+    switch self {
+    case .string(let value): try container.encode(value)
+    case .number(let value): try container.encode(value)
+    }
+  }
 }

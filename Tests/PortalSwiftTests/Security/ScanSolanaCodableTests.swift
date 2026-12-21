@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import AnyCodable
 import Foundation
 @testable import PortalSwift
 import XCTest
@@ -606,5 +607,98 @@ extension ScanSolanaCodableTests {
     } else {
       XCTFail("Expected funcId .bytes after round-trip, got \(String(describing: decoded.funcId))")
     }
+  }
+}
+
+// MARK: - Shapes from connect-api's schema (SDK-305)
+
+extension ScanSolanaCodableTests {
+  func test_scanSolanaRiskData_decodesPolicyFields() throws {
+    let json = """
+    {
+      "assessmentId": "assessment-1",
+      "assessmentPolicyId": "policy-1",
+      "assessmentPolicyName": "Default policy",
+      "recommendation": "accept"
+    }
+    """
+
+    let riskData = try decoder.decode(ScanSolanaRiskData.self, from: Data(json.utf8))
+
+    XCTAssertEqual(riskData.assessmentPolicyId, "policy-1")
+    XCTAssertEqual(riskData.assessmentPolicyName, "Default policy")
+  }
+
+  func test_scanSolanaTrace_decodesStatusAsBoolNumberOrString() throws {
+    func trace(status: String) throws -> ScanSolanaTrace {
+      let json = """
+      { "from": "a", "to": "b", "funcId": "", "callType": "invoke", "value": 0, "traceAddress": [0], "status": \(status), "extraInfo": { "accounts": ["a", "b"], "computeUnits": 150 } }
+      """
+      return try decoder.decode(ScanSolanaTrace.self, from: Data(json.utf8))
+    }
+
+    let fromBool = try trace(status: "true")
+    let fromNumber = try trace(status: "1")
+    let fromString = try trace(status: #""True""#)
+
+    XCTAssertEqual(fromBool.status, .bool(true))
+    XCTAssertEqual(fromNumber.status, .number(1))
+    XCTAssertEqual(fromString.status, .string("True"))
+    XCTAssertEqual(fromBool.extraInfo?["computeUnits"]?.value as? Int, 150)
+    XCTAssertNotNil(fromBool.extraInfo?["accounts"]?.value as? [Any])
+  }
+
+  func test_scanSolanaTrace_decodesValueExactWhenPresent() throws {
+    let withExact = """
+    { "from": "a", "to": "b", "value": 6716, "valueExact": "6716", "traceAddress": [], "status": "True" }
+    """
+    let withoutExact = """
+    { "from": "a", "to": "b", "value": 6716, "traceAddress": [], "status": "True" }
+    """
+
+    let decoded = try decoder.decode(ScanSolanaTrace.self, from: Data(withExact.utf8))
+    let reencoded = try decoder.decode(ScanSolanaTrace.self, from: encoder.encode(decoded))
+
+    XCTAssertEqual(decoded.value, 6716)
+    XCTAssertEqual(decoded.valueExact, "6716")
+    XCTAssertEqual(reencoded.valueExact, "6716")
+    XCTAssertNil(try decoder.decode(ScanSolanaTrace.self, from: Data(withoutExact.utf8)).valueExact)
+  }
+
+  func test_scanSolanaTraceStatus_reencodesEachShapeToTheSameLiteral() throws {
+    for literal in ["true", "false", "1", #""True""#] {
+      let decoded = try decoder.decode(ScanSolanaTraceStatus.self, from: Data(literal.utf8))
+      XCTAssertEqual(try String(decoding: encoder.encode(decoded), as: UTF8.self), literal)
+    }
+  }
+}
+
+// MARK: - Staging capture (SDK-305)
+
+/// A response captured on 2026-12-21 from staging (`api.portalhq.dev`) through connect-api's
+/// `/api/v3/clients/me/integrations/hypernative/solana/scan` proxy, for the SPM Example's Solana
+/// transaction. It is the whole response body, redacted: assessment, policy and risk-insight ids
+/// are placeholders, and lists are cut to their first two items, except `trace`, which keeps all
+/// five calls.
+extension ScanSolanaCodableTests {
+  static let capturedScanSolana = #"""
+  {"data":{"rawResponse":{"success":true,"data":{"assessmentId":"00000000-0000-4000-8000-000000000001","assessmentTimestamp":"2026-12-21T18:30:00.375Z","recommendation":"warn","findings":[{"typeId":"F-1929","title":"This transaction may fail onchain","description":"Please check your submitted transaction\u2019s destination, parameters, and gas and submit a corrected one","details":"Reason: MaxLoadedAccountsDataSizeExceeded","severity":"Warn","relatedAssets":[{"chain":"solana","address":"6MWVTis8rmmk6Vt9zmAJJbmb3VuLpzoQ1aHH4N6wQEGh","type":"Contract","involvementTypes":["destination"],"tag":"6MWVTis8rmmk6Vt9zmAJJbmb3VuLpzoQ1aHH4N6wQEGh"},{"chain":"solana","address":"cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP","type":"Wallet","involvementTypes":["origin"],"tag":"cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP"}]}],"balanceChanges":{"96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5":[{"changeType":"receive","tokenSymbol":"SOL","usdValue":"0.0003848267948760986328125","amount":"0.000006716","chain":"solana","decimals":9,"nonScaledAmount":6716,"originalValue":"6716","nonScaledAmountExact":"6716"}],"cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP":[{"changeType":"send","tokenSymbol":"SOL","usdValue":"-0.0003848267948760986328125","amount":"0.000006716","chain":"solana","decimals":9,"nonScaledAmount":6716,"originalValue":"6716","nonScaledAmountExact":"6716"}]},"parsedActions":{"ethValues":[{"amountInUsd":0.00038482679487609865,"amount":6.716e-06,"from":"cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP","to":"96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5","decimals":9,"decimalValue":6716,"callIndex":3,"price":57.29999923706055,"priceSource":"COINGECKO","decimalValueExact":"6716"}]},"blockNumber":484301074,"trace":[{"from":"cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP","to":"ComputeBudget111111111111111111111111111111","funcId":[2,192,69,4,0],"callType":"call","value":0,"valueExact":"0","traceAddress":[0],"status":"True","callInput":{"type":"unknown","info":"K17Tvf"},"extraInfo":{}},{"from":"cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP","to":"ComputeBudget111111111111111111111111111111","funcId":[3,6,0,0,0,0,0,0,0],"callType":"call","value":0,"valueExact":"0","traceAddress":[1],"status":"True","callInput":{"type":"unknown","info":"3ETmdmnnme5M"},"extraInfo":{}},{"from":"cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP","to":"6MWVTis8rmmk6Vt9zmAJJbmb3VuLpzoQ1aHH4N6wQEGh","funcId":[10,15,9,1,7,7,6,6,1,0,0,0,3,1,240,10,6,1,19,21,27,6,2,2,0,0,15,3,2,0,0,6,1,33,35,40,17,4,1,25,0,15,3,2,0,0,6,1,46,48,54,15,3,2,0,0,6,2,2,0,0,0,8,6,6,8,8,0,3,1,9,6,9,5,5,6,0,2,5,0,4,7,1,0,0],"callType":"call","value":0,"valueExact":"0","traceAddress":[2],"status":"True","callInput":{"type":"unknown","info":"4Ach65TXVGmps5uwvxfjErodY15s2DCHYJHyPMZAGizgDfWVitmNAaMJDbUG6eMr77KvpMRewfXRZi7xrjD5oqrQvJXJvuRTogsLfZbsMKjB4v2Uchbd"},"extraInfo":{}},{"from":"cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP","to":"11111111111111111111111111111111","funcId":"transfer","callType":"call","value":0,"valueExact":"0","traceAddress":[3],"status":"True","callInput":{"type":"transfer","info":{"source":"cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP","destination":"96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5","lamports":6716}},"extraInfo":{}},{"from":"cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP","to":"ComputeBudget111111111111111111111111111111","funcId":[4,96,204,5,0],"callType":"call","value":0,"valueExact":"0","traceAddress":[4],"status":"True","callInput":{"type":"unknown","info":"VedfFD"},"extraInfo":{}}],"riIds":["REDACTED_riId"],"assessmentPolicyId":"00000000-0000-4000-8000-000000000003","assessmentPolicyName":"Default Policy","interpretationSummary":"Interact with Arbitrage Bot (6MWVT) (simulation failed)"},"error":null,"version":"2.78.0-patch.5+e497813d8","service":"@hypernative/server"}}}
+  """#
+
+  func test_capturedScanSolana_decodes() throws {
+    let riskData = try XCTUnwrap(decoder.decode(ScanSolanaResponse.self, from: Data(Self.capturedScanSolana.utf8)).data?.rawResponse.data)
+
+    XCTAssertEqual(riskData.recommendation, "warn")
+    XCTAssertEqual(riskData.assessmentPolicyId, "00000000-0000-4000-8000-000000000003")
+    XCTAssertEqual(riskData.assessmentPolicyName, "Default Policy")
+    XCTAssertEqual(riskData.balanceChanges?.count, 2)
+    let traces = try XCTUnwrap(riskData.trace)
+    XCTAssertEqual(traces.count, 5)
+    XCTAssertEqual(traces.map(\.status), Array(repeating: .string("True"), count: 5))
+    XCTAssertEqual(traces.map(\.valueExact), Array(repeating: "0", count: 5))
+    XCTAssertEqual(traces[0].extraInfo?.isEmpty, true)
+    guard case .bytes = traces[0].funcId else { return XCTFail("Expected byte funcId, got \(String(describing: traces[0].funcId))") }
+    guard case .string("transfer") = traces[3].funcId else { return XCTFail("Expected \"transfer\", got \(String(describing: traces[3].funcId))") }
+    guard case .transfer = traces[3].callInput?.info else { return XCTFail("Expected transfer info, got \(String(describing: traces[3].callInput?.info))") }
   }
 }
