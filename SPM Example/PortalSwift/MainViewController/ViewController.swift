@@ -2313,6 +2313,13 @@ class ViewController: UIViewController, UITextFieldDelegate {
             operationType: operationType
           )
           print(result)
+          self.logger.info("  Chain: \(result.chain)")
+          if let validation = result.validation {
+            self.logger.info("  Validation: \(validation.resultType), \(validation.features.count) feature(s), error: \(validation.error ?? "none")")
+          }
+          if let simulation = result.simulation {
+            self.logger.info("  Simulation: \(simulation.status), \(simulation.assetsDiffs?.count ?? 0) asset diff(s), error: \(simulation.error ?? "none")")
+          }
           self.logger.info("ViewController.testGetNFTsTrxsBalancesSharesAndSimTrx() - ✅ Successfully evaluated transaction with operation type: \(operationType.rawValue).")
           self.showStatusView(message: "\(self.successStatus) Successfully evaluated transaction with operation type: \(operationType.rawValue).")
         } catch {
