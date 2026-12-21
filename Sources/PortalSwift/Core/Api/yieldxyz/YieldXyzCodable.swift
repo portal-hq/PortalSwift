@@ -29,8 +29,8 @@ public extension YieldXyzUnknownTolerantEnum {
 /// Decodes Yield.xyz's `unsignedTransaction`, which is a string, an object (for some non-EVM chains),
 /// or `null`.
 enum YieldXyzUnsignedTransaction {
-  /// Returns a string as is, any other JSON value as its JSON text (keys sorted, slashes not
-  /// escaped), and `nil` when the key is missing or `null`.
+  /// Returns a string as is, any other JSON value re-encoded as JSON text (keys sorted, slashes not
+  /// escaped, numbers possibly written differently), and `nil` when the key is missing or `null`.
   static func decodeIfPresent<K: CodingKey>(from container: KeyedDecodingContainer<K>, forKey key: K) throws -> String? {
     guard container.contains(key) else { return nil }
     if try container.decodeNil(forKey: key) { return nil }

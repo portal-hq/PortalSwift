@@ -671,6 +671,12 @@ extension ScanSolanaCodableTests {
       XCTAssertEqual(try String(decoding: encoder.encode(decoded), as: UTF8.self), literal)
     }
   }
+
+  func test_scanSolanaTraceStatus_decodesAnUnexpectedShapeWithoutThrowing() throws {
+    for literal in ["[1]", #"{"a":1}"#] {
+      XCTAssertEqual(try decoder.decode(ScanSolanaTraceStatus.self, from: Data(literal.utf8)), .string(""), literal)
+    }
+  }
 }
 
 // MARK: - Staging capture (SDK-305)

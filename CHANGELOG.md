@@ -24,6 +24,7 @@ Possible Types of changes include:
 - New `MpcError` cases: `backupCompletionNotConfirmed`, `backupSharePairNotActive`, and `unableToDeriveBackupSharePairId`.
 - Blockaid, Hypernative, Yield.xyz, Noah, Meld, and 0x responses include the fields those providers now return, such as `gasEstimation`, `tokens`, `outputTokenBalance`, and `feeConfig`.
 - The `BlockaidValidateTrxRes` that `evaluateTransaction` returns exposes its `validation` and `simulation` fields, including `error` and `description` when a simulation fails.
+- When a Blockaid address scan returns feature IDs instead of feature objects, they are in `featureIds` and `features` is `nil`.
 
 ### Changed
 
@@ -42,7 +43,7 @@ Possible Types of changes include:
     - Yield.xyz: opportunity `outputToken`, `tags`, and `arguments.enter` and `.exit` are optional; argument field `default` is `AnyCodable?`; balance token `address`, `decimals`, and `network` are optional; and balances `errors` is `[YieldXyzBalanceError]`.
     - Noah: `NoahFormNextStepType` accepts any step type, so a `switch` over it needs a `default`, and `init(rawValue:)` no longer returns an optional; payout condition `destinationAddress` is optional.
     - Meld: service-provider customer `customerId` is optional.
-    - 0x: quote `transaction`, and its `to` and `data`, are optional; `ZeroXZeroExFeeDetail` is removed and `fees.zeroExFee` is a `ZeroXFeeDetail`; and sources `zid` is optional.
+    - 0x: quote `transaction`, and its `to` and `data`, are optional, and `getQuote` returns a quote without them when `liquidityAvailable` is `false`; `ZeroXZeroExFeeDetail` is removed and `fees.zeroExFee` is a `ZeroXFeeDetail`; and sources `zid` is optional.
 
 ### Removed
 

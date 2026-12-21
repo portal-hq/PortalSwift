@@ -499,7 +499,7 @@ public struct BlockaidAssetDiff: Codable {
 /// The simulation part of an `evaluateTransaction` result. A failed simulation carries only
 /// `status`, `error`, `errorDetails`, and `description`.
 public struct BlockaidSimulation: Codable {
-  /// The address the simulation was run for.
+  /// The address the simulation was run for, if Blockaid returns it.
   public let accountAddress: String?
   /// A summary of the account's state changes.
   public let accountSummary: [String: AnyCodable]?
@@ -507,9 +507,9 @@ public struct BlockaidSimulation: Codable {
   public let addressDetails: [String: AnyCodable]?
   /// The asset balance changes, keyed by address.
   public let assetsDiffs: [String: [BlockaidAssetDiff]]?
-  /// The block the simulation ran on.
+  /// The block the simulation ran on, if Blockaid returns it.
   public let block: Int?
-  /// The chain the simulation ran on.
+  /// The chain the simulation ran on, if Blockaid returns it.
   public let chain: String?
   /// The exposures (approvals) the transaction creates.
   public let exposures: [String: AnyCodable]?
@@ -535,15 +535,16 @@ public struct BlockaidSimulation: Codable {
   public let description: String?
 }
 
-/// The result of `evaluateTransaction`.
+/// The result of `evaluateTransaction`, which evaluates EVM transactions.
 public struct BlockaidValidateTrxRes: Codable {
   /// The validation result, when validation was requested.
   public let validation: BlockaidValidation?
   /// The simulation result, when simulation was requested.
   public let simulation: BlockaidSimulation?
-  /// The block the transaction was evaluated on.
+  /// The block number, if Portal returns one.
   public let block: Int?
-  /// The chain the transaction was evaluated on.
+  /// The chain family Portal reports: `ethereum` for every EVM chain. It isn't the CAIP-2 chain ID
+  /// passed to `evaluateTransaction`.
   public let chain: String
 }
 

@@ -39,8 +39,9 @@ public struct YieldXyzGetTransactionRawResponse: Codable {
   public let createdAt: String
   public let broadcastedAt: String?
   public let signedTransaction: String?
-  /// The transaction to sign. Yield.xyz sends a string, or an object for some non-EVM chains, which
-  /// arrives here as its JSON text.
+  /// The transaction to sign. Yield.xyz sends a string, or an object for some non-EVM chains. An
+  /// object arrives here re-encoded as JSON text: its keys are sorted, and a number can be written
+  /// differently (`1.0` as `1`). An integer too large for 64 bits loses precision.
   public let unsignedTransaction: String?
   public let stepIndex: Int
   public let gasEstimate: String?

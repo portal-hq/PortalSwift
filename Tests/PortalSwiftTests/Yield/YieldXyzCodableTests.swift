@@ -363,6 +363,26 @@ extension YieldXyzCodableTests {
     let original = try JSONSerialization.jsonObject(with: Data(object.utf8)) as? NSDictionary
     XCTAssertEqual(parsed, original)
   }
+
+  /// An object is re-encoded, so a number can change form. This pins what callers get.
+  func test_unsignedTransactionObject_reencodesNumbers() throws {
+    let object = #"{ "fee": 0.5, "amount": 1.0, "nonce": 18446744073709551615, "big": 123456789012345678901234567890 }"#
+    let json = """
+    { "data": { "rawResponse": \(Self.transactionJSON(unsignedTransaction: object)) } }
+    """
+
+    let unsigned = try XCTUnwrap(decoder.decode(YieldXyzGetTransactionResponse.self, from: Data(json.utf8)).data?.rawResponse.unsignedTransaction)
+
+    let parsed = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(unsigned.utf8)) as? [String: NSNumber])
+    XCTAssertEqual(parsed["fee"]?.doubleValue, 0.5)
+    // `1.0` is written as `1`.
+    XCTAssertTrue(unsigned.contains(#""amount":1,"#), unsigned)
+    // A 64-bit integer stays exact.
+    XCTAssertTrue(unsigned.contains(#""nonce":18446744073709551615"#), unsigned)
+    // A larger integer loses precision.
+    XCTAssertFalse(unsigned.contains("123456789012345678901234567890"), unsigned)
+    XCTAssertEqual(parsed["big"]?.doubleValue, 1.2345678901234568e29)
+  }
 }
 
 // MARK: - Staging capture (SDK-305)

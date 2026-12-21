@@ -198,4 +198,10 @@ extension ScanEip712CodableTests {
     XCTAssertEqual(try decoder.decode(ScanTraceValue.self, from: Data(#""1000""#.utf8)), .string("1000"))
     XCTAssertEqual(try decoder.decode(ScanTraceValue.self, from: Data("1".utf8)), .number(1))
   }
+
+  func test_scanTraceValue_decodesAnUnexpectedShapeWithoutThrowing() throws {
+    for literal in ["true", "[1]", #"{"a":1}"#] {
+      XCTAssertEqual(try decoder.decode(ScanTraceValue.self, from: Data(literal.utf8)), .string(""), literal)
+    }
+  }
 }
