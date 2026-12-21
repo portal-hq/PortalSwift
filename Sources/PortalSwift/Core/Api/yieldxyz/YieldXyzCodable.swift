@@ -5,6 +5,7 @@
 //  Created by Portal Labs
 //
 
+import AnyCodable
 import Foundation
 
 /// A `String`-backed, Codable enum that decodes unrecognized values to a designated `unknownValue`
@@ -22,5 +23,21 @@ public extension YieldXyzUnknownTolerantEnum {
   init(from decoder: Decoder) throws {
     let rawValue = try decoder.singleValueContainer().decode(String.self)
     self = Self(rawValue: rawValue) ?? Self.unknownValue
+  }
+}
+
+/// Decodes Yield.xyz's `unsignedTransaction`, which is a string, an object (for some non-EVM chains),
+/// or `null`.
+enum YieldXyzUnsignedTransaction {
+  /// Returns a string as is, any other JSON value as its JSON text (keys sorted, slashes not
+  /// escaped), and `nil` when the key is missing or `null`.
+  static func decodeIfPresent<K: CodingKey>(from container: KeyedDecodingContainer<K>, forKey key: K) throws -> String? {
+    guard container.contains(key) else { return nil }
+    if try container.decodeNil(forKey: key) { return nil }
+    if let string = try? container.decode(String.self, forKey: key) { return string }
+    let value = try container.decode(AnyCodable.self, forKey: key)
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    return try String(decoding: encoder.encode(value), as: UTF8.self)
   }
 }

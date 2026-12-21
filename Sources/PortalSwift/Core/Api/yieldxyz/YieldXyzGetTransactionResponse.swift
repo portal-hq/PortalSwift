@@ -39,6 +39,8 @@ public struct YieldXyzGetTransactionRawResponse: Codable {
   public let createdAt: String
   public let broadcastedAt: String?
   public let signedTransaction: String?
+  /// The transaction to sign. Yield.xyz sends a string, or an object for some non-EVM chains, which
+  /// arrives here as its JSON text.
   public let unsignedTransaction: String?
   public let stepIndex: Int
   public let gasEstimate: String?
@@ -69,6 +71,27 @@ public struct YieldXyzGetTransactionRawResponse: Codable {
     self.unsignedTransaction = unsignedTransaction
     self.stepIndex = stepIndex
     self.gasEstimate = gasEstimate
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case id, title, network, status, type, hash, createdAt, broadcastedAt, signedTransaction, unsignedTransaction
+    case stepIndex, gasEstimate
+  }
+
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    self.id = try container.decode(String.self, forKey: .id)
+    self.title = try container.decode(String.self, forKey: .title)
+    self.network = try container.decode(String.self, forKey: .network)
+    self.status = try container.decode(YieldXyzActionTransactionStatus.self, forKey: .status)
+    self.type = try container.decode(YieldXyzActionTransactionType.self, forKey: .type)
+    self.hash = try container.decodeIfPresent(String.self, forKey: .hash)
+    self.createdAt = try container.decode(String.self, forKey: .createdAt)
+    self.broadcastedAt = try container.decodeIfPresent(String.self, forKey: .broadcastedAt)
+    self.signedTransaction = try container.decodeIfPresent(String.self, forKey: .signedTransaction)
+    self.unsignedTransaction = try YieldXyzUnsignedTransaction.decodeIfPresent(from: container, forKey: .unsignedTransaction)
+    self.stepIndex = try container.decode(Int.self, forKey: .stepIndex)
+    self.gasEstimate = try container.decodeIfPresent(String.self, forKey: .gasEstimate)
   }
 }
 

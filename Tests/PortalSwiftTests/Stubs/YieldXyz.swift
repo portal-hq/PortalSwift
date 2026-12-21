@@ -94,8 +94,8 @@ extension YieldXyzArgument {
 
 extension YieldXyzArguments {
   static func stub(
-    enter: YieldXyzArgument = .stub(),
-    exit: YieldXyzArgument = .stub(),
+    enter: YieldXyzArgument? = .stub(),
+    exit: YieldXyzArgument? = .stub(),
     manage: [String: AnyCodable]? = nil,
     balance: YieldXyzArgument? = nil
   ) -> Self {
@@ -146,7 +146,7 @@ extension YieldXyzOpportunity {
     id: String = "yield-1",
     network: String = "eip155:1",
     inputTokens: [YieldXyzToken] = [.stub()],
-    outputToken: YieldXyzToken = .stub(),
+    outputToken: YieldXyzToken? = .stub(),
     token: YieldXyzToken = .stub(),
     rewardRate: YieldXyzRewardRate = .stub(),
     statistics: YieldXyzStatistics? = .init(tvlUsd: "1000000", tvl: "1_000_000", uniqueUsers: 1000, averagePositionSizeUsd: "1000", averagePositionSize: "1"),
@@ -154,7 +154,7 @@ extension YieldXyzOpportunity {
     metadata: YieldXyzOpportunityMetadata = .stub(),
     mechanics: YieldXyzMechanics = .stub(),
     providerId: String = "provider-1",
-    tags: [String] = ["staking"]
+    tags: [String]? = ["staking"]
   ) -> Self {
     YieldXyzOpportunity(
       id: id,
@@ -391,15 +391,25 @@ extension YieldXyzManageYieldResponse {
 
 extension YieldXyzBalanceToken {
   static func stub(
-    address: String = "0x0000000000000000000000000000000000000000",
+    address: String? = "0x0000000000000000000000000000000000000000",
     symbol: String = "ETH",
     name: String = "Ethereum",
-    decimals: Int = 18,
+    decimals: Int? = 18,
     logoURI: String? = nil,
-    network: String = "eip155:1",
-    isPoints: Bool? = false
+    network: String? = "eip155:1",
+    isPoints: Bool? = false,
+    coinGeckoId: String? = nil
   ) -> Self {
-    YieldXyzBalanceToken(address: address, symbol: symbol, name: name, decimals: decimals, logoURI: logoURI, network: network, isPoints: isPoints)
+    YieldXyzBalanceToken(
+      address: address,
+      symbol: symbol,
+      name: name,
+      decimals: decimals,
+      logoURI: logoURI,
+      network: network,
+      isPoints: isPoints,
+      coinGeckoId: coinGeckoId
+    )
   }
 }
 
@@ -425,7 +435,7 @@ extension YieldXyzGetBalancesItem {
 }
 
 extension YieldXyzGetBalancesRawResponse {
-  static func stub(items: [YieldXyzGetBalancesItem] = [.stub()], errors: [String] = []) -> Self {
+  static func stub(items: [YieldXyzGetBalancesItem] = [.stub()], errors: [YieldXyzBalanceError] = []) -> Self {
     YieldXyzGetBalancesRawResponse(items: items, errors: errors)
   }
 }

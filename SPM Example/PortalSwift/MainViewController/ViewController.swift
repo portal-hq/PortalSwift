@@ -3064,7 +3064,10 @@ extension ViewController {
         if let rawResponse = response.data?.rawResponse {
           self.logger.info("Successfully retrieved yield balances")
           self.logger.info("Found \(rawResponse.items.count) yield positions")
-          self.logger.info("Errors: \(rawResponse.errors)")
+          self.logger.info("Errors: \(rawResponse.errors.count)")
+          for balanceError in rawResponse.errors {
+            self.logger.info("  \(balanceError.yieldId ?? "unknown yield"): \(balanceError.error ?? "unknown error")")
+          }
 
           if rawResponse.items.isEmpty {
             self.logger.info("No yield positions found for this address")
@@ -3396,8 +3399,8 @@ extension ViewController {
         self.logger.info("Type: \(balance.type)")
         self.logger.info("Is Earning: \(balance.isEarning?.description ?? "nil")")
         self.logger.info("Amount USD: \(balance.amountUsd ?? "nil")")
-        self.logger.info("Token: \(balance.token.name) (\(balance.token.address))")
-        self.logger.info("Network: \(balance.token.network)")
+        self.logger.info("Token: \(balance.token.name) (\(balance.token.address ?? "n/a"))")
+        self.logger.info("Network: \(balance.token.network ?? "n/a")")
       }
     }
   }

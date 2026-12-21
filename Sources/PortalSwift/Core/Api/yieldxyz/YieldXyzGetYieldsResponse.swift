@@ -46,7 +46,7 @@ public struct YieldXyzOpportunity: Codable {
   public let id: String
   public let network: String
   public let inputTokens: [YieldXyzToken]
-  public let outputToken: YieldXyzToken
+  public let outputToken: YieldXyzToken?
   public let token: YieldXyzToken
   public let rewardRate: YieldXyzRewardRate
   public let statistics: YieldXyzStatistics?
@@ -54,13 +54,22 @@ public struct YieldXyzOpportunity: Codable {
   public let metadata: YieldXyzOpportunityMetadata
   public let mechanics: YieldXyzMechanics
   public let providerId: String
-  public let tags: [String]
+  public let tags: [String]?
+  public let tokens: [YieldXyzToken]?
+  public let prime: Bool?
+  public let chainId: String?
+  public let state: [String: AnyCodable]?
+  public let risk: [String: AnyCodable]?
+  public let executionContracts: [String: AnyCodable]?
+  public let investmentSchedule: [String: AnyCodable]?
+  public let curator: [String: AnyCodable]?
+  public let feeConfigurations: [[String: AnyCodable]]?
 
   public init(
     id: String,
     network: String,
     inputTokens: [YieldXyzToken],
-    outputToken: YieldXyzToken,
+    outputToken: YieldXyzToken? = nil,
     token: YieldXyzToken,
     rewardRate: YieldXyzRewardRate,
     statistics: YieldXyzStatistics? = nil,
@@ -68,7 +77,16 @@ public struct YieldXyzOpportunity: Codable {
     metadata: YieldXyzOpportunityMetadata,
     mechanics: YieldXyzMechanics,
     providerId: String,
-    tags: [String]
+    tags: [String]? = nil,
+    tokens: [YieldXyzToken]? = nil,
+    prime: Bool? = nil,
+    chainId: String? = nil,
+    state: [String: AnyCodable]? = nil,
+    risk: [String: AnyCodable]? = nil,
+    executionContracts: [String: AnyCodable]? = nil,
+    investmentSchedule: [String: AnyCodable]? = nil,
+    curator: [String: AnyCodable]? = nil,
+    feeConfigurations: [[String: AnyCodable]]? = nil
   ) {
     self.id = id
     self.network = network
@@ -82,6 +100,15 @@ public struct YieldXyzOpportunity: Codable {
     self.mechanics = mechanics
     self.providerId = providerId
     self.tags = tags
+    self.tokens = tokens
+    self.prime = prime
+    self.chainId = chainId
+    self.state = state
+    self.risk = risk
+    self.executionContracts = executionContracts
+    self.investmentSchedule = investmentSchedule
+    self.curator = curator
+    self.feeConfigurations = feeConfigurations
   }
 }
 
@@ -219,6 +246,7 @@ public struct YieldXyzOpportunityMetadata: Codable {
   public let underMaintenance: Bool
   public let deprecated: Bool
   public let supportedStandards: [String]
+  public let supportsCampaigns: Bool?
 
   public init(
     name: String,
@@ -227,7 +255,8 @@ public struct YieldXyzOpportunityMetadata: Codable {
     documentation: String,
     underMaintenance: Bool,
     deprecated: Bool,
-    supportedStandards: [String]
+    supportedStandards: [String],
+    supportsCampaigns: Bool? = nil
   ) {
     self.name = name
     self.logoURI = logoURI
@@ -236,6 +265,7 @@ public struct YieldXyzOpportunityMetadata: Codable {
     self.underMaintenance = underMaintenance
     self.deprecated = deprecated
     self.supportedStandards = supportedStandards
+    self.supportsCampaigns = supportsCampaigns
   }
 }
 
@@ -357,23 +387,25 @@ public struct YieldXyzFee: Codable {
 public struct YieldXyzEntryLimits: Codable {
   public let minimum: String?
   public let maximum: String?
+  public let subsequentMinimum: String?
 
-  public init(minimum: String? = nil, maximum: String? = nil) {
+  public init(minimum: String? = nil, maximum: String? = nil, subsequentMinimum: String? = nil) {
     self.minimum = minimum
     self.maximum = maximum
+    self.subsequentMinimum = subsequentMinimum
   }
 }
 
 /// Arguments for yield operations
 public struct YieldXyzArguments: Codable {
-  public let enter: YieldXyzArgument
-  public let exit: YieldXyzArgument
+  public let enter: YieldXyzArgument?
+  public let exit: YieldXyzArgument?
   public let manage: [String: AnyCodable]?
   public let balance: YieldXyzArgument?
 
   public init(
-    enter: YieldXyzArgument,
-    exit: YieldXyzArgument,
+    enter: YieldXyzArgument? = nil,
+    exit: YieldXyzArgument? = nil,
     manage: [String: AnyCodable]? = nil,
     balance: YieldXyzArgument? = nil
   ) {
@@ -404,7 +436,8 @@ public struct YieldXyzArgumentField: Codable {
   public let required: Bool?
   public let options: [String]?
   public let optionsRef: String?
-  public let `default`: [String: AnyCodable]?
+  /// The field's default value: a string, an object, or `nil`.
+  public let `default`: AnyCodable?
   public let placeholder: String?
   public let minimum: String?
   public let maximum: String?
@@ -418,7 +451,7 @@ public struct YieldXyzArgumentField: Codable {
     required: Bool? = nil,
     options: [String]? = nil,
     optionsRef: String? = nil,
-    default: [String: AnyCodable]? = nil,
+    default: AnyCodable? = nil,
     placeholder: String? = nil,
     minimum: String? = nil,
     maximum: String? = nil,
