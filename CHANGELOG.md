@@ -34,6 +34,8 @@ Possible Types of changes include:
 - Ejecting a wallet throws `MpcError.walletModificationAlreadyInProgress` while a wallet is being generated, backed up, or recovered, and those operations throw it while an eject runs.
 - `PasskeyStorageError` gains `noPresentationAnchor`, and `PasskeyAuthError` gains `MissingAttestationObject` and `UnableToEncodeCredential`. If you switch exhaustively over them, add the new cases.
 - `.Passkey` backup, recovery, and eject check the presentation anchor when they start, not when the passkey prompt appears, so set it with `portal.setPasskeyAuthenticationAnchor(_:)` before calling them.
+- Meld (`portal.ramps.meld`) and Agg (`portal.predictionMarkets.agg`) calls throw `PortalRequestsError.clientError` with status 200 (inside `AggRequestError` for Agg) when the Portal API reports an error in a successful response, so `MeldApiError.from(_:)` and `AggApiError.from(_:)` read its message and `id`. Before, they threw a `DecodingError`, and `getNetworkPartnerCountryDefaults` returned no defaults.
+    - Agg's `buy`, `sell`, and `withdraw` throw that error as is, instead of `orderOutcomeUnknown` or `withdrawalOutcomeUnknown`.
 
 ### Removed
 

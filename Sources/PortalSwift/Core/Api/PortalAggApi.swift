@@ -123,13 +123,14 @@ public extension PortalAggApiProtocol {
 /// thrown as an `AggRequestError`, which carries the transport's error and the `X-Portal-Trace-Id`
 /// the request was sent with, where the other Portal API classes throw the transport's error
 /// itself: match `PortalRequestsError` on its `underlyingError`. Read the Portal error `id`, Agg's
-/// `details` and the trace id with `AggApiError.from(_:)`.
+/// `details` and the trace id with `AggApiError.from(_:)`. A 2xx whose body is a Portal error
+/// envelope (`{"error": ...}`) is thrown the same way, with status 200.
 ///
 /// `503 AGG_SESSION_REFRESH_IN_PROGRESS` is retried after 0.5, 1 and 2 seconds. The Portal API
 /// returns it before it calls Agg, or after Agg rejected the session, so the request did nothing and
 /// repeating it cannot trade or send twice. Limit orders, cancels, redemptions and withdrawals
 /// without a `requestId` still return it to the caller instead of retrying, as in the other Portal
-/// SDKs.
+/// SDKs. This retry never repeats an error envelope: the Portal API answered.
 public class PortalAggApi: PortalAggApiProtocol {
   static let defaultSessionRefreshRetryDelays: [TimeInterval] = [0.5, 1, 2]
 
@@ -504,8 +505,9 @@ public class PortalAggApi: PortalAggApiProtocol {
       let token = try PortalCredentialSupport.resolveToken(self.credentials)
       let traceId = generateTraceId()
       let request = PortalAPIRequest(url: url, method: httpMethod, payload: payload, bearerToken: token, traceId: traceId)
+      let data: Data
       do {
-        return try await requests.execute(request: request, mappingInResponse: ResponseType.self)
+        data = try await requests.execute(request: request, mappingInResponse: Data.self)
       } catch {
         if YieldXyzCancellation.isCancellation(error) {
           throw error
@@ -515,6 +517,14 @@ public class PortalAggApi: PortalAggApiProtocol {
           attempt += 1
           continue
         }
+        logger.error("PortalAggApi.\(method)() - Error (trace id \(traceId)): \(error.localizedDescription)")
+        throw AggRequestError(traceId: traceId, underlyingError: error)
+      }
+      // Outside the retry above: an error envelope is the Portal API's answer, so it is not repeated.
+      // It and a body that does not decode still carry this attempt's trace id.
+      do {
+        return try PortalIntegrationResponse.decode(ResponseType.self, from: data, url: url)
+      } catch {
         logger.error("PortalAggApi.\(method)() - Error (trace id \(traceId)): \(error.localizedDescription)")
         throw AggRequestError(traceId: traceId, underlyingError: error)
       }

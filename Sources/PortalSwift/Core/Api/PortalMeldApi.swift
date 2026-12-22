@@ -78,7 +78,8 @@ public extension PortalMeldApiProtocol {
 /// All endpoints sit under `/api/v3/clients/me/integrations/meld/*`, require the client credential as
 /// a bearer token, and return `{ "data": ... }`. Meld must be enabled for the environment in the
 /// Portal Dashboard. Failures are thrown as the transport reports them (`PortalRequestsError`); read
-/// the status, message and `meldCustomerId` with `MeldApiError.from(_:)`.
+/// the status, message and `meldCustomerId` with `MeldApiError.from(_:)`. A 2xx whose body is a
+/// Portal error envelope (`{"error": ...}`) is thrown the same way, with status 200.
 public class PortalMeldApi: PortalMeldApiProtocol {
   /// Resolved per request and never cached, so a session rotated or invalidated underneath
   /// this instance is honoured on the next call. Shared by identity with the owning `PortalApi`.
@@ -321,7 +322,8 @@ public class PortalMeldApi: PortalMeldApiProtocol {
       // next call and a dead one fails before anything reaches the wire.
       let token = try PortalCredentialSupport.resolveToken(self.credentials)
       let portalRequest = PortalAPIRequest(url: url, bearerToken: token)
-      return try await requests.execute(request: portalRequest, mappingInResponse: ResponseType.self)
+      let data = try await requests.execute(request: portalRequest, mappingInResponse: Data.self)
+      return try PortalIntegrationResponse.decode(ResponseType.self, from: data, url: url)
     } catch {
       logger.error("PortalMeldApi.\(method)() - Error: \(error.localizedDescription)")
       throw error
@@ -337,7 +339,8 @@ public class PortalMeldApi: PortalMeldApiProtocol {
       let url = try requestBuilder.makeUrl(path: path())
       let token = try PortalCredentialSupport.resolveToken(self.credentials)
       let portalRequest = PortalAPIRequest(url: url, method: .post, payload: payload, bearerToken: token)
-      return try await requests.execute(request: portalRequest, mappingInResponse: ResponseType.self)
+      let data = try await requests.execute(request: portalRequest, mappingInResponse: Data.self)
+      return try PortalIntegrationResponse.decode(ResponseType.self, from: data, url: url)
     } catch {
       logger.error("PortalMeldApi.\(method)() - Error: \(error.localizedDescription)")
       throw error
