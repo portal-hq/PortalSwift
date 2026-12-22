@@ -589,6 +589,67 @@ extension PortalHypernativeApiTests {
     XCTAssertNil(traces[1].status)
   }
 
+  func testScanEVMTx_decodesParsedActionAmountsAboveInt64() async throws {
+    // `decimalValue` is in base units, so 10 ETH in wei does not fit a 64-bit integer.
+    requestsSpy.returnData = Data("""
+    {
+      "data": {
+        "rawResponse": {
+          "success": true,
+          "data": {
+            "recommendation": "accept",
+            "parsedActions": {
+              "ethValues": [{ "amount": 10, "decimals": 18, "decimalValue": 10000000000000000000, "decimalValueExact": "10000000000000000000" }],
+              "tokenValues": [{ "amount": 1000, "decimals": 18, "decimalValue": 1e+21 }],
+              "nftValues": [{ "decimalValue": 1, "decimalValueExact": "1" }]
+            }
+          },
+          "error": null
+        }
+      }
+    }
+    """.utf8)
+
+    let response = try await sut.scanEVMTx(request: .stub())
+
+    let actions = try XCTUnwrap(response.data?.rawResponse.data?.parsedActions)
+    XCTAssertEqual(actions.ethValues?.first?.decimalValue, 1.0e19)
+    XCTAssertEqual(actions.ethValues?.first?.decimalValueExact, "10000000000000000000")
+    XCTAssertEqual(actions.tokenValues?.first?.decimalValue, 1.0e21)
+    XCTAssertNil(actions.tokenValues?.first?.decimalValueExact)
+    XCTAssertEqual(actions.nftValues?.first?.decimalValue, 1)
+  }
+
+  func testScanEVMTx_decodesApprovalTokenIdsOfAnySize() async throws {
+    // An NFT token ID is a uint256, so it can be far above `Int.max`.
+    requestsSpy.returnData = Data("""
+    {
+      "data": {
+        "rawResponse": {
+          "success": true,
+          "data": {
+            "recommendation": "warn",
+            "parsedActions": {
+              "approval": [
+                { "tokenSymbol": "BAYC", "tokenId": 1234, "isNft": true },
+                { "tokenSymbol": "ENS", "tokenId": 1.157920892373162e+77, "isNft": true },
+                { "tokenSymbol": "ENS", "tokenId": "0x03aa", "isNft": true },
+                { "tokenSymbol": "USDC", "isNft": false }
+              ]
+            }
+          },
+          "error": null
+        }
+      }
+    }
+    """.utf8)
+
+    let response = try await sut.scanEVMTx(request: .stub())
+
+    let approvals = try XCTUnwrap(response.data?.rawResponse.data?.parsedActions?.approval)
+    XCTAssertEqual(approvals.map(\.tokenId), [.number(1234), .number(1.157920892373162e77), .string("0x03aa"), nil])
+  }
+
   func testScanURL_decodesFlagsSeverityAndRecommendation() async throws {
     requestsSpy.returnData = Data("""
     {
@@ -681,6 +742,7 @@ extension PortalHypernativeApiTests {
     XCTAssertEqual(riskData.assessmentPolicyName, "Default Policy")
     XCTAssertNil(riskData.balanceChanges)
     XCTAssertEqual(riskData.findings?.first?.relatedAssets?.count, 2)
+    XCTAssertEqual(riskData.parsedActions?.approval?.first?.tokenId, .number(0))
     let trace = try XCTUnwrap(riskData.trace?.first)
     XCTAssertEqual(trace.value, .number(0))
     XCTAssertEqual(trace.valueExact, "0")

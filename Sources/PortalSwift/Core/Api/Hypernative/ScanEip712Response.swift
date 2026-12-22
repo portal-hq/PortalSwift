@@ -56,7 +56,8 @@ public struct ScanEip712ApprovalItem: Codable {
   public let amountInUsd: Double?
   public let amount: Double?
   public let amountAfterDecimals: Double?
-  public let tokenId: Int?
+  /// The NFT's token ID, as a number or a string. A number above 2^53 may have been rounded.
+  public let tokenId: ScanTraceValue?
   public let owner: String?
   public let spender: String?
   public let isNft: Bool?

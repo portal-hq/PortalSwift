@@ -190,6 +190,37 @@ extension ScanEip712CodableTests {
     XCTAssertEqual(traces[1].status, false)
   }
 
+  func test_scanEip712Response_decodesApprovalTokenIdsOfAnySize() throws {
+    // An NFT token ID is a uint256, so it can be far above `Int.max`.
+    let json = """
+    {
+      "data": {
+        "rawResponse": {
+          "success": true,
+          "data": {
+            "recommendation": "warn",
+            "parsedActions": {
+              "approval": [
+                { "tokenSymbol": "BAYC", "tokenId": 1234, "isNft": true },
+                { "tokenSymbol": "ENS", "tokenId": 1.157920892373162e+77, "isNft": true },
+                { "tokenSymbol": "ENS", "tokenId": "0x03aa", "isNft": true }
+              ]
+            }
+          },
+          "error": null
+        }
+      }
+    }
+    """
+
+    let decoded = try decoder.decode(ScanEip712Response.self, from: Data(json.utf8))
+    let reencoded = try decoder.decode(ScanEip712Response.self, from: encoder.encode(decoded))
+
+    let expected: [ScanTraceValue?] = [.number(1234), .number(1.157920892373162e77), .string("0x03aa")]
+    XCTAssertEqual(decoded.data?.rawResponse.data?.parsedActions?.approval?.map(\.tokenId), expected)
+    XCTAssertEqual(reencoded.data?.rawResponse.data?.parsedActions?.approval?.map(\.tokenId), expected)
+  }
+
   func test_scanTraceValue_reencodesEachShapeToTheSameLiteral() throws {
     for literal in [#""1000""#, "1", "1.5"] {
       let decoded = try decoder.decode(ScanTraceValue.self, from: Data(literal.utf8))

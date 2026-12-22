@@ -37,9 +37,10 @@ Possible Types of changes include:
 - Ejecting a wallet throws `MpcError.walletModificationAlreadyInProgress` while a wallet is being generated, backed up, or recovered, and those operations throw it while an eject runs.
 - `PasskeyStorageError` gains `noPresentationAnchor`, and `PasskeyAuthError` gains `MissingAttestationObject` and `UnableToEncodeCredential`. If you switch exhaustively over them, add the new cases.
 - `.Passkey` backup, recovery, and eject check the presentation anchor when they start, not when the passkey prompt appears, so set it with `portal.setPasskeyAuthenticationAnchor(_:)` before calling them.
+- **Breaking:** `YieldXyzError` gains `invalidUnsignedTransaction`, so exhaustive `switch` statements over it need updating.
 - **Breaking:** Some integration response properties are now optional or have a wider type, to match what the providers return.
     - Blockaid: validation feature `entity` is `AnyCodable?`; URL-scan `maliciousScore` and attack `score` and `threshold` are `Double?`; asset diff `assetType` is optional; and `exposures`, EVM simulation and Solana account-summary `totalUsdExposure`, Solana `errorDetails`, Solana delegation and ownership diffs, and token attack-type `features` hold `AnyCodable` values.
-    - Hypernative: EVM and EIP-712 trace `value` is a `ScanTraceValue`, with the exact amount in `valueExact`; Solana trace `status` is a `ScanSolanaTraceStatus`; trace `extraInfo` holds `AnyCodable` values; and NFT and token `chain`, and NFT `evmChainId`, are optional.
+    - Hypernative: EVM and EIP-712 trace `value` is a `ScanTraceValue`, with the exact amount in `valueExact`; Solana trace `status` is a `ScanSolanaTraceStatus`; trace `extraInfo` holds `AnyCodable` values; EVM and Solana parsed-action `decimalValue` is `Double?`, with the exact amount in `decimalValueExact`; EVM and EIP-712 approval `tokenId` is a `ScanTraceValue?`; and NFT and token `chain`, and NFT `evmChainId`, are optional.
     - Yield.xyz: opportunity `outputToken`, `tags`, and `arguments.enter` and `.exit` are optional; argument field `default` is `AnyCodable?`; balance token `address`, `decimals`, and `network` are optional; and balances `errors` is `[YieldXyzBalanceError]`.
     - Noah: `NoahFormNextStepType` accepts any step type, so a `switch` over it needs a `default`, and `init(rawValue:)` no longer returns an optional; payout condition `destinationAddress` is optional.
     - Meld: service-provider customer `customerId` is optional.
@@ -58,6 +59,8 @@ Possible Types of changes include:
 
 - `.Passkey` backup, recovery, and eject no longer hang when no presentation anchor is set. They throw `PasskeyStorageError.noPresentationAnchor`, and later wallet operations no longer fail with `MpcError.walletModificationAlreadyInProgress`.
 - With presignatures on, when Portal refuses a send's fallback sign over its idempotency key, the thrown `PortalMpcError` keeps the rejection's `id` and its `message` now also says how the presignature attempt ended, which was previously only logged.
+- Hypernative scans with large parsed-action amounts or NFT token IDs no longer fail to decode.
+- Yield.xyz `deposit` and `withdraw` keep a transaction `value` that Yield.xyz sends as a number. They check every EVM transaction before signing the first, and throw `YieldXyzError.invalidUnsignedTransaction` when a `value` or `data` can't be signed as sent.
 
 ### Improved
 

@@ -98,6 +98,16 @@ enum YieldXyzEvmTransactionParams {
     return "0x" + (trimmed.isEmpty ? "0" : String(trimmed))
   }
 
+  /// A quantity decoded from JSON as canonical hex, or `nil` when it is absent or is not a valid
+  /// quantity. A number is valid only when it is whole, not negative, and at most 2^53 - 1: JSON
+  /// numbers above that may already have been rounded.
+  static func quantityHexOrNil(_ quantity: Any?) -> String? {
+    guard case let .value(value) = readQuantity(quantity) else {
+      return nil
+    }
+    return canonicalQuantityHex(value)
+  }
+
   /// A CAIP-2 chain id in the `eip155` namespace with a canonical decimal reference.
   static func isEvmChainId(_ chainId: String) -> Bool {
     guard chainId.hasPrefix("eip155:") else {

@@ -83,10 +83,14 @@ public struct ScanSolanaParsedActionItem: Codable {
   public let from: String?
   public let to: String?
   public let decimals: Int?
-  public let decimalValue: Int?
+  /// The amount in the token's base units, as Hypernative's JSON number. Above 2^53 it may have been
+  /// rounded; `decimalValueExact` carries the exact amount when Hypernative sends it.
+  public let decimalValue: Double?
   public let callIndex: Int?
   public let price: Double?
   public let priceSource: String?
+  /// The exact `decimalValue` as a string, when Hypernative sends it.
+  public let decimalValueExact: String?
 }
 
 public struct ScanSolanaTrace: Codable {

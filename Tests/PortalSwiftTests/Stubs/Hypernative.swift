@@ -726,10 +726,11 @@ extension ScanEVMParsedActionItem {
     from: String? = "0x7C01728004d3F2370C1BBC36a4Ad680fE6FE8729",
     to: String? = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     decimals: Int? = 6,
-    decimalValue: Int? = nil,
+    decimalValue: Double? = nil,
     callIndex: Int? = 0,
     price: Double? = nil,
-    priceSource: String? = nil
+    priceSource: String? = nil,
+    decimalValueExact: String? = nil
   ) -> Self {
     ScanEVMParsedActionItem(
       amountInUsd: amountInUsd,
@@ -740,7 +741,8 @@ extension ScanEVMParsedActionItem {
       decimalValue: decimalValue,
       callIndex: callIndex,
       price: price,
-      priceSource: priceSource
+      priceSource: priceSource,
+      decimalValueExact: decimalValueExact
     )
   }
 }
@@ -756,7 +758,7 @@ extension ScanEVMApprovalItem {
     amountInUsd: Double? = 100.0,
     amount: Double? = 100.0,
     amountAfterDecimals: Double? = nil,
-    tokenId: Int? = nil,
+    tokenId: ScanTraceValue? = nil,
     owner: String? = "0x7C01728004d3F2370C1BBC36a4Ad680fE6FE8729",
     spender: String? = "0x67beb4dd770a9c2cbc7133ba428b9eecdcf09186",
     isNft: Bool? = false,
@@ -979,7 +981,7 @@ extension ScanEip712ApprovalItem {
     amountInUsd: Double? = 100.0,
     amount: Double? = 100.0,
     amountAfterDecimals: Double? = nil,
-    tokenId: Int? = nil,
+    tokenId: ScanTraceValue? = nil,
     owner: String? = "0x7C01728004d3F2370C1BBC36a4Ad680fE6FE8729",
     spender: String? = "0x67beb4dd770a9c2cbc7133ba428b9eecdcf09186",
     isNft: Bool? = false,
@@ -1105,10 +1107,11 @@ extension ScanSolanaParsedActionItem {
     from: String? = "0x123",
     to: String? = "0x456",
     decimals: Int? = 9,
-    decimalValue: Int? = nil,
+    decimalValue: Double? = nil,
     callIndex: Int? = 0,
     price: Double? = nil,
-    priceSource: String? = nil
+    priceSource: String? = nil,
+    decimalValueExact: String? = nil
   ) -> Self {
     ScanSolanaParsedActionItem(
       amountInUsd: amountInUsd,
@@ -1119,7 +1122,8 @@ extension ScanSolanaParsedActionItem {
       decimalValue: decimalValue,
       callIndex: callIndex,
       price: price,
-      priceSource: priceSource
+      priceSource: priceSource,
+      decimalValueExact: decimalValueExact
     )
   }
 }

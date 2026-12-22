@@ -96,10 +96,14 @@ public struct ScanEVMParsedActionItem: Codable {
   public let from: String?
   public let to: String?
   public let decimals: Int?
-  public let decimalValue: Int?
+  /// The amount in the token's base units, as Hypernative's JSON number. Above 2^53 it may have been
+  /// rounded; `decimalValueExact` carries the exact amount when Hypernative sends it.
+  public let decimalValue: Double?
   public let callIndex: Int?
   public let price: Double?
   public let priceSource: String?
+  /// The exact `decimalValue` as a string, when Hypernative sends it.
+  public let decimalValueExact: String?
 }
 
 public struct ScanEVMApprovalItem: Codable {
@@ -112,7 +116,8 @@ public struct ScanEVMApprovalItem: Codable {
   public let amountInUsd: Double?
   public let amount: Double?
   public let amountAfterDecimals: Double?
-  public let tokenId: Int?
+  /// The NFT's token ID, as a number or a string. A number above 2^53 may have been rounded.
+  public let tokenId: ScanTraceValue?
   public let owner: String?
   public let spender: String?
   public let isNft: Bool?
@@ -135,7 +140,7 @@ public struct ScanEVMTrace: Codable {
   public let valueExact: String?
 }
 
-/// A trace's `value` on an EVM or EIP-712 scan, which Hypernative sends as a string or a number.
+/// A trace's `value` or an approval's `tokenId` on an EVM or EIP-712 scan, as a string or a number.
 ///
 /// A number may have been rounded; `valueExact` on the trace carries the exact amount when
 /// Hypernative sends it.

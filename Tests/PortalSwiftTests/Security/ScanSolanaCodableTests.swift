@@ -665,6 +665,21 @@ extension ScanSolanaCodableTests {
     XCTAssertNil(try decoder.decode(ScanSolanaTrace.self, from: Data(withoutExact.utf8)).valueExact)
   }
 
+  func test_scanSolanaParsedActionItem_decodesAmountsAboveInt64() throws {
+    // A Solana amount is a u64 in base units, so it can be above `Int.max`.
+    let json = """
+    { "amount": 18446744073.709553, "decimals": 9, "decimalValue": 18446744073709551615, "decimalValueExact": "18446744073709551615" }
+    """
+
+    let decoded = try decoder.decode(ScanSolanaParsedActionItem.self, from: Data(json.utf8))
+    let reencoded = try decoder.decode(ScanSolanaParsedActionItem.self, from: encoder.encode(decoded))
+
+    XCTAssertEqual(decoded.decimalValue, 1.8446744073709552e19)
+    XCTAssertEqual(decoded.decimalValueExact, "18446744073709551615")
+    XCTAssertEqual(reencoded.decimalValue, decoded.decimalValue)
+    XCTAssertEqual(reencoded.decimalValueExact, decoded.decimalValueExact)
+  }
+
   func test_scanSolanaTraceStatus_reencodesEachShapeToTheSameLiteral() throws {
     for literal in ["true", "false", "1", #""True""#] {
       let decoded = try decoder.decode(ScanSolanaTraceStatus.self, from: Data(literal.utf8))
@@ -698,6 +713,9 @@ extension ScanSolanaCodableTests {
     XCTAssertEqual(riskData.assessmentPolicyId, "00000000-0000-4000-8000-000000000003")
     XCTAssertEqual(riskData.assessmentPolicyName, "Default Policy")
     XCTAssertEqual(riskData.balanceChanges?.count, 2)
+    let transfer = try XCTUnwrap(riskData.parsedActions?.ethValues?.first)
+    XCTAssertEqual(transfer.decimalValue, 6716)
+    XCTAssertEqual(transfer.decimalValueExact, "6716")
     let traces = try XCTUnwrap(riskData.trace)
     XCTAssertEqual(traces.count, 5)
     XCTAssertEqual(traces.map(\.status), Array(repeating: .string("True"), count: 5))

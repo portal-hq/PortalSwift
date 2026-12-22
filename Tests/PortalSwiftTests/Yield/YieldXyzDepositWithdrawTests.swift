@@ -249,6 +249,111 @@ extension YieldXyzDepositWithdrawTests {
   }
 }
 
+// MARK: - EVM value and data (SDK-305)
+
+extension YieldXyzDepositWithdrawTests {
+  func test_deposit_evmValueInEveryValidForm_isSignedAsSent() async throws {
+    // Yield.xyz sends a hex string or no value. A whole number that JSON carries exactly is converted.
+    let cases = [
+      ("", "0x0"),
+      (#","value":null"#, "0x0"),
+      (#","value":"0xde0b6b3a7640000""#, "0xde0b6b3a7640000"),
+      (#","value":0"#, "0x0"),
+      (#","value":1"#, "0x1"),
+      (#","value":1000000"#, "0xf4240"),
+      (#","value":9007199254740991"#, "0x1fffffffffffff")
+    ]
+    for (value, signed) in cases {
+      let param = try await signedEvmParam(unsigned: #"{"to":"0xcontract","data":"0xabcdef"\#(value)}"#)
+      XCTAssertEqual(param.value, signed, value)
+      XCTAssertEqual(param.data, "0xabcdef", value)
+    }
+  }
+
+  func test_deposit_evmTransactionWithoutData_isSignedWithEmptyCalldata() async throws {
+    for data in ["", #","data":null"#] {
+      let param = try await signedEvmParam(unsigned: #"{"to":"0xcontract","value":"0x1"\#(data)}"#)
+      XCTAssertEqual(param.data, "", data)
+      XCTAssertEqual(param.value, "0x1", data)
+    }
+  }
+
+  func test_deposit_evmTransaction_keepsItsFeeFields() async throws {
+    let param = try await signedEvmParam(unsigned: evmUnsignedTransaction())
+
+    XCTAssertEqual(param.from, "0xwalletaddress")
+    XCTAssertEqual(param.to, "0xcontract")
+    XCTAssertEqual(param.gas, "0x5208")
+    XCTAssertEqual(param.maxFeePerGas, "0x3b9aca00")
+    XCTAssertEqual(param.maxPriorityFeePerGas, "0x3b9aca00")
+    XCTAssertNil(param.nonce)
+  }
+
+  func test_deposit_evmValueOrDataThatCannotBeSignedAsSent_throwsBeforeSigningAnyStep() async throws {
+    let cases = [
+      (#""value":1000000000000000000"#, "value"),
+      (#""value":1.5"#, "value"),
+      (#""value":-1"#, "value"),
+      (#""value":true"#, "value"),
+      (#""value":false"#, "value"),
+      (#""value":{"hex":"0x1"}"#, "value"),
+      (#""data":["0xabcdef"]"#, "data"),
+      (#""data":0"#, "data")
+    ]
+    for (field, name) in cases {
+      let tx0 = YieldXyzActionTransaction.stub(id: "tx-0", unsignedTransaction: evmUnsignedTransaction(), stepIndex: 0)
+      let tx1 = YieldXyzActionTransaction.stub(id: "tx-1", unsignedTransaction: #"{"to":"0xcontract",\#(field)}"#, stepIndex: 1)
+      apiMock.enterYieldReturnValue = makeEnterResponse(transactions: [tx0, tx1])
+
+      do {
+        _ = try await yieldXyz.deposit(params: YieldDepositParams(target: .yieldId("yield-1"), amount: "0.1"), options: fastOptions)
+        XCTFail("Expected an error for \(field)")
+      } catch {
+        XCTAssertEqual(error as? YieldXyzError, .invalidUnsignedTransaction("\(name) for tx-1"), field)
+      }
+    }
+    XCTAssertEqual(portalMock.sendCalls, 0)
+  }
+
+  func test_deposit_laterEvmStepThatIsNotJson_throwsBeforeSigningAnyStep() async throws {
+    let tx0 = YieldXyzActionTransaction.stub(id: "tx-0", unsignedTransaction: evmUnsignedTransaction(), stepIndex: 0)
+    let tx1 = YieldXyzActionTransaction.stub(id: "tx-1", unsignedTransaction: "not json", stepIndex: 1)
+    apiMock.enterYieldReturnValue = makeEnterResponse(transactions: [tx0, tx1])
+
+    do {
+      _ = try await yieldXyz.deposit(params: YieldDepositParams(target: .yieldId("yield-1"), amount: "0.1"), options: fastOptions)
+      XCTFail("Expected an error")
+    } catch {
+      XCTAssertEqual(error as? YieldXyzError, .missingTransactionField("to"))
+    }
+    XCTAssertEqual(portalMock.sendCalls, 0)
+  }
+
+  func test_withdraw_evmValueThatCannotBeSignedAsSent_throwsBeforeSigning() async throws {
+    let tx = YieldXyzActionTransaction.stub(
+      id: "tx-0", type: .UNSTAKE, unsignedTransaction: #"{"to":"0xcontract","value":1000000000000000000}"#, stepIndex: 0
+    )
+    apiMock.exitYieldReturnValue = makeExitResponse(transactions: [tx])
+
+    do {
+      _ = try await yieldXyz.withdraw(params: YieldWithdrawParams(target: .yieldId("yield-1"), amount: "0.1"), options: fastOptions)
+      XCTFail("Expected an error")
+    } catch {
+      XCTAssertEqual(error as? YieldXyzError, .invalidUnsignedTransaction("value for tx-0"))
+    }
+    XCTAssertEqual(portalMock.sendCalls, 0)
+  }
+
+  /// Deposits with one EVM step and returns the transaction that reached the signer.
+  private func signedEvmParam(unsigned: String) async throws -> ETHTransactionParam {
+    apiMock.enterYieldReturnValue = makeEnterResponse(transactions: [.stub(unsignedTransaction: unsigned, stepIndex: 0)])
+    let sent = portalMock.sendCalls
+    _ = try await yieldXyz.deposit(params: YieldDepositParams(target: .yieldId("yield-1"), amount: "0.1"), options: fastOptions)
+    XCTAssertEqual(portalMock.sendCalls, sent + 1)
+    return try XCTUnwrap(portalMock.lastEthParam)
+  }
+}
+
 // MARK: - Solana
 
 extension YieldXyzDepositWithdrawTests {
