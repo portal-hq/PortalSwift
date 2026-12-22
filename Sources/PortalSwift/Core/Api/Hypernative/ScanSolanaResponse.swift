@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import AnyCodable
 import Foundation
 
 // MARK: - ScanSolanaResponse
@@ -38,6 +39,8 @@ public struct ScanSolanaRiskData: Codable {
   public let blockNumber: Int?
   public let trace: [ScanSolanaTrace]?
   public let riIds: [String]?
+  public let assessmentPolicyId: String?
+  public let assessmentPolicyName: String?
 }
 
 // MARK: - Solana-Specific Response Types
@@ -80,10 +83,14 @@ public struct ScanSolanaParsedActionItem: Codable {
   public let from: String?
   public let to: String?
   public let decimals: Int?
-  public let decimalValue: Int?
+  /// The amount in the token's base units, as Hypernative's JSON number. Above 2^53 it may have been
+  /// rounded; `decimalValueExact` carries the exact amount when Hypernative sends it.
+  public let decimalValue: Double?
   public let callIndex: Int?
   public let price: Double?
   public let priceSource: String?
+  /// The exact `decimalValue` as a string, when Hypernative sends it.
+  public let decimalValueExact: String?
 }
 
 public struct ScanSolanaTrace: Codable {
@@ -93,9 +100,40 @@ public struct ScanSolanaTrace: Codable {
   public let callType: String?
   public let value: Int?
   public let traceAddress: [Int]?
-  public let status: String?
+  public let status: ScanSolanaTraceStatus?
   public let callInput: ScanSolanaTraceCallInput?
-  public let extraInfo: [String: String]?
+  public let extraInfo: [String: AnyCodable]?
+  /// The exact value as a string, when Hypernative sends it.
+  public let valueExact: String?
+}
+
+/// A Solana trace's `status`, which Hypernative sends as a boolean, a number, or a string.
+public enum ScanSolanaTraceStatus: Codable, Equatable {
+  case bool(Bool)
+  case number(Double)
+  case string(String)
+
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    if let boolValue = try? container.decode(Bool.self) {
+      self = .bool(boolValue)
+    } else if let numberValue = try? container.decode(Double.self) {
+      self = .number(numberValue)
+    } else if let stringValue = try? container.decode(String.self) {
+      self = .string(stringValue)
+    } else {
+      self = .string("")
+    }
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var container = encoder.singleValueContainer()
+    switch self {
+    case .bool(let value): try container.encode(value)
+    case .number(let value): try container.encode(value)
+    case .string(let value): try container.encode(value)
+    }
+  }
 }
 
 public enum ScanSolanaFuncId: Codable {
@@ -111,6 +149,7 @@ public enum ScanSolanaFuncId: Codable {
       self = .string("")
     }
   }
+
   public func encode(to encoder: Encoder) throws {
     var container = encoder.singleValueContainer()
     switch self {

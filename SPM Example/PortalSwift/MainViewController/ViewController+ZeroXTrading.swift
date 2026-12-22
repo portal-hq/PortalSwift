@@ -89,13 +89,21 @@ extension ViewController {
         guard let data = quoteResponse.data else {
           throw NSError(domain: "ZeroXError", code: -1, userInfo: [NSLocalizedDescriptionKey: "No data in response"])
         }
-        let transaction = data.rawResponse.transaction
+        guard let transaction = data.rawResponse.transaction,
+              let transactionTo = transaction.to,
+              let transactionData = transaction.data
+        else {
+          self.logger.warning("ViewController.handleZeroXTrading() - ⚠️ No liquidity for this quote, so there is no transaction to send.")
+          self.showStatusView(message: "\(self.failureStatus) No liquidity for this quote")
+          self.stopLoading()
+          return
+        }
         let transactionDict: [String: Any] = [
-          "data": transaction.data,
+          "data": transactionData,
           "from": transaction.from,
           "gas": transaction.gas,
           "gasPrice": transaction.gasPrice,
-          "to": transaction.to,
+          "to": transactionTo,
           "value": transaction.value
         ]
 
@@ -355,7 +363,7 @@ extension ViewController {
         self.logger.info("    Integrator Fee: \(integratorFee.amount ?? "N/A") \(integratorFee.token ?? "N/A")")
       }
       if let zeroExFee = fees.zeroExFee {
-        self.logger.info("    ZeroEx Fee: \(zeroExFee.feeAmount ?? "N/A") \(zeroExFee.feeToken ?? "N/A")")
+        self.logger.info("    ZeroEx Fee: \(zeroExFee.amount ?? "N/A") \(zeroExFee.token ?? "N/A")")
       }
       if let gasFee = fees.gasFee {
         self.logger.info("    Gas Fee: \(gasFee.amount ?? "N/A") \(gasFee.token ?? "N/A")")
@@ -404,11 +412,13 @@ extension ViewController {
       self.logger.info("  Min Buy Amount: \(minBuyAmount)")
     }
 
-    self.logger.info("  Transaction:")
-    self.logger.info("    To: \(data.rawResponse.transaction.to)")
-    self.logger.info("    From: \(data.rawResponse.transaction.from)")
-    self.logger.info("    Value: \(data.rawResponse.transaction.value)")
-    self.logger.info("    Gas: \(data.rawResponse.transaction.gas)")
+    if let transaction = data.rawResponse.transaction {
+      self.logger.info("  Transaction:")
+      self.logger.info("    To: \(transaction.to ?? "N/A")")
+      self.logger.info("    From: \(transaction.from)")
+      self.logger.info("    Value: \(transaction.value)")
+      self.logger.info("    Gas: \(transaction.gas)")
+    }
 
     if let issues = data.rawResponse.issues {
       self.logger.warning("  Issues:")

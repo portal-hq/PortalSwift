@@ -85,7 +85,7 @@ extension ZeroXPriceRequest {
 extension ZeroXSourcesRawResponse {
   static func stub(
     sources: [String] = ["Uniswap", "Sushiswap", "Curve", "Balancer"],
-    zid: String = "0xcb8b525805920333079a1625"
+    zid: String? = "0xcb8b525805920333079a1625"
   ) -> Self {
     ZeroXSourcesRawResponse(sources: sources, zid: zid)
   }
@@ -111,11 +111,11 @@ extension ZeroXSourcesResponse {
 
 extension ZeroXTransaction {
   static func stub(
-    data: String = "0x1234567890abcdef",
+    data: String? = "0x1234567890abcdef",
     from: String = "0x1234567890abcdef1234567890abcdef12345678",
     gas: String = "21000",
     gasPrice: String = "50000000000",
-    to: String = "0xdef171fe48cf0115b1d80b88dc8eab59176fee57",
+    to: String? = "0xdef171fe48cf0115b1d80b88dc8eab59176fee57",
     value: String = "1000000000000000000"
   ) -> Self {
     ZeroXTransaction(
@@ -178,26 +178,10 @@ extension ZeroXFeeDetail {
   }
 }
 
-extension ZeroXZeroExFeeDetail {
-  static func stub(
-    billingType: String? = "on-chain",
-    feeAmount: String? = "500000000000000",
-    feeToken: String? = "0x0000000000000000000000000000000000000000",
-    feeType: String? = "volume"
-  ) -> Self {
-    ZeroXZeroExFeeDetail(
-      billingType: billingType,
-      feeAmount: feeAmount,
-      feeToken: feeToken,
-      feeType: feeType
-    )
-  }
-}
-
 extension ZeroXFees {
   static func stub(
     integratorFee: ZeroXFeeDetail? = nil,
-    zeroExFee: ZeroXZeroExFeeDetail? = nil,
+    zeroExFee: ZeroXFeeDetail? = nil,
     gasFee: ZeroXFeeDetail? = .stub()
   ) -> Self {
     ZeroXFees(
@@ -224,7 +208,7 @@ extension ZeroXQuoteRawResponse {
     sellToken: String? = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
     tokenMetadata: ZeroXTokenMetadata? = nil,
     totalNetworkFee: String? = "50011696133192",
-    transaction: ZeroXTransaction = .stub()
+    transaction: ZeroXTransaction? = .stub()
   ) -> Self {
     ZeroXQuoteRawResponse(
       blockNumber: blockNumber,

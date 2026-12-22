@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import AnyCodable
 import Foundation
 
 // MARK: - ScanEip712Response
@@ -34,6 +35,8 @@ public struct ScanEip712RiskData: Codable {
   public let trace: [ScanEip712Trace]?
   public let riIds: [String]?
   public let parsedActions: ScanEip712ParsedActions?
+  public let assessmentPolicyId: String?
+  public let assessmentPolicyName: String?
 }
 
 // MARK: - EIP-712 Specific Types
@@ -53,7 +56,8 @@ public struct ScanEip712ApprovalItem: Codable {
   public let amountInUsd: Double?
   public let amount: Double?
   public let amountAfterDecimals: Double?
-  public let tokenId: Int?
+  /// The NFT's token ID, as a number or a string. A number above 2^53 may have been rounded.
+  public let tokenId: ScanTraceValue?
   public let owner: String?
   public let spender: String?
   public let isNft: Bool?
@@ -74,9 +78,11 @@ public struct ScanEip712Trace: Codable {
   public let to: String?
   public let funcId: String?
   public let callType: String?
-  public let value: Int?
+  public let value: ScanTraceValue?
   public let traceAddress: [Int]?
   public let status: Bool?
   public let callInput: String?
-  public let extraInfo: [String: String]?
+  public let extraInfo: [String: AnyCodable]?
+  /// The exact value as a string, when Hypernative sends it.
+  public let valueExact: String?
 }

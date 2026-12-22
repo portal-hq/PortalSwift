@@ -23,10 +23,14 @@ public struct NoahTransactionBreakdownItem: Codable {
   /// One of `"ChannelFee"`, `"BusinessFee"`, or `"Remaining"`.
   public let type: String
   public let amount: String
+  public let fixedAmount: String?
+  public let variableAmount: String?
 
-  public init(type: String, amount: String) {
+  public init(type: String, amount: String, fixedAmount: String? = nil, variableAmount: String? = nil) {
     self.type = type
     self.amount = amount
+    self.fixedAmount = fixedAmount
+    self.variableAmount = variableAmount
   }
 }
 

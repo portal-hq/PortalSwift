@@ -236,6 +236,10 @@ extension ViewController {
           logger.info("    - [\(feature.type)] \(feature.featureId): \(feature.description)")
         }
       }
+
+      if let featureIds = rawResponse.featureIds {
+        logger.info("  Feature IDs: \(featureIds.joined(separator: ", "))")
+      }
     }
   }
 

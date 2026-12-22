@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import AnyCodable
 import Foundation
 
 // MARK: - BlockaidScanTokensResponse
@@ -19,6 +20,7 @@ public struct BlockaidScanTokensData: Codable {
 
 public struct BlockaidScanTokensRawResponse: Codable {
   public let results: [String: BlockaidTokenResult]
+  public let errors: [String: AnyCodable]?
 }
 
 // MARK: - BlockaidTokenResult
@@ -50,7 +52,7 @@ public struct BlockaidTokenResult: Codable {
 public struct BlockaidAttackType: Codable {
   public let score: String?
   public let threshold: String?
-  public let features: [String: String]?
+  public let features: [String: AnyCodable]?
 }
 
 // MARK: - BlockaidTokenMetadataResult
@@ -72,6 +74,7 @@ public struct BlockaidTokenMetadataResult: Codable {
   public let urls: [String]?
   public let maliciousUrls: [String]?
   public let tokenCreationInitiator: String?
+  public let impersonationTargets: [[String: AnyCodable]]?
 
   private enum CodingKeys: String, CodingKey {
     case type, name, symbol, decimals, description, deployer, owner, urls
@@ -83,6 +86,7 @@ public struct BlockaidTokenMetadataResult: Codable {
     case externalLinks = "external_links"
     case maliciousUrls = "malicious_urls"
     case tokenCreationInitiator = "token_creation_initiator"
+    case impersonationTargets = "impersonation_targets"
   }
 }
 
@@ -170,9 +174,11 @@ public struct BlockaidFinancialStats: Codable {
   public let initialSnipersHoldingPercentage: Double?
   public let bundlersHoldingPercentage: Double?
   public let insidersHoldingPercentage: Double?
+  public let markets: [[String: AnyCodable]]?
+  public let tradeVolume24hUsd: Double?
 
   private enum CodingKeys: String, CodingKey {
-    case supply
+    case supply, markets
     case holdersCount = "holders_count"
     case usdPricePerUnit = "usd_price_per_unit"
     case burnedLiquidityPercentage = "burned_liquidity_percentage"
@@ -184,6 +190,7 @@ public struct BlockaidFinancialStats: Codable {
     case initialSnipersHoldingPercentage = "initial_snipers_holding_percentage"
     case bundlersHoldingPercentage = "bundlers_holding_percentage"
     case insidersHoldingPercentage = "insiders_holding_percentage"
+    case tradeVolume24hUsd = "trade_volume_24h_usd"
   }
 }
 
@@ -192,9 +199,11 @@ public struct BlockaidFinancialStats: Codable {
 public struct BlockaidTopHolder: Codable {
   public let address: String?
   public let holdingPercentage: Double?
+  public let label: String?
+  public let name: String?
 
   private enum CodingKeys: String, CodingKey {
-    case address
+    case address, label, name
     case holdingPercentage = "holding_percentage"
   }
 }

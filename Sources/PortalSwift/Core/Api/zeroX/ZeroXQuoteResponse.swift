@@ -57,8 +57,13 @@ public struct ZeroXQuoteRawResponse: Codable {
   public let tokenMetadata: ZeroXTokenMetadata?
   /// Total network fee for the transaction (optional).
   public let totalNetworkFee: String?
-  /// The transaction data to submit.
-  public let transaction: ZeroXTransaction
+  /// The transaction data to submit; `nil`, or without `to` and `data`, when `liquidityAvailable`
+  /// is `false`.
+  public let transaction: ZeroXTransaction?
+  /// The address to set the sell token's allowance for (optional).
+  public let allowanceTarget: String?
+  /// The swap mode (optional).
+  public let mode: String?
 
   public init(
     blockNumber: String? = nil,
@@ -73,7 +78,9 @@ public struct ZeroXQuoteRawResponse: Codable {
     sellToken: String? = nil,
     tokenMetadata: ZeroXTokenMetadata? = nil,
     totalNetworkFee: String? = nil,
-    transaction: ZeroXTransaction
+    transaction: ZeroXTransaction? = nil,
+    allowanceTarget: String? = nil,
+    mode: String? = nil
   ) {
     self.blockNumber = blockNumber
     self.buyAmount = buyAmount
@@ -88,30 +95,32 @@ public struct ZeroXQuoteRawResponse: Codable {
     self.tokenMetadata = tokenMetadata
     self.totalNetworkFee = totalNetworkFee
     self.transaction = transaction
+    self.allowanceTarget = allowanceTarget
+    self.mode = mode
   }
 }
 
 /// Transaction data from 0x quote.
 public struct ZeroXTransaction: Codable {
-  /// The transaction calldata.
-  public let data: String
+  /// The transaction calldata; `nil` when `liquidityAvailable` is `false`.
+  public let data: String?
   /// The sender address.
   public let from: String
   /// The gas limit.
   public let gas: String
   /// The gas price.
   public let gasPrice: String
-  /// The contract address to call.
-  public let to: String
+  /// The contract address to call; `nil` when `liquidityAvailable` is `false`.
+  public let to: String?
   /// The value to send
   public let value: String
 
   public init(
-    data: String,
+    data: String? = nil,
     from: String,
     gas: String,
     gasPrice: String,
-    to: String,
+    to: String? = nil,
     value: String
   ) {
     self.data = data

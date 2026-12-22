@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import AnyCodable
 import Foundation
 
 // MARK: - ScanEVMResponse
@@ -36,6 +37,8 @@ public struct ScanEVMRiskData: Codable {
   public let blockNumber: Int?
   public let trace: [ScanEVMTrace]?
   public let riIds: [String]?
+  public let assessmentPolicyId: String?
+  public let assessmentPolicyName: String?
 }
 
 // MARK: - EVM-Specific Types
@@ -93,10 +96,14 @@ public struct ScanEVMParsedActionItem: Codable {
   public let from: String?
   public let to: String?
   public let decimals: Int?
-  public let decimalValue: Int?
+  /// The amount in the token's base units, as Hypernative's JSON number. Above 2^53 it may have been
+  /// rounded; `decimalValueExact` carries the exact amount when Hypernative sends it.
+  public let decimalValue: Double?
   public let callIndex: Int?
   public let price: Double?
   public let priceSource: String?
+  /// The exact `decimalValue` as a string, when Hypernative sends it.
+  public let decimalValueExact: String?
 }
 
 public struct ScanEVMApprovalItem: Codable {
@@ -109,7 +116,8 @@ public struct ScanEVMApprovalItem: Codable {
   public let amountInUsd: Double?
   public let amount: Double?
   public let amountAfterDecimals: Double?
-  public let tokenId: Int?
+  /// The NFT's token ID, as a number or a string. A number above 2^53 may have been rounded.
+  public let tokenId: ScanTraceValue?
   public let owner: String?
   public let spender: String?
   public let isNft: Bool?
@@ -123,9 +131,39 @@ public struct ScanEVMTrace: Codable {
   public let to: String
   public let funcId: String?
   public let callType: String?
-  public let value: Int?
+  public let value: ScanTraceValue?
   public let traceAddress: [Int]?
   public let status: Bool?
   public let callInput: String?
-  public let extraInfo: [String: String]?
+  public let extraInfo: [String: AnyCodable]?
+  /// The exact value as a string, when Hypernative sends it.
+  public let valueExact: String?
+}
+
+/// A trace's `value` or an approval's `tokenId` on an EVM or EIP-712 scan, as a string or a number.
+///
+/// A number may have been rounded; `valueExact` on the trace carries the exact amount when
+/// Hypernative sends it.
+public enum ScanTraceValue: Codable, Equatable {
+  case string(String)
+  case number(Double)
+
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    if let stringValue = try? container.decode(String.self) {
+      self = .string(stringValue)
+    } else if let numberValue = try? container.decode(Double.self) {
+      self = .number(numberValue)
+    } else {
+      self = .string("")
+    }
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var container = encoder.singleValueContainer()
+    switch self {
+    case .string(let value): try container.encode(value)
+    case .number(let value): try container.encode(value)
+    }
+  }
 }

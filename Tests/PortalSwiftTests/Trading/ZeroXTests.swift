@@ -300,9 +300,9 @@ extension ZeroXTests {
 
     // then
     XCTAssertNotNil(response.data)
-    XCTAssertEqual(response.data?.rawResponse.transaction.data ?? "", "0xabcdef")
-    XCTAssertEqual(response.data?.rawResponse.transaction.from ?? "", "0xfrom")
-    XCTAssertEqual(response.data?.rawResponse.transaction.gas ?? "", "100000")
+    XCTAssertEqual(response.data?.rawResponse.transaction?.data ?? "", "0xabcdef")
+    XCTAssertEqual(response.data?.rawResponse.transaction?.from ?? "", "0xfrom")
+    XCTAssertEqual(response.data?.rawResponse.transaction?.gas ?? "", "100000")
   }
 
   func test_getQuote_returnsIssues() async throws {
@@ -410,7 +410,7 @@ extension ZeroXTests {
     // given
     let fees = ZeroXFees.stub(
       integratorFee: ZeroXFeeDetail.stub(amount: "100", token: "ETH", type: "integrator"),
-      zeroExFee: ZeroXZeroExFeeDetail.stub(),
+      zeroExFee: ZeroXFeeDetail.stub(amount: "500000000000000", token: "0x0000000000000000000000000000000000000000", type: "volume"),
       gasFee: ZeroXFeeDetail.stub()
     )
     let priceData = ZeroXPriceRawResponse.stub(fees: fees)

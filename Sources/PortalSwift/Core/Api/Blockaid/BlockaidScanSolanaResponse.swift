@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import AnyCodable
 import Foundation
 
 // MARK: - BlockaidScanSolanaResponse
@@ -22,11 +23,12 @@ public struct BlockaidScanSolanaRawResponse: Codable {
   public let status: String?
   public let result: BlockaidSolanaResult?
   public let error: String?
-  public let errorDetails: [String: String]?
+  public let errorDetails: [String: AnyCodable]?
   public let requestId: String?
+  public let policies: AnyCodable?
 
   private enum CodingKeys: String, CodingKey {
-    case encoding, status, result, error
+    case encoding, status, result, error, policies
     case errorDetails = "error_details"
     case requestId = "request_id"
   }
@@ -37,6 +39,30 @@ public struct BlockaidScanSolanaRawResponse: Codable {
 public struct BlockaidSolanaResult: Codable {
   public let simulation: BlockaidSolanaSimulation?
   public let validation: BlockaidSolanaValidation?
+  public let gasEstimation: BlockaidSolanaGasEstimation?
+  public let slot: Int?
+
+  private enum CodingKeys: String, CodingKey {
+    case simulation, validation, slot
+    case gasEstimation = "gas_estimation"
+  }
+}
+
+// MARK: - BlockaidSolanaGasEstimation
+
+public struct BlockaidSolanaGasEstimation: Codable {
+  public let networkFee: String?
+  public let priorityFee: String?
+  public let accountRentFees: [[String: AnyCodable]]?
+  public let total: String?
+  public let used: String?
+
+  private enum CodingKeys: String, CodingKey {
+    case total, used
+    case networkFee = "network_fee"
+    case priorityFee = "priority_fee"
+    case accountRentFees = "account_rent_fees"
+  }
 }
 
 // MARK: - BlockaidSolanaValidation
@@ -46,9 +72,11 @@ public struct BlockaidSolanaValidation: Codable {
   public let reason: String?
   public let features: [String]?
   public let extendedFeatures: [BlockaidSolanaExtendedFeature]?
+  public let description: String?
+  public let classification: String?
 
   private enum CodingKeys: String, CodingKey {
-    case reason, features
+    case reason, features, description, classification
     case resultType = "result_type"
     case extendedFeatures = "extended_features"
   }
@@ -70,14 +98,19 @@ public struct BlockaidSolanaExtendedFeature: Codable {
 
 public struct BlockaidSolanaSimulation: Codable {
   public let assetsDiff: [String: [BlockaidSolanaAssetDiff]]?
-  public let delegations: [String: [[String: String]]]?
-  public let assetsOwnershipDiff: [String: [[String: String]]]?
+  public let delegations: [String: [[String: AnyCodable]]]?
+  public let assetsOwnershipDiff: [String: [[String: AnyCodable]]]?
   public let accountsDetails: [BlockaidSolanaAccountDetails]?
   public let accountSummary: BlockaidSolanaAccountSummary?
   public let transactionActions: [String]?
+  public let params: [String: AnyCodable]?
+  public let status: String?
+  public let error: String?
+  public let errorDetails: [String: AnyCodable]?
 
   private enum CodingKeys: String, CodingKey {
-    case delegations
+    case delegations, params, status, error
+    case errorDetails = "error_details"
     case assetsDiff = "assets_diff"
     case assetsOwnershipDiff = "assets_ownership_diff"
     case accountsDetails = "accounts_details"
@@ -92,7 +125,7 @@ public struct BlockaidSolanaAssetDiff: Codable {
   public let asset: BlockaidSolanaAsset
   public let `in`: BlockaidSolanaAssetDiffMovement?
   public let out: BlockaidSolanaAssetDiffMovement?
-  public let assetType: String
+  public let assetType: String?
 
   private enum CodingKeys: String, CodingKey {
     case asset, `in`, out
@@ -141,10 +174,10 @@ public struct BlockaidSolanaAccountDetails: Codable {
 
 public struct BlockaidSolanaAccountSummary: Codable {
   public let accountAssetsDiff: [BlockaidSolanaAssetDiff]?
-  public let accountDelegations: [[String: String]]?
-  public let accountOwnershipsDiff: [[String: String]]?
+  public let accountDelegations: [[String: AnyCodable]]?
+  public let accountOwnershipsDiff: [[String: AnyCodable]]?
   public let totalUsdDiff: BlockaidSolanaTotalUsdDiff?
-  public let totalUsdExposure: [String: String]?
+  public let totalUsdExposure: [String: AnyCodable]?
 
   private enum CodingKeys: String, CodingKey {
     case accountAssetsDiff = "account_assets_diff"

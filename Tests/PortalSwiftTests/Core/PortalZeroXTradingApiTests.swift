@@ -848,3 +848,144 @@ extension PortalZeroXTradingApiTests {
     }
   }
 }
+
+// MARK: - Response shapes from connect-api (SDK-305)
+
+extension PortalZeroXTradingApiTests {
+  private func setReturnJSON(_ json: String) {
+    requestsSpy.returnData = Data(json.utf8)
+  }
+
+  func test_getQuote_decodesNoLiquidityTransactionWithoutToAndData() async throws {
+    setReturnJSON("""
+    {
+      "data": {
+        "rawResponse": {
+          "liquidityAvailable": false,
+          "transaction": { "from": "0xtaker", "gas": "0x0", "gasPrice": "0x0", "value": "0x0" }
+        }
+      }
+    }
+    """)
+
+    let response = try await zeroXApi.getQuote(request: .stub())
+
+    let rawResponse = try XCTUnwrap(response.data?.rawResponse)
+    XCTAssertEqual(rawResponse.liquidityAvailable, false)
+    XCTAssertEqual(rawResponse.transaction?.from, "0xtaker")
+    XCTAssertNil(rawResponse.transaction?.to)
+    XCTAssertNil(rawResponse.transaction?.data)
+    XCTAssertNil(rawResponse.buyAmount)
+  }
+
+  func test_getQuote_decodesNoLiquidityWithoutTransaction() async throws {
+    setReturnJSON(#"{ "data": { "rawResponse": { "liquidityAvailable": false, "zid": "0xzid" } } }"#)
+
+    let response = try await zeroXApi.getQuote(request: .stub())
+
+    XCTAssertEqual(response.data?.rawResponse.liquidityAvailable, false)
+    XCTAssertNil(response.data?.rawResponse.transaction)
+  }
+
+  func test_getQuote_decodesZeroExFeeAllowanceTargetAndMode() async throws {
+    setReturnJSON("""
+    {
+      "data": {
+        "rawResponse": {
+          "liquidityAvailable": true,
+          "buyAmount": "3000000",
+          "sellAmount": "100000000000000000",
+          "fees": {
+            "integratorFee": null,
+            "zeroExFee": { "amount": "1500", "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "type": "volume" },
+            "gasFee": null
+          },
+          "allowanceTarget": "0x0000000000001ff3684f28c67538d4d072c22734",
+          "mode": "allowance-holder",
+          "transaction": { "data": "0xdata", "from": "0xtaker", "gas": "0x5208", "gasPrice": "0x3b9aca00", "to": "0xrouter", "value": "0x0" }
+        }
+      }
+    }
+    """)
+
+    let response = try await zeroXApi.getQuote(request: .stub())
+
+    let rawResponse = try XCTUnwrap(response.data?.rawResponse)
+    XCTAssertEqual(rawResponse.fees?.zeroExFee?.amount, "1500")
+    XCTAssertEqual(rawResponse.fees?.zeroExFee?.token, "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
+    XCTAssertEqual(rawResponse.fees?.zeroExFee?.type, "volume")
+    XCTAssertEqual(rawResponse.allowanceTarget, "0x0000000000001ff3684f28c67538d4d072c22734")
+    XCTAssertEqual(rawResponse.mode, "allowance-holder")
+    XCTAssertEqual(rawResponse.transaction?.to, "0xrouter")
+    XCTAssertEqual(rawResponse.transaction?.data, "0xdata")
+  }
+
+  func test_getPrice_decodesZeroExFeeAllowanceTargetAndMode() async throws {
+    setReturnJSON("""
+    {
+      "data": {
+        "rawResponse": {
+          "liquidityAvailable": true,
+          "fees": { "zeroExFee": { "amount": "1500", "token": "0xtoken", "type": "volume" } },
+          "allowanceTarget": "0xallowance",
+          "mode": "allowance-holder"
+        }
+      }
+    }
+    """)
+
+    let response = try await zeroXApi.getPrice(request: .stub())
+
+    let rawResponse = try XCTUnwrap(response.data?.rawResponse)
+    XCTAssertEqual(rawResponse.fees?.zeroExFee?.amount, "1500")
+    XCTAssertEqual(rawResponse.allowanceTarget, "0xallowance")
+    XCTAssertEqual(rawResponse.mode, "allowance-holder")
+  }
+
+  func test_getQuoteAndPrice_decodeWithoutAllowanceTargetOrMode() async throws {
+    setReturnJSON(#"{ "data": { "rawResponse": { "liquidityAvailable": true } } }"#)
+    let quote = try await zeroXApi.getQuote(request: .stub())
+    setReturnJSON(#"{ "data": { "rawResponse": { "liquidityAvailable": true } } }"#)
+    let price = try await zeroXApi.getPrice(request: .stub())
+
+    let quoteResponse = try XCTUnwrap(quote.data?.rawResponse)
+    let priceResponse = try XCTUnwrap(price.data?.rawResponse)
+    XCTAssertEqual(quoteResponse.liquidityAvailable, true)
+    XCTAssertNil(quoteResponse.allowanceTarget)
+    XCTAssertNil(quoteResponse.mode)
+    XCTAssertNil(quoteResponse.fees?.zeroExFee)
+    XCTAssertEqual(priceResponse.liquidityAvailable, true)
+    XCTAssertNil(priceResponse.allowanceTarget)
+    XCTAssertNil(priceResponse.mode)
+  }
+
+  func test_getSources_decodesWithoutZid() async throws {
+    setReturnJSON(#"{ "data": { "rawResponse": { "sources": ["Uniswap_V3", "Curve"] } } }"#)
+
+    let response = try await zeroXApi.getSources(chainId: "eip155:1")
+
+    XCTAssertEqual(response.data?.rawResponse.sources, ["Uniswap_V3", "Curve"])
+    XCTAssertNil(response.data?.rawResponse.zid)
+  }
+}
+
+// MARK: - Staging capture (SDK-305)
+
+/// A response captured on 2026-12-21 from staging (`api.portalhq.dev`) through connect-api's
+/// `/api/v3/clients/me/integrations/0x/swap/sources` proxy, for Monad (`eip155:143`). It is the
+/// whole response body, redacted: `zid` is a placeholder and `sources` is cut to its first two
+/// items.
+extension PortalZeroXTradingApiTests {
+  static let capturedGetSources = #"""
+  {"data":{"rawResponse":{"sources":["0x_RFQ","Aave_V3"],"zid":"0x000000000000000000000000"}}}
+  """#
+
+  func test_getSources_decodesTheCapturedResponse() async throws {
+    setReturnJSON(Self.capturedGetSources)
+
+    let response = try await zeroXApi.getSources(chainId: "eip155:143")
+
+    XCTAssertEqual(response.data?.rawResponse.sources, ["0x_RFQ", "Aave_V3"])
+    XCTAssertEqual(response.data?.rawResponse.zid, "0x000000000000000000000000")
+  }
+}
