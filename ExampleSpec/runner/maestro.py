@@ -10,6 +10,8 @@ from pathlib import Path
 # [Failed] signing.personalSign (20s) (Assertion is false: id: … is visible)
 RESULT = re.compile(r"^\[(Passed|Failed)\] (.+?) \((?:\d+m ?)?\d+s\)(?: \((.*)\))?\s*$")
 
+HIDDEN = "••••••••"
+
 
 class MaestroError(Exception):
     pass
@@ -63,6 +65,7 @@ def run(device, flows, values, output, needed=None):
             if error and name == needed:
                 process.terminate()
     process.wait()
+    password = values["PASSWORD"]
     if not errors:
-        raise MaestroError("Maestro ran no flow:\n" + "".join(lines[-15:]))
-    return errors
+        raise MaestroError("Maestro ran no flow:\n" + "".join(lines[-15:]).replace(password, HIDDEN))
+    return {name: error and error.replace(password, HIDDEN) for name, error in errors.items()}

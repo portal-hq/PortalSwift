@@ -2,7 +2,11 @@
 appId: ${APP_ID}
 name: menu-signing
 ---
-- launchApp
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - scrollUntilVisible: { element: { id: "group.signing" }, direction: DOWN }
 - tapOn: { id: "group.signing" }
 - scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }

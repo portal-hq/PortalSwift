@@ -75,6 +75,11 @@ class IOSSimulator:
         """The app's log without its sensitive values. Those are in a file that is never read here."""
         return [line for line in self._saved("Logs/log.jsonl") if line["date"] >= since]
 
+    def last_error(self, since):
+        """The last error that the app logged, or `None`."""
+        errors = [line["message"] for line in self.log(since) if line["level"] == "error"]
+        return errors[-1] if errors else None
+
     def copy_crash_reports(self, since, folder):
         for file in (Path.home() / "Library/Logs/DiagnosticReports").glob("Portal Example-*.ips"):
             if file.stat().st_mtime >= since:

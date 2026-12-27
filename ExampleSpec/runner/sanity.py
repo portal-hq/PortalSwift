@@ -49,6 +49,11 @@ def new_user(device):
     return f"sanity-{device.platform}-{datetime.now():%m%d}-{secrets.token_hex(3)}"
 
 
+def new_folder(device, what):
+    """Has the device in its name, because two of them can start a run in the same second."""
+    return REPO / "sanity-runs" / f"{datetime.now():%Y-%m-%d-%H%M%S}-{device.name.replace(' ', '-')}-{what}"
+
+
 def on_or_off(value):
     return "on" if value else "off"
 
@@ -86,13 +91,13 @@ def run_part(part, spec, suite, device, options, password, folder):
     with tempfile.TemporaryDirectory() as output:
         errors = maestro.run(device, [generate_flows.FLOWS / flow for flow in flows], values, Path(output), needed="sign-up")
         maestro.keep_pictures(Path(output), folder / "screenshots" / part.title.replace(" ", "-").replace(",", "").lower())
-    errors = {name: error and error.replace(password, "••••••••") for name, error in errors.items()}
 
     records = device.runs(started)
     if part.journey:
         cases = report.judge_journey(ids, part.title, records, errors.get(f"journey-{part.journey}"))
     elif errors.get("sign-up"):
-        cases = [report.Case(id, part.title, "notRun", f"Sign-up failed: {errors['sign-up']}") for id in ids]
+        reason = device.last_error(started) or errors["sign-up"]
+        cases = [report.Case(id, part.title, "notRun", f"Sign-up failed: {reason}") for id in ids]
     else:
         cases = report.judge_alone(ids, part.title, records, errors)
         for menu in (f"menu-{group}" for group in menus):
@@ -164,10 +169,10 @@ def main():
         return 2
 
     began, started = time.time(), now()
-    folder = REPO / "sanity-runs" / f"{datetime.now():%Y-%m-%d-%H%M%S}-{options.platform}-{options.suite}"
     password = os.environ.get("SANITY_PASSWORD") or secrets.token_urlsafe(16)
     try:
         device = IOSSimulator(options.device)
+        folder = new_folder(device, options.suite)
         print(f"Installing the app on {device.name}" if options.app else f"Building the app for {device.name}", flush=True)
         device.install(options.app)
         cases = []

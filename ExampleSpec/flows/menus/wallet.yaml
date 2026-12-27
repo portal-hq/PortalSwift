@@ -2,7 +2,11 @@
 appId: ${APP_ID}
 name: menu-wallet
 ---
-- launchApp
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - scrollUntilVisible: { element: { id: "group.wallet" }, direction: DOWN }
 - tapOn: { id: "group.wallet" }
 - scrollUntilVisible: { element: { id: "usecase.wallet.create.row" }, direction: DOWN }

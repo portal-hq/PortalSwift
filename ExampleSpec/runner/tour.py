@@ -8,20 +8,19 @@
 
 Its other options are those of sanity.py.
 
-The pictures go to sanity-runs/<date>-ios-tour/light and dark. It checks nothing but that each screen
+The pictures go to sanity-runs/<date>-<device>-tour/light and dark. It checks nothing but that each screen
 can be reached.
 """
 
 import secrets
 import sys
 import tempfile
-from datetime import datetime
 from pathlib import Path
 
 import generate_flows
 import maestro
 from devices import REPO, DeviceError, IOSSimulator
-from sanity import argument_parser, flow_values, new_user
+from sanity import argument_parser, flow_values, new_folder, new_user
 
 
 def main():
@@ -29,10 +28,10 @@ def main():
     parser.add_argument("--appearance", choices=["light", "dark"])
     options = parser.parse_args()
 
-    folder = REPO / "sanity-runs" / f"{datetime.now():%Y-%m-%d-%H%M%S}-ios-tour"
     failed = False
     try:
         device = IOSSimulator(options.device)
+        folder = new_folder(device, "tour")
         device.install(options.app)
         before = device.appearance()
         for appearance in [options.appearance] if options.appearance else ["light", "dark"]:

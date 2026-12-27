@@ -1,3 +1,4 @@
+# Created by Ahmed Ragab
 # Walks through every screen and takes a picture of each. Started by runner/tour.py.
 appId: ${APP_ID}
 name: tour
@@ -32,45 +33,46 @@ name: tour
 - inputText: "${USERNAME}"
 - pressKey: Enter
 - tapOn: { id: "signin.signUp" }
-- extendedWaitUntil: { visible: { id: "home.openWallet" }, timeout: 60000 }
+- extendedWaitUntil: { visible: { id: "home.balance", text: "No wallet" }, timeout: 60000 }
+- takeScreenshot: 04-home-no-wallet
 - tapOn: { id: "home.openWallet" }
 - extendedWaitUntil: { visible: { id: "wallet.create" }, timeout: 60000 }
-- takeScreenshot: 04-wallet-empty
+- takeScreenshot: 05-wallet-empty
 - tapOn: { id: "wallet.create" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.create.idle" }, timeout: 60000 }
-- takeScreenshot: 05-use-case
+- takeScreenshot: 06-use-case
 - tapOn: { id: "usecase.wallet.create.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
-- takeScreenshot: 06-use-case-passed
+- takeScreenshot: 07-use-case-passed
 - tapOn: { id: "usecase.wallet.create.tab.json" }
-- takeScreenshot: 07-use-case-json
+- takeScreenshot: 08-use-case-json
 - tapOn: { id: "usecase.wallet.create.tab.log" }
-- takeScreenshot: 08-use-case-log
+- takeScreenshot: 09-use-case-log
 - tapOn: { id: "nav.back" }
 - extendedWaitUntil: { visible: { id: "wallet.address.eip155" }, timeout: 60000 }
-- takeScreenshot: 09-wallet
+- takeScreenshot: 10-wallet
 - scrollUntilVisible: { element: { id: "wallet.signOut" }, direction: DOWN }
-- takeScreenshot: 10-wallet-end
+- takeScreenshot: 11-wallet-end
 - tapOn: { id: "nav.back" }
 - extendedWaitUntil: { visible: { id: "home.address" }, timeout: 10000 }
-- takeScreenshot: 11-home
+- takeScreenshot: 12-home
 
 # A flow with steps and a password
 - scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }
 - tapOn: { id: "group.backup" }
-- takeScreenshot: 12-group
+- takeScreenshot: 13-group
 - tapOn: { id: "usecase.backup.password.backup.row" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.password.backup.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.backup.password.backup.run" }
 - extendedWaitUntil: { visible: { id: "sheet.password.input" }, timeout: 10000 }
-- takeScreenshot: 13-password
+- takeScreenshot: 14-password
 - tapOn: { id: "sheet.password.input" }
 - inputText: "${PASSWORD}"
 - tapOn: { id: "sheet.password.continue" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.password.backup.running" }, timeout: 10000 }
-- takeScreenshot: 14-flow-running
+- takeScreenshot: 15-flow-running
 - extendedWaitUntil: { visible: { id: "usecase.backup.password.backup.done" }, timeout: 260000 }
-- takeScreenshot: 15-flow-passed
+- takeScreenshot: 16-flow-passed
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -81,26 +83,26 @@ name: tour
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.idle" }, timeout: 10000 }
 - tapOn: { id: "usecase.qa.drill.wrongResult.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.done" }, timeout: 30000 }
-- takeScreenshot: 16-use-case-failed
+- takeScreenshot: 17-use-case-failed
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "usecase.qa.drill.wrongResult.row" }
 - tapOn: { id: "usecase.qa.drill.wrongResult.lastRun" }
 - extendedWaitUntil: { visible: { id: "run.result" }, timeout: 10000 }
-- takeScreenshot: 17-run-detail
+- takeScreenshot: 18-run-detail
 - scrollUntilVisible: { element: { id: "run.share" }, direction: DOWN }
-- takeScreenshot: 18-run-detail-end
+- takeScreenshot: 19-run-detail-end
 - tapOn: { id: "run.share" }
 - extendedWaitUntil: { visible: { id: "sheet.share.cancel" }, timeout: 10000 }
-- takeScreenshot: 19-share
+- takeScreenshot: 20-share
 - tapOn: { id: "sheet.share.cancel" }
 
 # Logs open on top of any screen
 - tapOn: { id: "nav.logs" }
 - extendedWaitUntil: { visible: { id: "logs.row.1" }, timeout: 10000 }
-- takeScreenshot: 20-logs
+- takeScreenshot: 21-logs
 - tapOn: { id: "logs.row.1" }
 - extendedWaitUntil: { visible: { id: "logs.detail.message" }, timeout: 10000 }
-- takeScreenshot: 21-log-entry
+- takeScreenshot: 22-log-entry
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "logs.close" }
 - tapOn: { id: "nav.back" }
@@ -110,22 +112,22 @@ name: tour
 # Settings
 - scrollUntilVisible: { element: { id: "group.settings" }, direction: DOWN }
 - tapOn: { id: "group.settings" }
-- takeScreenshot: 22-settings
+- takeScreenshot: 23-settings
 - scrollUntilVisible: { element: { id: "settings.deleteKeychain" }, direction: DOWN }
-- takeScreenshot: 23-settings-end
+- takeScreenshot: 24-settings-end
 - tapOn: { id: "nav.back" }
 
 # A suite, stopped after its first case
 - scrollUntilVisible: { element: { id: "group.sanity" }, direction: DOWN }
 - tapOn: { id: "group.sanity" }
-- takeScreenshot: 24-sanity
+- takeScreenshot: 25-sanity
 - tapOn: { id: "sanity.start" }
 - extendedWaitUntil: { visible: { id: "sheet.signOut.continue" }, timeout: 10000 }
-- takeScreenshot: 25-sanity-asks
+- takeScreenshot: 26-sanity-asks
 - tapOn: { id: "sheet.signOut.continue" }
 - extendedWaitUntil: { visible: { id: "sanity.running" }, timeout: 30000 }
-- takeScreenshot: 26-sanity-running
+- takeScreenshot: 27-sanity-running
 - scrollUntilVisible: { element: { id: "sanity.stop" }, direction: DOWN }
 - tapOn: { id: "sanity.stop" }
 - extendedWaitUntil: { visible: { id: "sanity.done" }, timeout: 260000 }
-- takeScreenshot: 27-sanity-report
+- takeScreenshot: 28-sanity-report

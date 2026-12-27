@@ -81,7 +81,7 @@ def journey_flow(journey, spec):
 
 def menu_flow(group, use_cases):
     first = use_cases[0]["id"]
-    steps = "- launchApp\n" + find(f"group.{group}") + tap(f"group.{group}")
+    steps = f"- launchApp:\n    arguments:\n{SDK_OPTIONS}" + find(f"group.{group}") + tap(f"group.{group}")
     steps += "".join(find(f"usecase.{use_case['id']}.row") for use_case in use_cases)
     steps += f"- takeScreenshot: menu-{group}\n"
     steps += find(f"usecase.{first}.row", "UP") + tap(f"usecase.{first}.row")

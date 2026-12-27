@@ -2,7 +2,11 @@
 appId: ${APP_ID}
 name: menu-send
 ---
-- launchApp
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - scrollUntilVisible: { element: { id: "group.send" }, direction: DOWN }
 - tapOn: { id: "group.send" }
 - scrollUntilVisible: { element: { id: "usecase.send.receiveTestnet.row" }, direction: DOWN }

@@ -1,3 +1,4 @@
+# Created by Ahmed Ragab
 # Signs a new user up on a clean start and ends on Home.
 appId: ${APP_ID}
 name: sign-up

@@ -76,17 +76,20 @@ struct HomeScreen: View {
     if let problem = model.state.walletProblem {
       Notice(tone: .danger, title: "Couldn't load the wallet", message: problem)
         .padding([.horizontal, .bottom], PortalSpace.l)
-    } else if !model.wallet.isLoaded {
-      cardNote("Loading…")
-    } else if model.wallet.addresses.isEmpty {
-      cardNote("No wallet yet. Open Wallet to create one.")
     } else {
+      // Always these two lines, so the menu below doesn't move under a finger when the wallet has loaded.
       VStack(alignment: .leading, spacing: PortalSpace.xs) {
-        Text(amount).font(PortalFont.amount).foregroundColor(PortalColor.ink).accessibilityIdentifier("home.balance")
-        Text(model.network.name).font(PortalFont.caption).foregroundColor(PortalColor.muted)
+        Text(summary.title).font(PortalFont.amount).foregroundColor(PortalColor.ink).accessibilityIdentifier("home.balance")
+        Text(summary.note).font(PortalFont.caption).foregroundColor(PortalColor.muted)
       }
       .padding([.horizontal, .bottom], PortalSpace.l)
     }
+  }
+
+  private var summary: (title: String, note: String) {
+    if !model.wallet.isLoaded { return ("…", "Loading the wallet") }
+    if model.wallet.addresses.isEmpty { return ("No wallet", "Open Wallet to create one") }
+    return (amount, model.network.name)
   }
 
   private var amount: String {
