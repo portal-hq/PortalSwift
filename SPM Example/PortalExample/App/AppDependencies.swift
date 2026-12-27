@@ -84,8 +84,16 @@ final class AppDependencies {
     let assets = AssetsAPI(connection: connection)
     return [
       CreateWallet(wallet: wallet),
+      CreateSolanaWallet(wallet: wallet),
+      ReadWalletState(wallet: wallet),
+      DeleteKeychain(wallet: wallet),
       ReceiveTestnet(assets: assets),
-      PersonalSign(signing: signing)
+      PersonalSign(signing: signing),
+      EthSign(signing: signing),
+      SignTypedData(signing: signing),
+      RawSign(signing: signing),
+      SignTransaction(signing: signing),
+      SignUserOperation(signing: signing)
     ]
   }
 

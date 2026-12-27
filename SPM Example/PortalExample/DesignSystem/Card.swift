@@ -69,7 +69,7 @@ struct Notice: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: PortalSpace.xs) {
-      Text(title).font(PortalFont.rowStrong).foregroundColor(tone.color)
+      Text(title).font(PortalFont.rowStrong).foregroundColor(tone == .danger ? tone.color : Tone.attention.color)
       Text(message).font(PortalFont.caption).foregroundColor(PortalColor.ink2)
     }
     .padding(PortalSpace.m)

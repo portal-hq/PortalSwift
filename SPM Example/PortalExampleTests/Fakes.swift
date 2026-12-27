@@ -37,9 +37,18 @@ struct FakeSigning: SigningCalls {
   var signature = "0x" + String(repeating: "ab", count: 65)
   var signer = "0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be"
   var expectedSigner = "0x9C2F6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41BE"
+  var signedTransaction = String(repeating: "ab", count: 110)
 
   func personalSign(_: String, chainID _: String) async throws -> String { signature }
-  func signer(of _: String, message _: String) async throws -> String { signer }
+  func ethSign(_: String, chainID _: String) async throws -> String { signature }
+  func signTypedData(_: TypedMessage, chainID _: String) async throws -> String { signature }
+  func rawSign(_: String, chainID _: String) async throws -> String { String(signature.dropFirst(2)) }
+  func signTransaction(to _: String, value _: String, chainID _: String) async throws -> String { signedTransaction }
+  func signUserOperation(callData: String, chainID _: String) async throws -> SignedUserOperation {
+    SignedUserOperation(sender: signer, nonce: "0x0", callData: callData, signature: "0x00000000" + signature.dropFirst(2))
+  }
+
+  func signer(of _: String, over _: SignedContent) async throws -> String { signer }
   func signingAddress(chainID _: String) async throws -> String { expectedSigner }
 }
 
@@ -109,6 +118,21 @@ final class FakeWallet: WalletStatus {
   private(set) var refreshes = 0
 
   func refreshWallet() async { refreshes += 1 }
+}
+
+extension XCTestCase {
+  /// Runs a use case as the app does, with its own catalog entry and default inputs.
+  @MainActor
+  func run(_ useCase: UseCase, inputs: [String: String] = [:], in state: AppState = .ready) async throws -> RunRecord {
+    let spec = try ExampleSpec(bundle: .main)
+    let entry = try XCTUnwrap(spec.catalog.entry(useCase.id))
+    let runner = UseCaseRunner(useCases: [useCase], masker: Masker(), log: FakeLog(), appState: { state }, config: { .sample })
+    let all = try spec.defaultInputs(for: entry, environment: .staging).merging(inputs) { $1 }
+    for await record in runner.start(entry, inputs: all).$record.values {
+      if let record { return record }
+    }
+    throw CancellationError()
+  }
 }
 
 @MainActor

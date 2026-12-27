@@ -67,6 +67,66 @@
       "screen": "generic"
     },
     {
+      "id": "wallet.createSolana",
+      "group": "wallet",
+      "title": "Create Solana wallet",
+      "summary": "Adds a Solana wallet to a user who has only an Ethereum one.",
+      "shape": "single",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [],
+      "highlights": ["solana"],
+      "checks": [
+        { "type": "matches", "path": "solana", "value": "^[1-9A-HJ-NP-Za-km-z]{32,44}$" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.createSolanaWallet"],
+      "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "wallet.state",
+      "group": "wallet",
+      "title": "Wallet state",
+      "summary": "Asks the SDK if the wallet exists, is on this device and can be recovered.",
+      "shape": "single",
+      "risk": "read",
+      "timeoutSeconds": 30,
+      "requires": ["signedIn", "wallet"],
+      "inputs": [],
+      "highlights": ["walletExists", "onDevice", "backedUp", "recoverable", "recoveryMethods"],
+      "checks": [
+        { "type": "equals", "path": "walletExists", "value": "true" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.doesWalletExist", "portal.isWalletOnDevice", "portal.isWalletBackedUp", "portal.isWalletRecoverable", "portal.availableRecoveryMethods"],
+      "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "wallet.deleteKeychain",
+      "group": "wallet",
+      "title": "Delete keychain",
+      "summary": "Removes the wallet from this device. Without a backup it is lost.",
+      "shape": "single",
+      "risk": "oneWay",
+      "timeoutSeconds": 30,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [],
+      "highlights": ["walletExists", "onDevice", "recoverable"],
+      "checks": [
+        { "type": "equals", "path": "onDevice", "value": "false" }
+      ],
+      "suites": ["full"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.deleteShares"],
+      "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
+      "screen": "generic"
+    },
+    {
       "id": "send.receiveTestnet",
       "group": "send",
       "title": "Receive testnet asset",
@@ -102,12 +162,132 @@
         { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
         { "name": "message", "title": "Message", "type": "text", "default": "Hello from Portal" }
       ],
-      "highlights": ["signature", "signer", "message", "chainId"],
+      "highlights": ["signature", "signer", "chainId"],
       "checks": [
         { "type": "matches", "path": "signature", "value": "^0x[0-9a-fA-F]{130}$" },
         { "type": "sameAddress", "path": "signer", "value": "expectedSigner" }
       ],
       "suites": ["smoke", "quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.request"],
+      "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "signing.ethSign",
+      "group": "signing",
+      "title": "ETH sign",
+      "summary": "Signs a message with the older eth_sign.",
+      "shape": "single",
+      "risk": "read",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "message", "title": "Message", "type": "text", "default": "Hello from Portal" }
+      ],
+      "highlights": ["signature", "signer", "chainId"],
+      "checks": [
+        { "type": "matches", "path": "signature", "value": "^0x[0-9a-fA-F]{130}$" },
+        { "type": "sameAddress", "path": "signer", "value": "expectedSigner" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.request"],
+      "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "signing.signTypedDataV4",
+      "group": "signing",
+      "title": "Sign typed data",
+      "summary": "Signs named fields (EIP-712) with eth_signTypedData_v4.",
+      "shape": "single",
+      "risk": "read",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "message", "title": "Message", "type": "text", "default": "Hello from Portal" }
+      ],
+      "highlights": ["signature", "signer", "chainId"],
+      "checks": [
+        { "type": "matches", "path": "signature", "value": "^0x[0-9a-fA-F]{130}$" },
+        { "type": "sameAddress", "path": "signer", "value": "expectedSigner" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.request"],
+      "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "signing.rawSign",
+      "group": "signing",
+      "title": "Raw sign",
+      "summary": "Signs a hash exactly as it is.",
+      "shape": "single",
+      "risk": "read",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "hash", "title": "Hash", "type": "address", "default": "0x9c22ff5f21f0b81b113e63f7db6da94fedef11b2119b4088b89664fb9a3cb658" }
+      ],
+      "highlights": ["signature", "signer", "chainId"],
+      "checks": [
+        { "type": "matches", "path": "signature", "value": "^[0-9a-fA-F]{130}$" },
+        { "type": "sameAddress", "path": "signer", "value": "expectedSigner" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.rawSign"],
+      "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "signing.signTransaction",
+      "group": "signing",
+      "title": "Sign transaction",
+      "summary": "Signs a transaction without sending it.",
+      "shape": "single",
+      "risk": "read",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn", "walletOnDevice", "nonAaClient"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "value", "title": "Value in wei", "type": "amount", "default": "0x0" }
+      ],
+      "highlights": ["signedTransaction", "to"],
+      "checks": [
+        { "type": "matches", "path": "signedTransaction", "value": "^[0-9a-f]{200,}$" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.request"],
+      "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "signing.signUserOperation",
+      "group": "signing",
+      "title": "Sign user operation",
+      "summary": "Signs a smart account's operation without sending it.",
+      "shape": "single",
+      "risk": "read",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn", "walletOnDevice", "aaClient"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "callData", "title": "Call data", "type": "address", "default": "0x" }
+      ],
+      "highlights": ["sender", "signature", "callData"],
+      "checks": [
+        { "type": "matches", "path": "sender", "value": "^0x[0-9a-fA-F]{40}$" },
+        { "type": "matches", "path": "signature", "value": "^0x0{8}[0-9a-f]{130}$" }
+      ],
+      "suites": ["quick"],
       "platforms": { "ios": "available", "android": "later" },
       "sdkCalls": ["portal.request"],
       "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },

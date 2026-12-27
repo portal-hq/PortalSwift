@@ -99,7 +99,7 @@ struct UseCaseScreen: View {
     case .network, .choice:
       ChoiceInputRow(label: input.title, options: model.options(for: input), selection: value)
     case .text, .secret, .address, .amount, .json:
-      TextInputRow(label: input.title, text: value, isSecret: input.type == .secret, isCode: input.type == .address)
+      TextInputRow(label: input.title, text: value, isSecret: input.type == .secret, isCode: [.address, .amount].contains(input.type))
     }
   }
 
