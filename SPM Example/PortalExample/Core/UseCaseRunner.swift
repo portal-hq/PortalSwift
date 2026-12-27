@@ -1,0 +1,214 @@
+//
+//  UseCaseRunner.swift
+//  PortalExample
+//
+//  Created by Ahmed Ragab
+//
+
+import Foundation
+import PortalSwift
+
+/// What screens need from the runner. Tests replace it with a fake.
+@MainActor
+protocol UseCaseRunning {
+  func start(_ entry: CatalogEntry, inputs: [String: String]) -> RunProgress
+  /// The run of this use case that is still going, if there is one.
+  func activeRun(of useCaseID: String) -> RunProgress?
+  func lastRecord(of useCaseID: String) -> RunRecord?
+}
+
+/// Runs use cases one at a time, and decides how each one ended. A run belongs to the runner and
+/// not to a screen, so leaving the screen doesn't stop it.
+@MainActor
+final class UseCaseRunner: UseCaseRunning {
+  private var records: [String: RunRecord] = [:]
+  private var active: RunProgress?
+  /// Work that passed its time limit and hasn't returned yet. The next run waits for it, because
+  /// two wallet operations at once would break each other.
+  private var overdueWork: Task<Void, Never>?
+
+  private let useCases: [String: UseCase]
+  private let masker: Masker
+  private let log: AppLog
+  private let appState: () -> AppState
+  private let config: () -> ConfigSnapshot
+
+  init(
+    useCases: [UseCase],
+    masker: Masker,
+    log: AppLog,
+    appState: @escaping () -> AppState,
+    config: @escaping () -> ConfigSnapshot
+  ) {
+    self.useCases = Dictionary(uniqueKeysWithValues: useCases.map { ($0.id, $0) })
+    self.masker = masker
+    self.log = log
+    self.appState = appState
+    self.config = config
+  }
+
+  func activeRun(of useCaseID: String) -> RunProgress? {
+    active?.useCaseID == useCaseID ? active : nil
+  }
+
+  func lastRecord(of useCaseID: String) -> RunRecord? { records[useCaseID] }
+
+  func start(_ entry: CatalogEntry, inputs: [String: String]) -> RunProgress {
+    let progress = RunProgress(useCaseID: entry.id)
+    let reason = active == nil ? entry.lockReason(in: appState()) : "Another use case is running"
+    guard reason == nil, let useCase = useCases[entry.id] else {
+      let ending = Ending(outcome: .notRun, reason: reason ?? "This use case has no code yet")
+      // This line doesn't belong to the run that may be going on.
+      log.follow(nil)
+      report(ending, of: entry, after: 0)
+      log.follow(active.map { RunTag(id: $0.id, useCaseID: $0.useCaseID) })
+      finish(progress, entry, inputs, ending, warnings: [])
+      return progress
+    }
+
+    active = progress
+    Task {
+      begin(progress, entry, inputs)
+      let ending = await run(useCase, entry, inputs, progress)
+      report(ending, of: entry, after: Date().timeIntervalSince(progress.startedAt))
+      log.follow(nil)
+      let warnings = await log.entries(ofRun: progress.id).filter { $0.source == .system }.map(\.message.hidden)
+      active = nil
+      finish(progress, entry, inputs, ending, warnings: warnings)
+    }
+    return progress
+  }
+
+  // MARK: - The run in the log
+
+  private func begin(_ progress: RunProgress, _ entry: CatalogEntry, _ inputs: [String: String]) {
+    for input in entry.inputs where input.type == .secret {
+      masker.add(secret: inputs[input.name] ?? "")
+    }
+    log.follow(RunTag(id: progress.id, useCaseID: entry.id))
+    log.write(.info, .useCase, "\(entry.id) started")
+    for (name, value) in visible(inputs, of: entry).sorted(by: { $0.key < $1.key }) {
+      log.write(.debug, .useCase, "Input \(name): \(value)")
+    }
+  }
+
+  private func report(_ ending: Ending, of entry: CatalogEntry, after duration: TimeInterval) {
+    let level: LogLevel
+    switch ending.outcome {
+    case .passed, .stopped, .notRun: level = .info
+    case .blocked: level = .warn
+    case .failed, .crashed: level = .error
+    }
+    let reason = [ending.error?.type, ending.reason].compactMap { $0 }.joined(separator: ": ")
+    let end = "\(entry.id) \(ending.outcome.title.lowercased()) after \(duration.asSeconds)"
+    log.write(level, .useCase, reason.isEmpty ? end : "\(end). \(reason)")
+  }
+
+  /// The inputs that may be shown.
+  private func visible(_ inputs: [String: String], of entry: CatalogEntry) -> [String: String] {
+    inputs.filter { name, _ in entry.inputs.contains { $0.name == name && $0.type != .secret } }
+  }
+
+  // MARK: - One run
+
+  /// How a run ended, before it becomes a record.
+  private struct Ending {
+    let outcome: RunOutcome
+    var reason: String?
+    var error: RunError?
+    var checks: [CheckResult] = []
+    var result: ResultTree?
+  }
+
+  private func run(_ useCase: UseCase, _ entry: CatalogEntry, _ inputs: [String: String], _ progress: RunProgress) async -> Ending {
+    do {
+      if let overdueWork {
+        try await TimeLimit.value(of: Task { await overdueWork.value }, within: entry.timeLimit)
+      }
+      let context = RunContext(inputs: inputs, progress: progress, log: log)
+      let work = Task.detached { try await useCase.run(context) }
+      let output: UseCaseOutput
+      do {
+        output = try await TimeLimit.value(of: work, within: entry.timeLimit)
+      } catch let error as TimeLimit.Exceeded {
+        work.cancel()
+        overdueWork = Task { _ = await work.result; overdueWork = nil }
+        throw error
+      }
+      return try judge(output, entry)
+    } catch is StoppedByUser {
+      return Ending(outcome: .stopped, reason: "You stopped it")
+    } catch {
+      let shown = RunError(type: error.displayType, message: masker.mask(error.displayMessage))
+      return Ending(outcome: isOutage(error) ? .blocked : .failed, reason: error.displayMessage, error: shown)
+    }
+  }
+
+  /// A run passes only when the SDK work succeeded and every check holds.
+  private func judge(_ output: UseCaseOutput, _ entry: CatalogEntry) throws -> Ending {
+    let result = ResultTree(output.value)
+    for value in result.texts(inFields: masker.isSensitive) {
+      masker.add(secret: value)
+    }
+    let checks = try entry.checks.map { try $0.evaluate(result) } + output.extraChecks
+    let failed = checks.first { !$0.passed }
+    return Ending(
+      outcome: failed == nil ? .passed : .failed,
+      reason: failed.map { "Check failed: \($0.name). \($0.detail)" },
+      checks: checks,
+      result: result
+    )
+  }
+
+  /// The network or the server's rate limit got in the way, so the run says nothing about the SDK.
+  private func isOutage(_ error: Error) -> Bool {
+    if (error as NSError).domain == NSURLErrorDomain { return true }
+    if case let .clientError(message, _) = error as? PortalRequestsError { return message.hasPrefix("429") }
+    return false
+  }
+
+  private func finish(
+    _ progress: RunProgress,
+    _ entry: CatalogEntry,
+    _ inputs: [String: String],
+    _ ending: Ending,
+    warnings: [String]
+  ) {
+    let record = RunRecord(
+      id: progress.id,
+      useCaseID: entry.id,
+      startedAt: progress.startedAt,
+      duration: Date().timeIntervalSince(progress.startedAt),
+      outcome: ending.outcome,
+      reason: ending.reason.map(masker.mask),
+      steps: progress.steps,
+      checks: ending.checks.map { CheckResult(name: $0.name, passed: $0.passed, detail: masker.mask($0.detail).hidden) },
+      inputs: visible(inputs, of: entry),
+      summary: summary(of: ending.result, entry),
+      json: ending.result.map { masker.mask($0.json) },
+      error: ending.error,
+      warnings: warnings,
+      config: config()
+    )
+    records[entry.id] = record
+    progress.finish(record)
+  }
+
+  private func summary(of result: ResultTree?, _ entry: CatalogEntry) -> [RunRecord.Row] {
+    entry.highlights.compactMap { path in
+      guard let value = result?[path], let name = path.split(separator: ".").last.map(String.init) else { return nil }
+      return RunRecord.Row(label: name.asLabel, value: masker.mask(value.leafText ?? value.json, in: name))
+    }
+  }
+}
+
+extension String {
+  /// `transactionHash` as "Transaction hash".
+  var asLabel: String {
+    let words = replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1 $2", options: .regularExpression)
+      .split(separator: " ")
+      .map { $0 == "Id" ? "ID" : $0.lowercased() }
+      .joined(separator: " ")
+    return words.prefix(1).uppercased() + words.dropFirst()
+  }
+}

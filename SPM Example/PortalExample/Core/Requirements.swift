@@ -1,0 +1,127 @@
+//
+//  Requirements.swift
+//  PortalExample
+//
+//  Created by Ahmed Ragab
+//
+
+import Foundation
+
+/// What the app knows about the current user and device. Requirements are checked against it.
+struct AppState: Equatable {
+  enum Account: String { case none, demoUser, clientAuth }
+
+  var account = Account.none
+  /// True while the wallet of a signed-in user hasn't loaded, so nothing is decided too early.
+  var isLoading = false
+  /// Why the wallet couldn't be loaded.
+  var walletProblem: String?
+  var isAccountAbstracted = false
+  var hasWallet = false
+  var isWalletOnDevice = false
+  var osMajorVersion = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+}
+
+/// The current `AppState`, for everything that has to follow it.
+@MainActor
+final class AppStateStore: ObservableObject {
+  @Published var state: AppState
+
+  init(_ state: AppState = AppState()) {
+    self.state = state
+  }
+}
+
+/// Something a use case needs before it can run.
+enum Requirement: Equatable {
+  case signedIn, demoUser, clientAuthSession
+  case wallet, walletOnDevice
+  case abstractedAccount, normalAccount
+  case osVersion(Int)
+  /// Needs that only a run can settle: a backup, funds, or a prepared test user.
+  case backup(method: String), funds(chainID: String), role(String)
+
+  enum Status: Equatable {
+    case met
+    case unmet(reason: String)
+    /// Can't be told in advance. The use case may run, and reports the problem if there is one.
+    case unknown
+  }
+
+  var title: String {
+    switch self {
+    case .signedIn: return "Signed in"
+    case .demoUser: return "Demo user"
+    case .clientAuthSession: return "Portal sign-in"
+    case .wallet: return "Wallet"
+    case .walletOnDevice: return "Wallet on device"
+    case .abstractedAccount: return "Smart account"
+    case .normalAccount: return "Normal account"
+    case let .osVersion(version): return "iOS \(version)"
+    case let .backup(method): return "\(method.capitalized) backup"
+    case .funds: return "Funds"
+    case let .role(role): return "\(role.capitalized) user"
+    }
+  }
+
+  func status(in state: AppState) -> Status {
+    func met(_ condition: Bool, else reason: String) -> Status {
+      condition ? .met : .unmet(reason: reason)
+    }
+    let noWallet = state.walletProblem == nil ? "Needs a wallet" : "Couldn't load the wallet"
+
+    switch self {
+    case .signedIn: return met(state.account != .none, else: "Needs sign in")
+    case .demoUser: return met(state.account == .demoUser, else: "Needs a demo user")
+    case .clientAuthSession: return met(state.account == .clientAuth, else: "Needs a Portal sign-in")
+    case .wallet: return met(state.hasWallet, else: noWallet)
+    case .walletOnDevice: return met(state.isWalletOnDevice, else: state.hasWallet ? "Needs recovery" : noWallet)
+    case .abstractedAccount: return met(state.isAccountAbstracted, else: "Needs a smart account")
+    case .normalAccount: return met(!state.isAccountAbstracted, else: "Needs a normal account")
+    case let .osVersion(version): return met(state.osMajorVersion >= version, else: "Needs iOS \(version)")
+    case .backup, .funds, .role: return .unknown
+    }
+  }
+}
+
+extension Requirement: Decodable {
+  /// Reads the catalog's spelling, like `signedIn` or `funds:eip155:10143`. A name it doesn't
+  /// know is an error, so a typo in the catalog can't pass unseen.
+  init(from decoder: Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    let text = try container.decode(String.self)
+    let parts = text.split(separator: ":", maxSplits: 1).map(String.init)
+
+    switch (parts.first ?? "", parts.count > 1 ? parts[1] : nil) {
+    case ("signedIn", nil): self = .signedIn
+    case ("demoUser", nil): self = .demoUser
+    case ("clientAuthSession", nil): self = .clientAuthSession
+    case ("wallet", nil): self = .wallet
+    case ("walletOnDevice", nil): self = .walletOnDevice
+    case ("aaClient", nil): self = .abstractedAccount
+    case ("nonAaClient", nil): self = .normalAccount
+    case let ("backup", method?): self = .backup(method: method)
+    case let ("funds", chainID?): self = .funds(chainID: chainID)
+    case let ("role", role?): self = .role(role)
+    case let ("os", version?) where Int(version) != nil: self = .osVersion(Int(version) ?? 0)
+    default: throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown requirement: \(text)")
+    }
+  }
+}
+
+extension CatalogEntry {
+  /// Why the use case can't run right now, or `nil` when it can.
+  func lockReason(in state: AppState) -> String? {
+    switch platforms.ios {
+    case .later: return "Not available yet"
+    case .never: return "Not available on iOS"
+    case .available: break
+    }
+    for requirement in requires {
+      if case let .unmet(reason) = requirement.status(in: state) {
+        return state.isLoading ? "Loading the wallet" : reason
+      }
+    }
+    return nil
+  }
+}

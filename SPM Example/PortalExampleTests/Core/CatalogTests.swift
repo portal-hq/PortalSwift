@@ -1,0 +1,70 @@
+//
+//  CatalogTests.swift
+//  PortalExampleTests
+//
+//  Created by Ahmed Ragab
+//
+
+@testable import PortalExample
+import XCTest
+
+/// Finds mistakes in `ExampleSpec` before a person or a test runs into them.
+@MainActor
+final class CatalogTests: XCTestCase {
+  private lazy var spec = Result { try ExampleSpec(bundle: .main) }
+  private var appSources: URL {
+    URL(fileURLWithPath: #filePath).appendingPathComponent("../../../PortalExample").standardized
+  }
+
+  func testIDsAreUniqueAndEveryGroupExists() throws {
+    let catalog = try spec.get().catalog
+    XCTAssertEqual(Set(catalog.useCases.map(\.id)).count, catalog.useCases.count)
+    for entry in catalog.useCases {
+      XCTAssertNotNil(catalog.group(entry.group), entry.id)
+    }
+  }
+
+  func testEveryAvailableUseCaseHasCodeAndEveryCodeHasAnEntry() throws {
+    let available = try spec.get().catalog.useCases.filter { $0.platforms.ios == .available }.map(\.id)
+    let withCode = AppDependencies.useCases(PortalConnection()).map(\.id)
+    XCTAssertEqual(Set(available), Set(withCode))
+  }
+
+  func testEverySourceFileExists() throws {
+    for entry in try spec.get().catalog.useCases {
+      let file = appSources.appendingPathComponent(entry.source.ios).path
+      XCTAssertTrue(FileManager.default.fileExists(atPath: file), "\(entry.id) names \(entry.source.ios)")
+    }
+  }
+
+  /// Runs every check and highlight against a saved result, so a wrong path or pattern is found here.
+  func testEveryCheckPassesOnItsSample() throws {
+    let bundle = Bundle(for: Self.self)
+    for entry in try spec.get().catalog.useCases where entry.platforms.ios == .available {
+      let url = try XCTUnwrap(bundle.url(forResource: entry.id, withExtension: "json", subdirectory: "samples"), "\(entry.id) has no sample")
+      let sample = try ResultTree(JSONSerialization.jsonObject(with: Data(contentsOf: url)))
+      for check in entry.checks {
+        let result = try check.evaluate(sample)
+        XCTAssertTrue(result.passed, "\(entry.id): \(result.name). \(result.detail)")
+      }
+      for path in entry.highlights {
+        XCTAssertNotNil(sample[path], "\(entry.id) highlights \(path)")
+      }
+    }
+  }
+
+  func testEveryDefaultInputHasAValue() throws {
+    let spec = try spec.get()
+    for environment in PortalEnvironment.allCases {
+      for entry in spec.catalog.useCases {
+        let inputs = try spec.defaultInputs(for: entry, environment: environment)
+        for input in entry.inputs where input.type != .secret {
+          XCTAssertFalse((inputs[input.name] ?? "").isEmpty, "\(entry.id).\(input.name) on \(environment)")
+        }
+        for input in entry.inputs where input.type == .network {
+          XCTAssertTrue(spec.networks.contains { $0.id == input.default }, "\(entry.id).\(input.name)")
+        }
+      }
+    }
+  }
+}
