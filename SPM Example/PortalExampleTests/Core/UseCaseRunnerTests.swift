@@ -199,5 +199,6 @@ final class UseCaseRunnerTests: XCTestCase {
     XCTAssertEqual("transactionHash".asLabel, "Transaction hash")
     XCTAssertEqual("chainId".asLabel, "Chain ID")
     XCTAssertEqual("data.explorerUrl".asLabel, "Explorer URL")
+    XCTAssertEqual("backupSharePairIds".asLabel, "Backup share pair IDs")
   }
 }

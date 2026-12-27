@@ -157,6 +157,21 @@ extension UserResult {
   static let sample = UserResult(clientApiKey: "client-key-123456", clientId: "client", exchangeUserId: "42", username: "ada")
 }
 
+extension ClientResponse {
+  /// The client of a user whose wallet has these addresses.
+  static func sample(ethereum: String, solana: String) throws -> ClientResponse {
+    try JSONDecoder().decode(ClientResponse.self, from: Data("""
+    {
+      "id": "client", "custodian": { "id": "1", "name": "Demo" }, "createdAt": "", "isAccountAbstracted": false, "wallets": [],
+      "metadata": { "namespaces": {
+        "eip155": { "address": "\(ethereum)", "curve": "SECP256K1" },
+        "solana": { "address": "\(solana)", "curve": "ED25519" }
+      } }
+    }
+    """.utf8))
+  }
+}
+
 extension Network {
   static let monad = Network(id: "eip155:10143", name: "Monad testnet", family: "eip155", isTestnet: true)
   static let base = Network(id: "eip155:8453", name: "Base", family: "eip155", isTestnet: false)
@@ -169,6 +184,8 @@ extension WalletState {
 
 extension AppState {
   static let ready = AppState(account: .demoUser, hasWallet: true, isWalletOnDevice: true)
+  /// Signed in on a new device, with a password backup.
+  static let backedUp = AppState(account: .demoUser, hasWallet: true, backupMethods: ["Password"])
 }
 
 extension ConfigSnapshot {

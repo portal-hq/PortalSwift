@@ -41,6 +41,11 @@ final class MaskerTests: XCTestCase {
     XCTAssertEqual(masker.mask("1000000000000000000 wei").hidden, "1000000000000000000 wei")
   }
 
+  func testHidesACipherTextWithoutItsName() {
+    let cipherText = String(repeating: "aB3/", count: 2000)
+    XCTAssertEqual(masker.mask("stored \(cipherText) at last").hidden, "stored •••••••• at last")
+  }
+
   func testLeavesEverythingElse() {
     let texts = [
       "0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be on eip155:10143",

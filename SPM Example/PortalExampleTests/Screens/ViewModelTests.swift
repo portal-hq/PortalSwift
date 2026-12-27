@@ -108,6 +108,23 @@ final class ViewModelTests: XCTestCase {
     XCTAssertEqual(testnet.options(for: testnet.entry.inputs[0]).map(\.title), ["Monad testnet"])
   }
 
+  func testAPasswordIsAskedForOnlyWhenTheRunCanStart() throws {
+    let secret = #"[{ "name": "password", "title": "Password", "type": "secret" }]"#
+    let locked = try useCase(.sample(requires: ["clientAuthSession"], inputs: secret))
+    locked.run()
+    XCTAssertNil(locked.missingSecret, "It ends as Not run")
+    XCTAssertNotNil(runner.startedInputs)
+
+    runner.active = nil
+    let model = try useCase(.sample(inputs: secret))
+    model.run()
+    let input = try XCTUnwrap(model.missingSecret)
+    XCTAssertFalse(model.isRunning)
+    model.run(with: "correct horse", for: input)
+    XCTAssertNil(model.missingSecret)
+    XCTAssertEqual(runner.startedInputs?["password"], "correct horse")
+  }
+
   func testNothingIsDecidedWhileTheWalletLoads() throws {
     let model = try useCase(.sample(requires: ["wallet"]), state: AppState(account: .demoUser, isLoading: true))
     XCTAssertFalse(model.canRun)

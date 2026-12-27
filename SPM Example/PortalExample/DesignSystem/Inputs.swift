@@ -25,17 +25,24 @@ private struct FieldBox: ViewModifier {
 struct LabeledField: View {
   let label: String
   @Binding var text: String
+  var isSecret = false
   /// The ID of the field itself.
   var id = ""
 
   var body: some View {
     VStack(alignment: .leading, spacing: PortalSpace.s) {
       Text(label).font(PortalFont.captionStrong).foregroundColor(PortalColor.muted)
-      TextField(label, text: $text)
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
-        .accessibilityIdentifier(id)
-        .modifier(FieldBox())
+      Group {
+        if isSecret {
+          SecureField(label, text: $text)
+        } else {
+          TextField(label, text: $text)
+        }
+      }
+      .textInputAutocapitalization(.never)
+      .autocorrectionDisabled()
+      .accessibilityIdentifier(id)
+      .modifier(FieldBox())
     }
   }
 }
@@ -151,6 +158,7 @@ struct SegmentedControl<Value: Hashable>: View {
 #Preview {
   ThemePreview {
     LabeledField(label: "Username", text: .constant("sanity-ios-1226"))
+    LabeledField(label: "Password", text: .constant("secret"), isSecret: true)
     SearchField(prompt: "Search features", text: .constant(""))
     SegmentedControl(options: [(1, "Production", "a"), (2, "Staging", "b"), (3, "Local", "c")], selection: .constant(2))
     Card {

@@ -47,6 +47,12 @@ final class ResultTreeTests: XCTestCase {
     XCTAssertEqual(ResultTree((ethereum: "0x1", solana: "S"))["ethereum"], .text("0x1"))
   }
 
+  func testAListFitsOnOneLine() {
+    XCTAssertEqual(ResultTree(["a", "b"]).shortText, "a, b")
+    XCTAssertEqual(ResultTree([String]()).shortText, "None")
+    XCTAssertEqual(ResultTree(1).shortText, "1")
+  }
+
   func testAnObjectThatPointsAtItselfEnds() {
     final class Node { var next: Node? }
     let node = Node()

@@ -32,6 +32,9 @@ struct UseCaseScreen: View {
       }
       source
     }
+    .sheet(item: $model.missingSecret) { input in
+      PasswordSheet { model.run(with: $0, for: input) }
+    }
   }
 
   // MARK: - Status
@@ -48,7 +51,8 @@ struct UseCaseScreen: View {
       .accessibilityIdentifier("\(id).done")
     } else if let startedAt = model.startedAt {
       TimelineView(.periodic(from: startedAt, by: 1)) { timeline in
-        StatusStrip(tone: .running, text: "Running", detail: "\(max(0, Int(timeline.date.timeIntervalSince(startedAt)))) s")
+        let seconds = "\(max(0, Int(timeline.date.timeIntervalSince(startedAt)))) s"
+        StatusStrip(tone: .running, text: "Running", detail: model.steps.isEmpty ? seconds : "Step \(model.steps.count) · \(seconds)")
       }
       .accessibilityIdentifier("\(id).running")
     } else if model.state.isLoading {

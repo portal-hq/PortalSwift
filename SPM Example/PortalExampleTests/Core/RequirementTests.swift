@@ -28,7 +28,13 @@ final class RequirementTests: XCTestCase {
   }
 
   func testANeedOnlyARunCanSettleDoesNotLock() throws {
-    XCTAssertNil(try CatalogEntry.sample(requires: ["funds:eip155:10143", "backup:password"]).lockReason(in: .ready))
+    XCTAssertNil(try CatalogEntry.sample(requires: ["funds:eip155:10143", "role:read"]).lockReason(in: .ready))
+  }
+
+  func testABackupIsFoundByItsMethod() throws {
+    let recover = try CatalogEntry.sample(requires: ["backup:passkeyPrf"])
+    XCTAssertEqual(recover.lockReason(in: .backedUp), "Needs a passkey prf backup")
+    XCTAssertNil(recover.lockReason(in: AppState(hasWallet: true, backupMethods: ["Password", "Passkey PRF"])))
   }
 
   func testAnUnknownRequirementIsAnError() {

@@ -19,6 +19,8 @@ struct AppState: Equatable {
   var isAccountAbstracted = false
   var hasWallet = false
   var isWalletOnDevice = false
+  /// The methods it can be recovered with, by name.
+  var backupMethods: [String] = []
   var osMajorVersion = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
 }
 
@@ -38,8 +40,9 @@ enum Requirement: Equatable {
   case wallet, walletOnDevice
   case abstractedAccount, normalAccount
   case osVersion(Int)
-  /// Needs that only a run can settle: a backup, funds, or a prepared test user.
-  case backup(method: String), funds(chainID: String), role(String)
+  case backup(method: String)
+  /// Needs that only a run can settle: funds, or a prepared test user.
+  case funds(chainID: String), role(String)
 
   enum Status: Equatable {
     case met
@@ -58,7 +61,7 @@ enum Requirement: Equatable {
     case .abstractedAccount: return "Smart account"
     case .normalAccount: return "Normal account"
     case let .osVersion(version): return "iOS \(version)"
-    case let .backup(method): return "\(method.capitalized) backup"
+    case let .backup(method): return "\(method.asLabel) backup"
     case .funds: return "Funds"
     case let .role(role): return "\(role.capitalized) user"
     }
@@ -79,7 +82,10 @@ enum Requirement: Equatable {
     case .abstractedAccount: return met(state.isAccountAbstracted, else: "Needs a smart account")
     case .normalAccount: return met(!state.isAccountAbstracted, else: "Needs a normal account")
     case let .osVersion(version): return met(state.osMajorVersion >= version, else: "Needs iOS \(version)")
-    case .backup, .funds, .role: return .unknown
+    case let .backup(method):
+      let hasBackup = state.backupMethods.contains { $0.filter { $0 != " " }.caseInsensitiveCompare(method) == .orderedSame }
+      return met(hasBackup, else: state.hasWallet ? "Needs a \(method.asLabel.lowercased()) backup" : noWallet)
+    case .funds, .role: return .unknown
     }
   }
 }

@@ -92,6 +92,12 @@ extension ResultTree {
     }
   }
 
+  /// The value on one line. An object keeps its JSON.
+  var shortText: String {
+    guard case let .list(items) = self else { return leafText ?? json }
+    return items.isEmpty ? "None" : items.map(\.shortText).joined(separator: ", ")
+  }
+
   /// The texts of every field, at any depth, whose name `isMatch` accepts.
   func texts(inFields isMatch: (String) -> Bool) -> [String] {
     switch self {

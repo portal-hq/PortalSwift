@@ -200,7 +200,7 @@ final class UseCaseRunner: UseCaseRunning {
   private func summary(of result: ResultTree?, _ entry: CatalogEntry) -> [RunRecord.Row] {
     entry.highlights.compactMap { path in
       guard let value = result?[path] else { return nil }
-      return RunRecord.Row(label: path.asLabel, value: masker.mask(value.leafText ?? value.json, in: path.lastField))
+      return RunRecord.Row(label: path.asLabel, value: masker.mask(value.shortText, in: path.lastField))
     }
   }
 }
@@ -213,7 +213,7 @@ extension String {
   var asLabel: String {
     let words = lastField.replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1 $2", options: .regularExpression)
       .split(separator: " ")
-      .map { ["Id", "Url"].contains($0) ? $0.uppercased() : $0.lowercased() }
+      .map { ["Id": "ID", "Ids": "IDs", "Url": "URL"][String($0)] ?? $0.lowercased() }
       .joined(separator: " ")
     return words.prefix(1).uppercased() + words.dropFirst()
   }

@@ -127,6 +127,52 @@
       "screen": "generic"
     },
     {
+      "id": "backup.password.backup",
+      "group": "backup",
+      "title": "Back up with password",
+      "summary": "Encrypts the backup with a password and stores it.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "password", "title": "Password", "type": "secret" }
+      ],
+      "highlights": ["method", "keptBy", "active", "backupSharePairIds"],
+      "checks": [
+        { "type": "equals", "path": "active", "value": "true" }
+      ],
+      "suites": ["smoke", "full"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.setPassword", "portal.backupWalletWithResult"],
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.password.recover",
+      "group": "backup",
+      "title": "Recover with password",
+      "summary": "Brings the wallet back to this device, with the same addresses.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "backup:password"],
+      "inputs": [
+        { "name": "password", "title": "Password", "type": "secret" }
+      ],
+      "highlights": ["ethereum", "solana", "onDevice"],
+      "checks": [
+        { "type": "sameAddress", "path": "ethereum", "value": "expectedEthereum" },
+        { "type": "sameAddress", "path": "solana", "value": "expectedSolana" },
+        { "type": "equals", "path": "onDevice", "value": "true" }
+      ],
+      "suites": ["smoke", "full"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.setPassword", "portal.recoverWallet"],
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
       "id": "send.receiveTestnet",
       "group": "send",
       "title": "Receive testnet asset",

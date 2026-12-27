@@ -52,6 +52,15 @@ final class AppDependencies {
         device: .current
       )
     }
+    let cipherTexts = CipherTextStore { [weak session] in
+      guard let signIn = session?.signIn else { throw NotSignedIn() }
+      let config = AppConfig(environment: signIn.environment, backupMode: signIn.backupMode, buildValues: buildValues)
+      return CipherTextStore.Account(
+        exchangeUserID: signIn.user.exchangeUserId,
+        backupMode: signIn.backupMode,
+        backend: DemoBackendClient(baseURL: config.demoBackendURL, apiKey: config.demoBackendKey)
+      )
+    }
     self.settings = settings
     self.session = session
     self.log = log
@@ -61,7 +70,7 @@ final class AppDependencies {
     activity = ActivityLog(log: log)
     spec = try ExampleSpec(bundle: bundle)
     runner = UseCaseRunner(
-      useCases: Self.useCases(connection),
+      useCases: Self.useCases(connection, cipherTexts),
       masker: masker,
       log: log,
       appState: { [appState] in appState.state },
@@ -78,8 +87,9 @@ final class AppDependencies {
   }
 
   /// Every use case that has code. The catalog says where each one appears.
-  static func useCases(_ connection: PortalConnection) -> [UseCase] {
+  static func useCases(_ connection: PortalConnection, _ cipherTexts: CipherTextStoring) -> [UseCase] {
     let wallet = WalletAPI(connection: connection)
+    let backups = BackupAPI(connection: connection)
     let signing = SigningAPI(connection: connection)
     let assets = AssetsAPI(connection: connection)
     return [
@@ -87,6 +97,8 @@ final class AppDependencies {
       CreateSolanaWallet(wallet: wallet),
       ReadWalletState(wallet: wallet),
       DeleteKeychain(wallet: wallet),
+      PasswordBackup(backups: backups, cipherTexts: cipherTexts),
+      PasswordRecover(backups: backups, cipherTexts: cipherTexts),
       ReceiveTestnet(assets: assets),
       PersonalSign(signing: signing),
       EthSign(signing: signing),
@@ -115,7 +127,8 @@ final class AppDependencies {
           walletProblem: wallet.problem.map { masker.mask($0.displayMessage).hidden },
           isAccountAbstracted: wallet.isAccountAbstracted,
           hasWallet: !wallet.addresses.isEmpty,
-          isWalletOnDevice: wallet.isOnDevice
+          isWalletOnDevice: wallet.isOnDevice,
+          backupMethods: wallet.backupMethods
         )
       }
       .assign(to: &appState.$state)

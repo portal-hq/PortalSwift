@@ -105,14 +105,18 @@ final class Masker: @unchecked Sendable {
   /// digits in a row, so only a whole number counts.
   private static let shareNumber = #"(?<![0-9A-Za-z])\d{60,}(?![0-9A-Za-z])"#
 
-  /// Matches a share's numbers, `Bearer <value>`, and `"field": "value"` with or without quotes, escaped or not.
+  /// The cipher text of a backup is one word of about 24,000 characters. Nothing else that is
+  /// logged is close to that.
+  private static let cipherText = "[A-Za-z0-9+/=_-]{5000,}+"
+
+  /// Matches a share's numbers, a cipher text, `Bearer <value>`, and `"field": "value"` with or without quotes, escaped or not.
   /// `Authorization: Bearer <value>` has two words after the name, so the scheme is stepped over.
   private static let pattern: NSRegularExpression? = {
     let names = fields.map(NSRegularExpression.escapedPattern).joined(separator: "|")
     let isField = #"\\*"?\s*[:=]\s*"#
     let start = "(?<![A-Za-z0-9_-])"
     return try? NSRegularExpression(
-      pattern: #"(\#(shareNumber))|\bBearer\s+([^\s"'\\,]+)"#
+      pattern: #"(\#(shareNumber))|(\#(cipherText))|\bBearer\s+([^\s"'\\,]+)"#
         + #"|\#(start)(?:\#(names))\#(isField)(?:(?:Bearer|Basic)\s+)?(?:\\*"((?:[^"\\]|\\[^"])*)|([^\s"\\,}\)]+))"#
         + #"|\#(start)token\#(isField)\\*"?(?!\#(asset)(?:[\s"\\,}\)]|$))([^\s"\\,}\)]+)"#,
       options: .caseInsensitive

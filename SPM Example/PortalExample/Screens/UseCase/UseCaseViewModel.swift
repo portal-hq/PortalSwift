@@ -12,6 +12,9 @@ import Foundation
 /// can never be read as a new one.
 @MainActor
 final class UseCaseViewModel: ObservableObject {
+  /// Shorter secrets can't be hidden in the logs, so they aren't accepted.
+  static let shortestSecret = 6
+
   let entry: CatalogEntry
   let groupTitle: String
   @Published var inputs: [String: String]
@@ -22,6 +25,8 @@ final class UseCaseViewModel: ObservableObject {
   @Published private(set) var log: [LogEntry] = []
   @Published private(set) var startedAt: Date?
   @Published private(set) var isStopping = false
+  /// The secret input that has to be filled in before the run can start.
+  @Published var missingSecret: CatalogEntry.Input?
 
   private let networks: [Network]
   private let runner: UseCaseRunning
@@ -69,7 +74,17 @@ final class UseCaseViewModel: ObservableObject {
     return networks.filter { $0.family == family && ($0.isTestnet || entry.risk != .testnet) }.map { .init(value: $0.id, title: $0.name) }
   }
 
-  func run() { follow(runner.start(entry, inputs: inputs)) }
+  /// Starts the run, or asks for the password first. A locked use case ends as "Not run", so it
+  /// doesn't ask.
+  func run() {
+    missingSecret = lockReason == nil ? entry.inputs.first { $0.type == .secret && (inputs[$0.name] ?? "").count < Self.shortestSecret } : nil
+    if missingSecret == nil { follow(runner.start(entry, inputs: inputs)) }
+  }
+
+  func run(with secret: String, for input: CatalogEntry.Input) {
+    inputs[input.name] = secret
+    run()
+  }
 
   func stop() {
     isStopping = true
