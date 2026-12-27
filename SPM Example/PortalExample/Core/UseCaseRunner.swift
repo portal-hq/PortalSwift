@@ -32,6 +32,7 @@ final class UseCaseRunner: UseCaseRunning {
   private var overdueWork: Task<Void, Never>?
 
   private let useCases: [String: UseCase]
+  private let journal: RunJournal
   private let masker: Masker
   private let log: AppLog
   private let appState: () -> AppState
@@ -39,16 +40,25 @@ final class UseCaseRunner: UseCaseRunning {
 
   init(
     useCases: [UseCase],
+    journal: RunJournal,
     masker: Masker,
     log: AppLog,
     appState: @escaping () -> AppState,
     config: @escaping () -> ConfigSnapshot
   ) {
     self.useCases = Dictionary(uniqueKeysWithValues: useCases.map { ($0.id, $0) })
+    self.journal = journal
     self.masker = masker
     self.log = log
     self.appState = appState
     self.config = config
+    save {
+      guard let crashed = try journal.recoverCrashedRun() else { return }
+      records.append(crashed)
+      log.follow(RunTag(id: crashed.id, useCaseID: crashed.useCaseID))
+      log.write(.error, .useCase, "\(crashed.useCaseID) crashed. The app closed during this run")
+      log.follow(nil)
+    }
   }
 
   func activeRun(of useCaseID: String) -> RunProgress? {
@@ -69,11 +79,12 @@ final class UseCaseRunner: UseCaseRunning {
       log.follow(nil)
       report(ending, of: entry, after: 0)
       log.follow(active.map { RunTag(id: $0.id, useCaseID: $0.useCaseID) })
-      finish(progress, entry, inputs, ending, warnings: [])
+      finish(progress, record(progress, entry, inputs, ending))
       return progress
     }
 
     active = progress
+    save { try journal.begin(record(progress, entry, inputs, Ending(outcome: .crashed, reason: "The app closed during this run"))) }
     Task {
       begin(progress, entry, inputs)
       let ending = await run(useCase, entry, inputs, progress)
@@ -81,9 +92,19 @@ final class UseCaseRunner: UseCaseRunning {
       log.follow(nil)
       let warnings = await log.entries(ofRun: progress.id).filter { $0.source == .system }.map(\.message.hidden)
       active = nil
-      finish(progress, entry, inputs, ending, warnings: warnings)
+      finish(progress, record(progress, entry, inputs, ending, warnings: warnings))
     }
     return progress
+  }
+
+  private func finish(_ progress: RunProgress, _ record: RunRecord) {
+    records.append(record)
+    save { try journal.end(record) }
+    progress.finish(record)
+  }
+
+  private func save(_ work: () throws -> Void) {
+    do { try work() } catch { log.write(.error, .app, "Couldn't save the run. \(error.displayMessage)") }
   }
 
   // MARK: - The run in the log
@@ -107,7 +128,7 @@ final class UseCaseRunner: UseCaseRunning {
     case .failed, .crashed: level = .error
     }
     let reason = [ending.error?.type, ending.reason].compactMap { $0 }.joined(separator: ": ")
-    let end = "\(entry.id) \(ending.outcome.title.lowercased()) after \(duration.asSeconds)"
+    let end = "\(entry.id) \(ending.outcome.title(after: duration).lowercased())"
     log.write(level, .useCase, reason.isEmpty ? end : "\(end). \(reason)")
   }
 
@@ -147,7 +168,7 @@ final class UseCaseRunner: UseCaseRunning {
       return Ending(outcome: .stopped, reason: "You stopped it")
     } catch {
       let shown = RunError(type: error.displayType, message: masker.mask(error.displayMessage))
-      return Ending(outcome: isOutage(error) ? .blocked : .failed, reason: error.displayMessage, error: shown)
+      return Ending(outcome: isOutage(error, entry) ? .blocked : .failed, reason: error.displayMessage, error: shown)
     }
   }
 
@@ -167,21 +188,25 @@ final class UseCaseRunner: UseCaseRunning {
     )
   }
 
-  /// The network or the server's rate limit got in the way, so the run says nothing about the SDK.
-  private func isOutage(_ error: Error) -> Bool {
+  /// The network, a rate limit or the partner got in the way, so the run says nothing about the
+  /// SDK. A server error of Portal itself is a failure.
+  private func isOutage(_ error: Error, _ entry: CatalogEntry) -> Bool {
     if (error as NSError).domain == NSURLErrorDomain { return true }
-    if case let .clientError(message, _) = error as? PortalRequestsError { return message.hasPrefix("429") }
-    return false
+    switch error as? PortalRequestsError {
+    case let .clientError(message, _): return message.hasPrefix("429")
+    case .internalServerError: return entry.partner != nil
+    default: return false
+    }
   }
 
-  private func finish(
+  private func record(
     _ progress: RunProgress,
     _ entry: CatalogEntry,
     _ inputs: [String: String],
     _ ending: Ending,
-    warnings: [String]
-  ) {
-    let record = RunRecord(
+    warnings: [String] = []
+  ) -> RunRecord {
+    RunRecord(
       id: progress.id,
       useCaseID: entry.id,
       startedAt: progress.startedAt,
@@ -197,8 +222,6 @@ final class UseCaseRunner: UseCaseRunning {
       warnings: warnings,
       config: config()
     )
-    records.append(record)
-    progress.finish(record)
   }
 
   private func summary(of result: ResultTree?, _ entry: CatalogEntry) -> [RunRecord.Row] {

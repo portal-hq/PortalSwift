@@ -15,6 +15,9 @@ enum Route: Hashable {
   case run(UUID)
   /// The use case of a run, with the inputs it had.
   case rerun(UUID)
+  case sanity
+  /// A run of a suite, while it goes on or after it.
+  case suiteRun(UUID)
   case wallet
   case settings
 }
@@ -24,6 +27,7 @@ extension Route {
   init?(screen name: String) {
     switch name {
     case "wallet": self = .wallet
+    case "sanity": self = .sanity
     case "settings": self = .settings
     default: return nil
     }

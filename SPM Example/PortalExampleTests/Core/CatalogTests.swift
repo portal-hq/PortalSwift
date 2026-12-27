@@ -30,6 +30,16 @@ final class CatalogTests: XCTestCase {
     XCTAssertEqual(Set(available), Set(withCode))
   }
 
+  /// A use case that no suite and no journey runs has to say so, or it is forgotten.
+  func testEveryUseCaseIsTested() throws {
+    let catalog = try spec.get().catalog
+    let inJourneys = Set(catalog.journeys.flatMap(\.useCases))
+    XCTAssertTrue(inJourneys.allSatisfy { catalog.entry($0) != nil })
+    for entry in catalog.useCases where entry.platforms.ios == .available {
+      XCTAssertTrue(!entry.suites.isEmpty || inJourneys.contains(entry.id), entry.id)
+    }
+  }
+
   func testEverySourceFileExists() throws {
     for entry in try spec.get().catalog.useCases {
       let file = appSources.appendingPathComponent(entry.source.ios).path

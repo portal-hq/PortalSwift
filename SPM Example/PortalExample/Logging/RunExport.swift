@@ -25,7 +25,7 @@ struct RunExport: TextExport {
   }
 
   private var sections: [(title: String, lines: [String])] {
-    let outcome = "\(record.outcome.title) after \(record.duration.asSeconds), started \(record.startedAt.formatted(Date.logStyle))"
+    let outcome = "\(record.outcome.title(after: record.duration)), started \(record.startedAt.formatted(Date.logStyle))"
     return [
       ("\(title) (\(record.useCaseID))", [outcome] + [record.reason.map(shown)].compactMap { $0 } + visibility.rows.map { "\($0.label): \($0.value)" }),
       ("Config", record.config.rows(showingSensitive: visibility.showsSensitive).map { "\($0.label): \($0.value)" }),

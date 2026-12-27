@@ -20,6 +20,11 @@ enum RunOutcome: String, Codable {
     case .notRun: return "Not run"
     }
   }
+
+  /// `Passed after 4.2 s`. The other two never got to an end, so they have no duration.
+  func title(after duration: TimeInterval) -> String {
+    self == .notRun || self == .crashed ? title : "\(title) after \(duration.asSeconds)"
+  }
 }
 
 extension TimeInterval {

@@ -22,11 +22,10 @@ final class RunDetailTests: XCTestCase {
       try await run.step("Ask") {}
       return UseCaseOutput(["password": "hunter2-long"])
     }
-    let runner = UseCaseRunner(useCases: [useCase], masker: masker, log: log, appState: { .ready }, config: { .sample })
-    for await record in runner.start(entry, inputs: ["network": "eip155:10143"]).$record.values {
-      if let record { return (record, entry, log, runner) }
-    }
-    throw CancellationError()
+    let runner = UseCaseRunner(
+      useCases: [useCase], journal: .temporary, masker: masker, log: log, appState: { .ready }, config: { .sample }
+    )
+    return try await (runner.start(entry, inputs: ["network": "eip155:10143"]).end(), entry, log, runner)
   }
 
   func testShowsWhatWentInAndOpensItAgain() async throws {

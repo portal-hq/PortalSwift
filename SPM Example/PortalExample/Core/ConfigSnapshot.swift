@@ -31,7 +31,8 @@ struct ConfigSnapshot: Codable, Equatable {
   }
 }
 
-private extension AppOptions {
+extension AppOptions {
+  /// The options `Portal` is created with that are on.
   var enabledSDKOptions: String {
     let all = [(useEnclave, "Enclave"), (usePresignatures, "Presignatures"), (usePreGeneratedWallet, "Pre-generated wallet")]
     let enabled = all.filter(\.0).map(\.1)

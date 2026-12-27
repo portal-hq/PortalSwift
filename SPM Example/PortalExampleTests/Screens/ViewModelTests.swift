@@ -36,7 +36,7 @@ final class ViewModelTests: XCTestCase {
   func testAFailedSignInStaysAndSaysWhy() async throws {
     let model = try SignInViewModel(session: .fake(FakeBackend(result: .failure(DemoBackendError.refused))), router: router, log: log)
     model.username = "ada"
-    await model.signUp()
+    await model.signUp(isAccountAbstracted: false)
     XCTAssertEqual(router.root, .signIn)
     XCTAssertEqual(model.error, DemoBackendError.refused.errorDescription)
     XCTAssertFalse(model.isWorking)

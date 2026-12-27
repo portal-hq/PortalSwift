@@ -70,6 +70,33 @@ struct NavigationRow<Detail: View>: View {
   }
 }
 
+/// One of several choices, of which one is selected.
+struct SelectRow: View {
+  let title: String
+  let subtitle: String
+  let isSelected: Bool
+  let select: () -> Void
+
+  var body: some View {
+    Button(action: select) {
+      HStack(spacing: PortalSpace.m) {
+        Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+          .foregroundColor(isSelected ? PortalColor.accent : PortalColor.icon)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(title).font(PortalFont.rowTitle).foregroundColor(PortalColor.ink)
+          Text(subtitle).font(PortalFont.caption).foregroundColor(PortalColor.muted)
+        }
+        Spacer(minLength: 0)
+      }
+      .padding(.horizontal, PortalSpace.l)
+      .padding(.vertical, PortalSpace.s)
+      .frame(minHeight: PortalSize.touchTarget)
+      .contentShape(Rectangle())
+    }
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+}
+
 /// A labelled switch. A tap anywhere in the row flips it, not only a tap on the switch.
 struct ToggleRow: View {
   let title: String

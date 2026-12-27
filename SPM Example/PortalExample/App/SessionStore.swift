@@ -42,8 +42,7 @@ final class SessionStore: ObservableObject {
     self.backend = backend
   }
 
-  func signUp(username: String) async throws {
-    let isAccountAbstracted = settings.options.isAccountAbstracted
+  func signUp(username: String, isAccountAbstracted: Bool) async throws {
     try await start(username) { try await $0.signUp(username: username, isAccountAbstracted: isAccountAbstracted) }
   }
 

@@ -62,6 +62,8 @@ final class ActivityLog {
     case let .useCase(id): return id
     case .run: return "Run detail"
     case .rerun: return "a use case, to run it again"
+    case .sanity: return "Sanity"
+    case .suiteRun: return "a suite"
     case .wallet: return "Wallet"
     case .settings: return "Settings"
     case nil: return root == .signIn ? "Sign in" : "Home"

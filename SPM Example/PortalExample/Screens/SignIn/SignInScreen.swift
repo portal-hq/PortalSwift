@@ -45,7 +45,7 @@ struct SignInScreen: View {
         Button("Sign in") { Task { await model.signIn() } }
           .buttonStyle(PrimaryButtonStyle())
           .accessibilityIdentifier("signin.signIn")
-        Button("Sign up") { Task { await model.signUp() } }
+        Button("Sign up") { Task { await model.signUp(isAccountAbstracted: settings.options.isAccountAbstracted) } }
           .buttonStyle(SecondaryButtonStyle())
           .accessibilityIdentifier("signin.signUp")
       }

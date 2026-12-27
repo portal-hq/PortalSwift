@@ -55,7 +55,7 @@ struct UseCaseScreen: View {
       StatusStrip(
         tone: record.outcome.tone,
         text: record.outcome.title,
-        detail: [checkCount(record), record.duration.asSeconds].compactMap { $0 }.joined(separator: " · "),
+        detail: [checkCount(record), record.outcome == .notRun ? nil : record.duration.asSeconds].compactMap { $0 }.joined(separator: " · "),
         textID: "\(id).\(record.outcome.rawValue)"
       )
       .accessibilityIdentifier("\(id).done")

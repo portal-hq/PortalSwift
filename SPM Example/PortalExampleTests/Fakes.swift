@@ -126,12 +126,11 @@ extension XCTestCase {
   func run(_ useCase: UseCase, inputs: [String: String] = [:], in state: AppState = .ready) async throws -> RunRecord {
     let spec = try ExampleSpec(bundle: .main)
     let entry = try XCTUnwrap(spec.catalog.entry(useCase.id))
-    let runner = UseCaseRunner(useCases: [useCase], masker: Masker(), log: FakeLog(), appState: { state }, config: { .sample })
+    let runner = UseCaseRunner(
+      useCases: [useCase], journal: .temporary, masker: Masker(), log: FakeLog(), appState: { state }, config: { .sample }
+    )
     let all = try spec.defaultInputs(for: entry, environment: .staging).merging(inputs) { $1 }
-    for await record in runner.start(entry, inputs: all).$record.values {
-      if let record { return record }
-    }
-    throw CancellationError()
+    return try await runner.start(entry, inputs: all).end()
   }
 }
 
@@ -152,6 +151,13 @@ final class FakeRunner: UseCaseRunning {
   func lastRecord(of _: String) -> RunRecord? { record }
   func record(_ id: UUID) -> RunRecord? { record?.id == id ? record : nil }
   var isBusy = false
+}
+
+extension RunJournal {
+  /// One that starts empty.
+  static var temporary: RunJournal {
+    RunJournal(folder: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+  }
 }
 
 extension UserResult {
@@ -222,13 +228,15 @@ extension CatalogEntry {
     highlights: [String] = [],
     checks: String = "[]",
     timeoutSeconds: Double = 5,
+    partner: String? = nil,
     ios: String = "available"
   ) throws -> CatalogEntry {
     let json = """
     {
       "id": "test.case", "group": "wallet", "title": "Test", "summary": "A test", "shape": "\(shape)", "risk": "\(risk)",
       "requires": \(requires), "inputs": \(inputs), "highlights": \(highlights), "checks": \(checks), "suites": [],
-      "platforms": { "ios": "\(ios)" }, "sdkCalls": [], "source": "File.swift", "timeoutSeconds": \(timeoutSeconds)
+      "platforms": { "ios": "\(ios)" }, "sdkCalls": [], "source": "File.swift", "timeoutSeconds": \(timeoutSeconds),
+      "partner": \(partner.map { "\"\($0)\"" } ?? "null")
     }
     """
     return try JSONDecoder().decode(CatalogEntry.self, from: Data(json.utf8))

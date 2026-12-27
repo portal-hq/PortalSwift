@@ -6,7 +6,7 @@
 //
 
 import Combine
-import Foundation
+import UIKit
 
 /// Builds every object of the app once, at launch, and hands each one what it needs.
 @MainActor
@@ -22,6 +22,7 @@ final class AppDependencies {
   private let activity: ActivityLog
   private let config: () -> ConfigSnapshot
   private let runner: UseCaseRunner
+  private let suites: SuiteRunner
   private let balances: BalanceStore
   private let build: BuildInfo
   private let appState = AppStateStore()
@@ -69,18 +70,33 @@ final class AppDependencies {
     self.build = build
     balances = BalanceStore(assets: AssetsAPI(connection: connection), log: log)
     activity = ActivityLog(log: log)
-    spec = try ExampleSpec(bundle: bundle)
+    let spec = try ExampleSpec(bundle: bundle)
+    self.spec = spec
     runner = UseCaseRunner(
       useCases: Self.useCases(connection, cipherTexts),
+      journal: RunJournal(folder: .applicationSupportDirectory.appendingPathComponent("Runs")),
       masker: masker,
       log: log,
       appState: { [appState] in appState.state },
       config: config
     )
+    suites = SuiteRunner(
+      catalog: spec.catalog,
+      runner: runner,
+      session: session,
+      appState: appState,
+      inputs: { try spec.defaultInputs(for: $0, environment: settings.options.environment) },
+      config: config,
+      log: log
+    )
 
     hideDemoBackendKeys(masker, buildValues)
     settings.$options.map(\.logLevel).removeDuplicates()
       .sink { SDKLogs.send(to: log, upTo: $0) }
+      .store(in: &subscriptions)
+    // A phone that locks itself would interrupt a suite.
+    suites.$isRunning.removeDuplicates()
+      .sink { UIApplication.shared.isIdleTimerDisabled = $0 }
       .store(in: &subscriptions)
     activity.start(settings: settings, router: router, session: session, connection: connection, build: build)
     followSession(masker)
@@ -107,7 +123,7 @@ final class AppDependencies {
       RawSign(signing: signing),
       SignTransaction(signing: signing),
       SignUserOperation(signing: signing)
-    ]
+    ] + Drill.all
   }
 
   /// The SDK's requests to the demo backend carry its key, so no log line may show it.
@@ -199,6 +215,14 @@ extension AppDependencies {
 
   func rerun(_ id: UUID) -> UseCaseViewModel? {
     runner.record(id).flatMap { useCase($0.useCaseID, inputs: $0.inputs) }
+  }
+
+  func sanity() -> SanityViewModel {
+    SanityViewModel(suites: suites, appState: appState, router: router)
+  }
+
+  func suiteRun(_ id: UUID) -> SuiteRunViewModel? {
+    suites.runs.first { $0.id == id }.map { SuiteRunViewModel(run: $0, router: router) }
   }
 
   /// `changes` replace the default inputs.

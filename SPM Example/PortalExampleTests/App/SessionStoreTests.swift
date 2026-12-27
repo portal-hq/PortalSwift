@@ -87,7 +87,7 @@ final class SessionStoreTests: XCTestCase {
 
   func testSignOutForgetsTheUser() async throws {
     let session = session()
-    try await session.signUp(username: "ada")
+    try await session.signUp(username: "ada", isAccountAbstracted: false)
     session.signOut()
 
     XCTAssertNil(session.signIn)

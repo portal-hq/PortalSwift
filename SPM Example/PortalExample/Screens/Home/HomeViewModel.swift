@@ -79,6 +79,7 @@ final class HomeViewModel: ObservableObject {
   func open(_ row: Row) {
     switch row.screen {
     case .logs: router.isShowingLogs = true
+    case .sanity: router.open(.sanity)
     case .settings: router.open(.settings)
     case nil: router.open(.group(row.id))
     }

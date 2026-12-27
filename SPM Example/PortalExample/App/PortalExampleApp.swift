@@ -73,6 +73,9 @@ private struct RootView: View {
           if let model = dependencies.run(id) { RunDetailScreen(model: model) }
         case let .rerun(id):
           if let model = dependencies.rerun(id) { UseCaseScreen(model: model) }
+        case .sanity: SanityScreen(model: dependencies.sanity())
+        case let .suiteRun(id):
+          if let model = dependencies.suiteRun(id) { SuiteRunScreen(model: model) }
         case .wallet: WalletScreen(model: dependencies.wallet())
         case .settings: SettingsScreen(model: dependencies.settingsScreen())
         }

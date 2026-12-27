@@ -18,7 +18,7 @@ struct Catalog: Decodable {
 
   struct Group: Decodable, Identifiable, Hashable {
     /// The tools of the app itself.
-    enum Screen: String, Decodable { case logs, settings }
+    enum Screen: String, Decodable { case sanity, logs, settings }
 
     let id: String
     let title: String
@@ -28,6 +28,7 @@ struct Catalog: Decodable {
 
   let sections: [Section]
   let useCases: [CatalogEntry]
+  let journeys: [Journey]
 
   func group(_ id: String) -> Group? {
     sections.lazy.flatMap(\.groups).first { $0.id == id }
@@ -40,6 +41,28 @@ struct Catalog: Decodable {
   func entry(_ id: String) -> CatalogEntry? {
     useCases.first { $0.id == id }
   }
+}
+
+/// A named set of tests.
+enum Suite: String, Decodable {
+  case smoke, quick, full, assisted, mainnet
+  /// Use cases that go wrong on purpose, to prove that a report shows it.
+  case selftest
+  /// Not a suite: marks a use case that only a person starts.
+  case onDemand
+
+  var title: String { rawValue.capitalized }
+}
+
+/// Use cases that run in order with one user, each one building on those before it.
+struct Journey: Decodable, Identifiable {
+  enum Account: String, Decodable { case normal, smart }
+
+  let id: String
+  let title: String
+  let suites: [Suite]
+  let account: Account
+  let useCases: [String]
 }
 
 /// One use case, as the catalog describes it.
@@ -69,11 +92,14 @@ struct CatalogEntry: Decodable, Identifiable {
   let inputs: [Input]
   let highlights: [String]
   let checks: [CheckSpec]
-  let suites: [String]
+  /// The suites that run it on its own. A journey names its use cases itself.
+  let suites: [Suite]
   let platforms: PerPlatform<Availability>
   let sdkCalls: [String]
   let source: PerPlatform<String>
   let timeoutSeconds: Double?
+  /// The outside company it depends on. `nil` for Portal's own features.
+  let partner: String?
 
   /// How long a run may take before it is reported as failed.
   var timeLimit: TimeInterval {

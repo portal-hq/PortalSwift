@@ -97,6 +97,14 @@ final class RunProgress: ObservableObject {
 
   func finish(_ record: RunRecord) { self.record = record }
 
+  /// Waits for the run to end.
+  func end() async throws -> RunRecord {
+    for await record in $record.values {
+      if let record { return record }
+    }
+    throw CancellationError()
+  }
+
   fileprivate func begin(step name: String) { steps.append(RunStep(name: name)) }
 
   fileprivate func endStep(_ outcome: RunOutcome, after duration: TimeInterval) {

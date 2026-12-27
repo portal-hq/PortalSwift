@@ -47,7 +47,7 @@ final class HomeViewModelTests: XCTestCase {
   func testSignedOutWhatStillWorksComesFirst() throws {
     let model = try model()
     XCTAssertEqual(model.sections.first?.title, "Open without sign in")
-    XCTAssertEqual(model.sections.first?.rows.map(\.id), ["logs", "settings"])
+    XCTAssertEqual(model.sections.first?.rows.map(\.id), ["qa", "sanity", "logs", "settings"])
     XCTAssertEqual(model.sections.flatMap(\.rows).filter { $0.id == "logs" }.count, 1)
     state.state = .ready
     XCTAssertEqual(model.sections.map(\.title), ["Core", "Smart accounts", "Integrations", "Tools"])

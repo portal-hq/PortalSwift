@@ -17,7 +17,7 @@ struct RunDetailScreen: View {
 
   private var subtitle: String {
     let started = model.record.startedAt.formatted(date: .abbreviated, time: .shortened)
-    return "\(started) · \(model.record.outcome.title) after \(model.record.duration.asSeconds)"
+    return "\(started) · \(model.record.outcome.title(after: model.record.duration))"
   }
 
   var body: some View {

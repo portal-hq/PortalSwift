@@ -29,8 +29,8 @@ final class SignInViewModel: ObservableObject {
     await submit { try await self.session.signIn(username: self.trimmedUsername) }
   }
 
-  func signUp() async {
-    await submit { try await self.session.signUp(username: self.trimmedUsername) }
+  func signUp(isAccountAbstracted: Bool) async {
+    await submit { try await self.session.signUp(username: self.trimmedUsername, isAccountAbstracted: isAccountAbstracted) }
   }
 
   func skip() { router.show(.home) }

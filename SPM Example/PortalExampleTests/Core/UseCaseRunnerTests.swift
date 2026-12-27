@@ -13,21 +13,22 @@ import XCTest
 final class UseCaseRunnerTests: XCTestCase {
   private let masker = Masker()
   private let log = FakeLog()
+  private let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+
+  override func tearDown() async throws {
+    try? FileManager.default.removeItem(at: folder)
+  }
 
   private func runner(state: AppState = .ready, _ work: @escaping (RunContext) async throws -> UseCaseOutput) -> UseCaseRunner {
-    UseCaseRunner(useCases: [FakeUseCase(work: work)], masker: masker, log: log, appState: { state }, config: { .sample })
+    UseCaseRunner(
+      useCases: [FakeUseCase(work: work)], journal: RunJournal(folder: folder), masker: masker, log: log,
+      appState: { state }, config: { .sample }
+    )
   }
 
   /// Starts a run and waits for it to end.
   private func record(_ runner: UseCaseRunner, _ entry: CatalogEntry, inputs: [String: String] = [:]) async throws -> RunRecord {
-    try await end(of: runner.start(entry, inputs: inputs))
-  }
-
-  private func end(of progress: RunProgress) async throws -> RunRecord {
-    for await record in progress.$record.values {
-      if let record { return record }
-    }
-    throw CancellationError()
+    try await runner.start(entry, inputs: inputs).end()
   }
 
   func testPassesWhenTheWorkSucceedsAndTheChecksHold() async throws {
@@ -108,7 +109,7 @@ final class UseCaseRunnerTests: XCTestCase {
     XCTAssertNil(log.lines.last { $0.message.hidden.contains("not run") }?.run, "It isn't part of the run that is going on")
     XCTAssertEqual(second.reason?.hidden, "Another use case is running")
     XCTAssertTrue(runner.activeRun(of: "test.case") === first)
-    let firstRecord = try await end(of: first)
+    let firstRecord = try await first.end()
     XCTAssertEqual(firstRecord.outcome, .passed)
     XCTAssertNil(runner.activeRun(of: "test.case"))
   }
@@ -123,7 +124,7 @@ final class UseCaseRunnerTests: XCTestCase {
     let progress = try runner.start(.sample(shape: "flow"), inputs: [:])
     progress.stopAfterThisStep()
     // Asked to stop before the first step began, so nothing runs.
-    let record = try await end(of: progress)
+    let record = try await progress.end()
     XCTAssertEqual(record.outcome, .stopped)
     XCTAssertFalse(ranSecond)
   }
@@ -200,5 +201,37 @@ final class UseCaseRunnerTests: XCTestCase {
     XCTAssertEqual("chainId".asLabel, "Chain ID")
     XCTAssertEqual("data.explorerUrl".asLabel, "Explorer URL")
     XCTAssertEqual("backupSharePairIds".asLabel, "Backup share pair IDs")
+  }
+
+  func testAServerErrorIsBlockedOnlyWhenAPartnerIsBehindIt() async throws {
+    let error = PortalRequestsError.internalServerError("503 - Down", url: "")
+    let own = try await record(runner { _ in throw error }, .sample())
+    let partner = try await record(runner { _ in throw error }, .sample(partner: "noah"))
+    XCTAssertEqual([own.outcome, partner.outcome], [.failed, .blocked])
+  }
+
+  // MARK: - The journal
+
+  func testARunTheAppDidNotSurviveIsReportedAsCrashed() async throws {
+    let entry = try CatalogEntry.sample()
+    _ = runner { _ in try await Task.sleep(nanoseconds: 60_000_000_000); return UseCaseOutput([:]) }.start(entry, inputs: [:])
+
+    let afterRestart = runner { _ in UseCaseOutput([:]) }
+    XCTAssertEqual(afterRestart.lastRecord(of: entry.id)?.outcome, .crashed)
+    XCTAssertTrue(log.texts.contains("test.case crashed. The app closed during this run"))
+    XCTAssertNil(runner { _ in UseCaseOutput([:]) }.lastRecord(of: entry.id), "It is reported once")
+  }
+
+  func testEveryEndedRunIsSavedWithoutItsSensitiveValues() async throws {
+    let entry = try CatalogEntry.sample(inputs: #"[{ "name": "password", "title": "Password", "type": "secret" }]"#, highlights: ["echo"])
+    let runner = runner { try UseCaseOutput(["echo": $0.input("password")]) }
+    _ = try await record(runner, entry, inputs: ["password": "correct-horse"])
+    _ = try await record(runner, .sample(requires: ["backup:password"]))
+
+    let saved = try String(contentsOf: folder.appendingPathComponent("runs.jsonl"), encoding: .utf8)
+    XCTAssertEqual(saved.components(separatedBy: #""outcome":"passed""#).count, 2)
+    XCTAssertEqual(saved.components(separatedBy: #""outcome":"notRun""#).count, 2)
+    XCTAssertFalse(saved.contains("correct-horse"))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("started.jsonl").path))
   }
 }
