@@ -1,0 +1,91 @@
+{
+  "sections": [
+    {
+      "title": "Core",
+      "groups": [
+        { "id": "wallet", "title": "Wallet" },
+        { "id": "backup", "title": "Backup and recovery" },
+        { "id": "signing", "title": "Signing" },
+        { "id": "send", "title": "Send and receive" },
+        { "id": "provider", "title": "Provider and RPC" },
+        { "id": "api", "title": "Portal API" }
+      ]
+    },
+    {
+      "title": "Smart accounts",
+      "groups": [
+        { "id": "accountType", "title": "Account type and 7702" },
+        { "id": "gas", "title": "Gas sponsorship" },
+        { "id": "delegations", "title": "Delegations" }
+      ]
+    },
+    {
+      "title": "Integrations",
+      "groups": [
+        { "id": "yield", "title": "Yield.xyz Earn" },
+        { "id": "perps", "title": "Perps" },
+        { "id": "borrow", "title": "Borrow" },
+        { "id": "lifi", "title": "LiFi" },
+        { "id": "zeroX", "title": "0x" },
+        { "id": "noah", "title": "Noah" },
+        { "id": "meld", "title": "Meld" },
+        { "id": "agg", "title": "Agg" },
+        { "id": "hypernative", "title": "Hypernative" },
+        { "id": "blockaid", "title": "Blockaid" }
+      ]
+    },
+    {
+      "title": "Tools",
+      "groups": [
+        { "id": "dapp", "title": "dApp browser" },
+        { "id": "qa", "title": "QA lab" }
+      ]
+    }
+  ],
+  "useCases": [
+    {
+      "id": "wallet.create",
+      "group": "wallet",
+      "title": "Create wallet",
+      "summary": "Creates the user's wallet on this device.",
+      "shape": "single",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["ethereum", "solana"],
+      "checks": [
+        { "type": "matches", "path": "ethereum", "value": "^0x[0-9a-fA-F]{40}$" },
+        { "type": "matches", "path": "solana", "value": "^[1-9A-HJ-NP-Za-km-z]{32,44}$" }
+      ],
+      "suites": ["smoke", "quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.createWallet"],
+      "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "signing.personalSign",
+      "group": "signing",
+      "title": "Personal sign",
+      "summary": "Signs a message, then asks the network who signed it.",
+      "shape": "single",
+      "risk": "testnet",
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "message", "title": "Message", "type": "text", "default": "Hello from Portal" }
+      ],
+      "highlights": ["signature", "signer", "message", "chainId"],
+      "checks": [
+        { "type": "matches", "path": "signature", "value": "^0x[0-9a-fA-F]{130}$" },
+        { "type": "sameAddress", "path": "signer", "value": "expectedSigner" }
+      ],
+      "suites": ["smoke", "quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.request"],
+      "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
+      "screen": "generic"
+    }
+  ]
+}
