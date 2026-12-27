@@ -64,15 +64,6 @@ extension Error {
   private var concreteType: Any.Type { type(of: self as Any) }
 }
 
-/// The settings a run used, so two results can be compared.
-struct ConfigSnapshot: Codable, Equatable {
-  let options: AppOptions
-  let signIn: String
-  let isAccountAbstracted: Bool
-  let build: BuildInfo
-  let device: DeviceInfo
-}
-
 /// Everything about one run. It is what the result screen shows and what a report is made of.
 struct RunRecord: Codable, Identifiable {
   struct Row: Codable, Equatable {

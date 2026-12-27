@@ -87,9 +87,9 @@ struct SettingsScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings.deviceId")
       RowDivider()
-      KeyValueRow(label: "App build", value: "\(model.build.appBuild), \(model.build.buildType)")
+      KeyValueRow(label: "App build", value: model.build.app)
       RowDivider()
-      KeyValueRow(label: "SDK", value: model.sdkVersion)
+      KeyValueRow(label: "SDK", value: model.build.sdk)
     }
   }
 }

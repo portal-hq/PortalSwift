@@ -12,8 +12,10 @@ import XCTest
 final class LogsViewModelTests: XCTestCase {
   private let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   private let visibility = LogVisibility()
+  private let runner = FakeRunner()
+  private let router = AppRouter()
   private lazy var store = LogStore(folder: folder, masker: Masker())
-  private lazy var model = LogsViewModel(store: store, visibility: visibility, config: { .sample }, close: {})
+  private lazy var model = LogsViewModel(store: store, visibility: visibility, config: { .sample }, runner: runner, router: router)
 
   override func setUp() async throws {
     store.write(.info, .app, "Signed in. username: ada-lovelace")
@@ -69,5 +71,16 @@ final class LogsViewModelTests: XCTestCase {
     let file = try XCTUnwrap(model.fileToShare)
     XCTAssertEqual(file.contents.map(\.value), ["2", "Hidden", "Left out"], "The search doesn't change the file")
     XCTAssertFalse(try String(contentsOf: file.url, encoding: .utf8).contains("ada-lovelace"))
+  }
+
+  func testOnlyARunOfThisLaunchCanBeOpened() {
+    let record = RunRecord.sample(.passed)
+    router.isShowingLogs = true
+    XCTAssertFalse(model.canOpen(RunTag(id: record.id, useCaseID: "test.case")))
+    runner.record = record
+    XCTAssertTrue(model.canOpen(RunTag(id: record.id, useCaseID: "test.case")))
+    model.open(RunTag(id: record.id, useCaseID: "test.case"))
+    XCTAssertFalse(router.isShowingLogs)
+    XCTAssertEqual(router.path, [.run(record.id)])
   }
 }

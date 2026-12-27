@@ -24,15 +24,17 @@ final class LogsViewModel: ObservableObject {
   let visibility: LogVisibility
   private let store: LogStore
   private let config: () -> ConfigSnapshot
-  private let close: () -> Void
+  private let runner: UseCaseRunning
+  private let router: AppRouter
   @Published private var entries: [LogEntry] = []
   private var updates: Task<Void, Never>?
 
-  init(store: LogStore, visibility: LogVisibility, config: @escaping () -> ConfigSnapshot, close: @escaping () -> Void) {
+  init(store: LogStore, visibility: LogVisibility, config: @escaping () -> ConfigSnapshot, runner: UseCaseRunning, router: AppRouter) {
     self.store = store
     self.visibility = visibility
     self.config = config
-    self.close = close
+    self.runner = runner
+    self.router = router
 
     $entries
       .combineLatest(visibility.$choice, $search)
@@ -56,15 +58,22 @@ final class LogsViewModel: ObservableObject {
   func entry(_ id: Int) -> LogEntry? { entries.first { $0.id == id } }
 
   func clear() { store.clear() }
-  func done() { close() }
+  func done() { router.isShowingLogs = false }
+
+  /// The runs of an earlier launch are gone, while their lines are still in the log.
+  func canOpen(_ run: RunTag) -> Bool { runner.record(run.id) != nil }
+
+  func open(_ run: RunTag) {
+    done()
+    router.open(.run(run.id))
+  }
 
   /// Shares the whole log. The search and the filters only change what the screen shows.
   func share() { share(entries) }
 
   func share(_ entries: [LogEntry]) {
-    let export = LogExport(entries: entries, visibility: visibility.choice, config: config())
     do {
-      fileToShare = try SharedFile(url: export.write(), contents: export.contents)
+      fileToShare = try LogExport(entries: entries, visibility: visibility.choice, config: config()).write()
       problem = nil
     } catch {
       problem = error.displayMessage

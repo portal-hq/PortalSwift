@@ -55,22 +55,11 @@ extension AppScreen where Leading == BackButton, Trailing == LogsButton, Pinned 
 }
 
 extension PortalEnvironment {
-  var title: String { rawValue.capitalized }
-
   var bandColor: Color {
     switch self {
     case .production: return PortalColor.bandProd
     case .staging: return PortalColor.bandStaging
     case .local: return PortalColor.bandLocal
-    }
-  }
-}
-
-extension BackupMode {
-  var title: String {
-    switch self {
-    case .selfManaged: return "Self-managed"
-    case .portalManaged: return "Portal-managed"
     }
   }
 }

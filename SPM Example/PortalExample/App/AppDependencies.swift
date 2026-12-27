@@ -48,6 +48,7 @@ final class AppDependencies {
         options: settings.options,
         signIn: appState.state.account.rawValue,
         isAccountAbstracted: appState.state.isAccountAbstracted,
+        user: session.signIn.map { masker.mask($0.user.username, in: "username") },
         build: build,
         device: .current
       )
@@ -165,7 +166,7 @@ extension AppDependencies {
   }
 
   func logs() -> LogsViewModel {
-    LogsViewModel(store: log, visibility: visibility, config: config) { [router] in router.isShowingLogs = false }
+    LogsViewModel(store: log, visibility: visibility, config: config, runner: runner, router: router)
   }
 
   func home() -> HomeViewModel {
@@ -191,14 +192,24 @@ extension AppDependencies {
     }
   }
 
-  func useCase(_ id: String) -> UseCaseViewModel? {
+  func run(_ id: UUID) -> RunDetailViewModel? {
+    guard let record = runner.record(id), let entry = spec.catalog.entry(record.useCaseID) else { return nil }
+    return RunDetailViewModel(record: record, entry: entry, networks: spec.networks, router: router, log: log)
+  }
+
+  func rerun(_ id: UUID) -> UseCaseViewModel? {
+    runner.record(id).flatMap { useCase($0.useCaseID, inputs: $0.inputs) }
+  }
+
+  /// `changes` replace the default inputs.
+  func useCase(_ id: String, inputs changes: [String: String] = [:]) -> UseCaseViewModel? {
     guard let entry = spec.catalog.entry(id) else { return nil }
-    let inputs = (try? spec.defaultInputs(for: entry, environment: settings.options.environment)) ?? [:]
+    let defaults = (try? spec.defaultInputs(for: entry, environment: settings.options.environment)) ?? [:]
     return UseCaseViewModel(
       entry: entry,
       groupTitle: spec.catalog.group(entry.group)?.title ?? "",
       networks: spec.networks,
-      inputs: inputs,
+      inputs: defaults.merging(changes) { $1 },
       appState: appState,
       runner: runner,
       router: router,

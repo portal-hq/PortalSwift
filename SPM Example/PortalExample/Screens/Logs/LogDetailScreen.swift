@@ -29,6 +29,13 @@ struct LogDetailScreen: View {
         if let run = entry.run {
           RowDivider()
           KeyValueRow(label: "Use case", value: run.useCaseID, isCode: true)
+          if model.canOpen(run) {
+            RowDivider()
+            Button { model.open(run) } label: {
+              NavigationRow(title: "Run") { Text("Open run").font(PortalFont.rowStrong).foregroundColor(PortalColor.accentText) }
+            }
+            .accessibilityIdentifier("logs.detail.openRun")
+          }
         }
       }
       Card {

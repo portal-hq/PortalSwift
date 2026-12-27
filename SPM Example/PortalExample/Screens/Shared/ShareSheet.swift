@@ -7,13 +7,6 @@
 
 import SwiftUI
 
-/// A file that is ready to leave the app, and what is in it.
-struct SharedFile: Identifiable {
-  let url: URL
-  let contents: [(label: String, value: String)]
-  var id: URL { url }
-}
-
 /// Says what a file has in it before it is shared.
 struct ShareSheet: View {
   let file: SharedFile

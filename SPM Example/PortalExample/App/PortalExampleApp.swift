@@ -69,6 +69,10 @@ private struct RootView: View {
           if let model = dependencies.group(id) { FeatureGroupScreen(model: model) }
         case let .useCase(id):
           if let model = dependencies.useCase(id) { UseCaseScreen(model: model) }
+        case let .run(id):
+          if let model = dependencies.run(id) { RunDetailScreen(model: model) }
+        case let .rerun(id):
+          if let model = dependencies.rerun(id) { UseCaseScreen(model: model) }
         case .wallet: WalletScreen(model: dependencies.wallet())
         case .settings: SettingsScreen(model: dependencies.settingsScreen())
         }

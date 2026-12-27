@@ -11,6 +11,10 @@ import Foundation
 enum Route: Hashable {
   case group(String)
   case useCase(String)
+  /// A run that has ended.
+  case run(UUID)
+  /// The use case of a run, with the inputs it had.
+  case rerun(UUID)
   case wallet
   case settings
 }

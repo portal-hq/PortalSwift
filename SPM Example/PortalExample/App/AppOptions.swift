@@ -10,12 +10,21 @@ import Foundation
 /// Named apart from SwiftUI's `@Environment`.
 enum PortalEnvironment: String, Codable, CaseIterable {
   case production, staging, local
+
+  var title: String { rawValue.capitalized }
 }
 
 /// Who keeps the encrypted backups.
 enum BackupMode: String, Codable, CaseIterable {
   case selfManaged = "self"
   case portalManaged = "portal"
+
+  var title: String {
+    switch self {
+    case .selfManaged: return "Self-managed"
+    case .portalManaged: return "Portal-managed"
+    }
+  }
 }
 
 /// Where a Google Drive backup is kept.

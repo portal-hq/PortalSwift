@@ -33,6 +33,7 @@ final class LogExportTests: XCTestCase {
     XCTAssertFalse(safe.contains("POST"), "SDK debug lines are left out")
     XCTAssertTrue(safe.contains("Input to: 0x1"), "The app's own debug lines stay")
     XCTAssertTrue(safe.contains("Sensitive data: Hidden\nSDK debug lines: Left out"))
+    XCTAssertTrue(safe.contains("User: ••••••••"))
 
     XCTAssertTrue(text(sensitive: false, debug: true).contains("Bearer ••••••••"))
     XCTAssertTrue(text(sensitive: true, debug: true).contains("Bearer key-1234567"))
@@ -42,9 +43,9 @@ final class LogExportTests: XCTestCase {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: folder) }
     let safe = try LogExport(entries: entries, visibility: .init(), config: .sample).write(to: folder)
-    XCTAssertFalse(safe.lastPathComponent.contains("sensitive"))
+    XCTAssertFalse(safe.url.lastPathComponent.contains("sensitive"))
     let open = try LogExport(entries: entries, visibility: .init(showsSensitive: true), config: .sample).write(to: folder)
-    XCTAssertTrue(open.lastPathComponent.contains("sensitive"))
+    XCTAssertTrue(open.url.lastPathComponent.contains("sensitive"))
     XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).count, 1, "The last file is removed")
   }
 }

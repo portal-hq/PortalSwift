@@ -17,6 +17,10 @@ struct BuildInfo: Codable, Equatable {
   let buildType: String
   let appBuild: String
 
+  /// `9.0.0 (3e587e64, changed)`, where "changed" means the source had uncommitted changes.
+  var sdk: String { "\(sdkVersion) (\(sdkCommit)\(sdkHasUncommittedChanges ? ", changed" : ""))" }
+  var app: String { "\(appBuild), \(buildType)" }
+
   static func read(from bundle: Bundle) throws -> BuildInfo {
     guard let url = bundle.url(forResource: "build-info", withExtension: "json") else { throw CocoaError(.fileNoSuchFile) }
     return try JSONDecoder().decode(BuildInfo.self, from: Data(contentsOf: url))

@@ -60,6 +60,8 @@ final class ActivityLog {
     switch path.last {
     case let .group(id): return "group \(id)"
     case let .useCase(id): return id
+    case .run: return "Run detail"
+    case .rerun: return "a use case, to run it again"
     case .wallet: return "Wallet"
     case .settings: return "Settings"
     case nil: return root == .signIn ? "Sign in" : "Home"

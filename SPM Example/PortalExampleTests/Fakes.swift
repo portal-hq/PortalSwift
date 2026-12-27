@@ -150,6 +150,7 @@ final class FakeRunner: UseCaseRunning {
 
   func activeRun(of _: String) -> RunProgress? { active }
   func lastRecord(of _: String) -> RunRecord? { record }
+  func record(_ id: UUID) -> RunRecord? { record?.id == id ? record : nil }
   var isBusy = false
 }
 
@@ -193,6 +194,7 @@ extension ConfigSnapshot {
     options: AppOptions(),
     signIn: "demoUser",
     isAccountAbstracted: false,
+    user: MaskedText(parts: [.init(text: "ada-lovelace", isSensitive: true)]),
     build: BuildInfo(
       sdkVersion: "1", sdkCommit: "c", sdkBranch: "b", sdkHasUncommittedChanges: false,
       sdkSource: "local", buildType: "debug", appBuild: "1"

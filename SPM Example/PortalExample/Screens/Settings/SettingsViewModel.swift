@@ -35,10 +35,6 @@ final class SettingsViewModel: ObservableObject {
   /// The kind of account that is signed in, or the kind the next sign-up creates.
   var isAccountAbstracted: Bool { isSignedIn ? state.isAccountAbstracted : settings.options.isAccountAbstracted }
 
-  var sdkVersion: String {
-    "\(build.sdkVersion) (\(build.sdkCommit)\(build.sdkHasUncommittedChanges ? ", changed" : ""))"
-  }
-
   /// An option that `Portal` is created with.
   func portalOption<Value>(_ option: WritableKeyPath<AppOptions, Value>) -> Binding<Value> {
     Binding { self.settings.options[keyPath: option] } set: { self.change(option, to: $0) }

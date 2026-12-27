@@ -9,6 +9,7 @@ import SwiftUI
 
 struct UseCaseScreen: View {
   @StateObject private var model: UseCaseViewModel
+  @EnvironmentObject private var visibility: LogVisibility
 
   init(model: @autoclosure @escaping () -> UseCaseViewModel) {
     _model = StateObject(wrappedValue: model())
@@ -26,12 +27,21 @@ struct UseCaseScreen: View {
       requirements
       if !model.entry.inputs.isEmpty { inputs }
       action
-      if !model.steps.isEmpty { steps }
+      if !model.steps.isEmpty { StepsCard(steps: model.steps, id: id) }
       if let record = model.record {
         ResultCard(record: record, log: model.log, id: id)
+        Button("Share run") { model.share(visibility.choice) }
+          .buttonStyle(SecondaryButtonStyle())
+          .accessibilityIdentifier("\(id).share")
+      } else if !model.isRunning, let last = model.lastRun {
+        lastRun(last)
+      }
+      if let problem = model.problem {
+        Notice(tone: .danger, title: "Couldn't write the file", message: problem)
       }
       source
     }
+    .sheet(item: $model.fileToShare) { ShareSheet(file: $0) }
     .sheet(item: $model.missingSecret) { input in
       PasswordSheet { model.run(with: $0, for: input) }
     }
@@ -125,14 +135,15 @@ struct UseCaseScreen: View {
     }
   }
 
-  private var steps: some View {
+  /// The way to an older result, which never looks like a new one.
+  private func lastRun(_ record: RunRecord) -> some View {
     Card {
-      CardTitle(text: "Steps")
-      ForEach(Array(model.steps.enumerated()), id: \.offset) { index, step in
-        RowDivider()
-        StepRow(title: step.name, state: step.progress, detail: step.outcome == nil ? "Running" : step.duration.asSeconds)
-          .accessibilityIdentifier("\(id).step.\(index + 1)")
+      Button { model.openLastRun() } label: {
+        NavigationRow(title: "Last run", subtitle: record.startedAt.formatted(date: .abbreviated, time: .shortened)) {
+          StatusBadge(tone: record.outcome.tone, text: record.outcome.title)
+        }
       }
+      .accessibilityIdentifier("\(id).lastRun")
     }
   }
 
@@ -145,16 +156,6 @@ struct UseCaseScreen: View {
         RowDivider()
       }
       KeyValueRow(label: "Source file", value: model.entry.source.ios, isCode: true)
-    }
-  }
-}
-
-private extension RunStep {
-  var progress: StepRow.Progress {
-    switch outcome {
-    case nil: return .running
-    case .passed: return .done
-    default: return .failed
     }
   }
 }

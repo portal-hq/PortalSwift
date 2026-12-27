@@ -15,6 +15,8 @@ protocol UseCaseRunning {
   /// The run of this use case that is still going, if there is one.
   func activeRun(of useCaseID: String) -> RunProgress?
   func lastRecord(of useCaseID: String) -> RunRecord?
+  /// A run since the app was opened.
+  func record(_ id: UUID) -> RunRecord?
   var isBusy: Bool { get }
 }
 
@@ -22,7 +24,8 @@ protocol UseCaseRunning {
 /// not to a screen, so leaving the screen doesn't stop it.
 @MainActor
 final class UseCaseRunner: UseCaseRunning {
-  private var records: [String: RunRecord] = [:]
+  /// Every run since the app was opened, the newest last.
+  private var records: [RunRecord] = []
   private var active: RunProgress?
   /// Work that passed its time limit and hasn't returned yet. The next run waits for it, because
   /// two wallet operations at once would break each other.
@@ -52,7 +55,8 @@ final class UseCaseRunner: UseCaseRunning {
     active?.useCaseID == useCaseID ? active : nil
   }
 
-  func lastRecord(of useCaseID: String) -> RunRecord? { records[useCaseID] }
+  func lastRecord(of useCaseID: String) -> RunRecord? { records.last { $0.useCaseID == useCaseID } }
+  func record(_ id: UUID) -> RunRecord? { records.first { $0.id == id } }
 
   var isBusy: Bool { active != nil }
 
@@ -193,7 +197,7 @@ final class UseCaseRunner: UseCaseRunning {
       warnings: warnings,
       config: config()
     )
-    records[entry.id] = record
+    records.append(record)
     progress.finish(record)
   }
 

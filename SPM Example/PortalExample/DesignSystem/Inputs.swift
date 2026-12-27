@@ -64,15 +64,19 @@ struct SearchField: View {
 }
 
 /// A card row whose value can be edited in place.
+///
+/// A tap anywhere in the row starts typing, with the old value selected, so new text replaces it.
 struct TextInputRow: View {
   let label: String
   @Binding var text: String
   var isSecret = false
   var isCode = false
+  @FocusState private var isFocused: Bool
 
   var body: some View {
     HStack(spacing: PortalSpace.m) {
-      Text(label).font(PortalFont.row).foregroundColor(PortalColor.muted)
+      // The field has the same label, so this one would only be read twice.
+      Text(label).font(PortalFont.row).foregroundColor(PortalColor.muted).accessibilityHidden(true)
       Group {
         if isSecret {
           SecureField(label, text: $text)
@@ -85,13 +89,23 @@ struct TextInputRow: View {
       .multilineTextAlignment(.trailing)
       .textInputAutocapitalization(.never)
       .autocorrectionDisabled()
+      .focused($isFocused)
     }
     .padding(.horizontal, PortalSpace.l)
     .frame(minHeight: PortalSize.touchTarget)
+    .contentShape(Rectangle())
+    .onTapGesture { isFocused = true }
+    .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+      // One turn later, because the tap itself places the cursor after this notification.
+      DispatchQueue.main.async {
+        guard isFocused, let field = note.object as? UITextField else { return }
+        field.selectedTextRange = field.textRange(from: field.beginningOfDocument, to: field.endOfDocument)
+      }
+    }
   }
 }
 
-/// A card row whose value is picked from a list.
+/// A card row whose value is picked from a list. A tap anywhere in the row opens it.
 struct ChoiceInputRow: View {
   struct Option: Hashable {
     let value: String
@@ -107,22 +121,23 @@ struct ChoiceInputRow: View {
   }
 
   var body: some View {
-    HStack(spacing: PortalSpace.m) {
-      Text(label).font(PortalFont.row).foregroundColor(PortalColor.muted)
-      Spacer(minLength: PortalSpace.m)
-      Menu {
-        Picker(label, selection: $selection) {
-          ForEach(options, id: \.self) { Text($0.title).tag($0.value) }
-        }
-      } label: {
-        HStack(spacing: PortalSpace.xs) {
-          Text(selectedTitle).font(PortalFont.row).foregroundColor(PortalColor.ink)
-          Image(systemName: "chevron.up.chevron.down").font(.system(size: 10)).foregroundColor(PortalColor.icon)
-        }
-        .frame(minHeight: PortalSize.touchTarget)
+    Menu {
+      Picker(label, selection: $selection) {
+        ForEach(options, id: \.self) { Text($0.title).tag($0.value) }
       }
+    } label: {
+      HStack(spacing: PortalSpace.xs) {
+        Text(label).font(PortalFont.row).foregroundColor(PortalColor.muted)
+        Spacer(minLength: PortalSpace.m)
+        Text(selectedTitle).font(PortalFont.row).foregroundColor(PortalColor.ink)
+        Image(systemName: "chevron.up.chevron.down").font(.system(size: 10)).foregroundColor(PortalColor.icon)
+      }
+      .padding(.horizontal, PortalSpace.l)
+      .frame(minHeight: PortalSize.touchTarget)
+      .contentShape(Rectangle())
     }
-    .padding(.horizontal, PortalSpace.l)
+    .accessibilityLabel(label)
+    .accessibilityValue(selectedTitle)
   }
 }
 

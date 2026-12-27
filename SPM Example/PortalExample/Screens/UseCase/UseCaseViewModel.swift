@@ -27,6 +27,10 @@ final class UseCaseViewModel: ObservableObject {
   @Published private(set) var isStopping = false
   /// The secret input that has to be filled in before the run can start.
   @Published var missingSecret: CatalogEntry.Input?
+  @Published var fileToShare: SharedFile?
+  @Published private(set) var problem: String?
+  /// The run before this visit to the screen.
+  let lastRun: RunRecord?
 
   private let networks: [Network]
   private let runner: UseCaseRunning
@@ -51,6 +55,7 @@ final class UseCaseViewModel: ObservableObject {
     self.runner = runner
     self.router = router
     appLog = log
+    lastRun = runner.lastRecord(of: entry.id)
     state = appState.state
     appState.$state.assign(to: &$state)
     if let active = runner.activeRun(of: entry.id) { follow(active) }
@@ -92,6 +97,20 @@ final class UseCaseViewModel: ObservableObject {
   }
 
   func signIn() { router.show(.signIn) }
+
+  func openLastRun() {
+    if let lastRun { router.open(.run(lastRun.id)) }
+  }
+
+  func share(_ visibility: LogVisibility.Choice) {
+    guard let record else { return }
+    do {
+      fileToShare = try RunExport(title: entry.title, record: record, log: log, visibility: visibility).write()
+      problem = nil
+    } catch {
+      problem = error.displayMessage
+    }
+  }
 
   private func follow(_ progress: RunProgress) {
     self.progress = progress
