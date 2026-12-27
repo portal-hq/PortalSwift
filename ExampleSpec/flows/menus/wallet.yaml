@@ -1,0 +1,19 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-wallet
+---
+- launchApp
+- scrollUntilVisible: { element: { id: "group.wallet" }, direction: DOWN }
+- tapOn: { id: "group.wallet" }
+- scrollUntilVisible: { element: { id: "usecase.wallet.create.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.wallet.createSolana.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.wallet.state.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.wallet.deleteKeychain.row" }, direction: DOWN }
+- takeScreenshot: menu-wallet
+- scrollUntilVisible: { element: { id: "usecase.wallet.create.row" }, direction: UP }
+- tapOn: { id: "usecase.wallet.create.row" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.wallet.create.run" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.wallet" }, direction: DOWN }

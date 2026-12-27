@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+# Created by Ahmed Ragab
+"""Runs a suite in the real app, the way a tester would, and writes a report.
+
+    python3 ExampleSpec/runner/sanity.py --suite quick
+
+    --suite        smoke, quick, or selftest (four use cases that go wrong on purpose)
+    --device       the simulator to use, by name. clean-ios by default
+    --environment  staging by default
+    --backup-mode  portal (Portal keeps the encrypted backups) or self
+    --app          an app that is already built. Without it, the app is built first
+
+Each run signs up its own users and leaves a folder in sanity-runs/ with report.md, report.json, the
+app's log and the screenshots. Sensitive values are left out. The backup password is made up for each
+run. Set SANITY_PASSWORD to choose it, for example to look at a wallet again later.
+
+It needs Maestro (https://docs.maestro.dev), a simulator called clean-ios, and a network that the
+demo backend accepts. Ends with 0 only if every case passed.
+"""
+
+import argparse
+import os
+import secrets
+import shutil
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import generate_flows
+import maestro
+import report
+from devices import REPO, DeviceError, IOSSimulator
+from spec import Spec
+
+# How each drill must be reported.
+DRILLS = {
+    "qa.drill.brokenCall": ("failed", "Broken on purpose"),
+    "qa.drill.wrongResult": ("failed", "Check failed"),
+    "qa.drill.hang": ("failed", "Timed out"),
+    "qa.drill.partnerDown": ("blocked", "Broken on purpose"),
+}
+
+
+def run_part(part, spec, suite, device, options, password, folder):
+    """One user's part of a suite."""
+    user = f"sanity-{device.platform}-{datetime.now():%m%d}-{secrets.token_hex(3)}" if part.needs_user else ""
+    print(f"{part.title}{f', as {user}' if user else ''}")
+    values = {
+        "APP_ID": device.app_id,
+        "ENVIRONMENT": options.environment,
+        "BACKUP_MODE": options.backup_mode,
+        "ACCOUNT_ABSTRACTION": "on" if part.account == "smart" else "off",
+        "USERNAME": user,
+        "PASSWORD": password,
+    }
+    ids = [use_case["id"] for use_case in part.use_cases]
+    menus = list(spec.groups()) if suite == "quick" and part.account == "normal" else []
+    if part.journey:
+        flows = [f"journeys/{part.journey}.yaml"]
+    else:
+        flows = ["shared/sign-up.yaml"] if part.needs_user else []
+        flows += [f"{use_case['group']}/{use_case['id']}.yaml" for use_case in part.use_cases]
+        flows += [f"menus/{group}.yaml" for group in menus]
+
+    started = now()
+    with tempfile.TemporaryDirectory() as output:
+        errors = maestro.run(device, [generate_flows.FLOWS / flow for flow in flows], values, Path(output), needed="sign-up")
+        # The rest of Maestro's output has the values above in it, so only the pictures are kept.
+        for picture in Path(output).rglob("*.png"):
+            target = folder / "screenshots" / part.title.replace(" ", "-").replace(",", "").lower()
+            target.mkdir(parents=True, exist_ok=True)
+            shutil.copy(picture, target)
+    errors = {name: error and error.replace(password, "••••••••") for name, error in errors.items()}
+
+    records = device.runs(started)
+    if part.journey:
+        cases = report.judge_journey(ids, part.title, records, errors.get(f"journey-{part.journey}"))
+    elif errors.get("sign-up"):
+        cases = [report.Case(id, part.title, "notRun", f"Sign-up failed: {errors['sign-up']}") for id in ids]
+    else:
+        cases = report.judge_alone(ids, part.title, records, errors)
+        for menu in (f"menu-{group}" for group in menus):
+            error = errors.get(menu, "The test didn't run")
+            cases.append(report.Case(menu, "Menus", "failed" if error else "passed", error or ""))
+    for case in cases:
+        case.user = user
+    return cases
+
+
+def now():
+    """In the format of the app's own files."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def facts(cases, options, device, seconds):
+    """What was tested, from the config that the app saved with a run."""
+    config = next((case.record["config"] for case in cases if case.record), {})
+    build = config.get("build", {})
+    phone = config.get("device", {})
+    commit = build.get("sdkCommit", "") + (", changed" if build.get("sdkHasUncommittedChanges") else "")
+    return [
+        ("Environment", options.environment),
+        ("Backups", {"portal": "Portal-managed", "self": "Self-managed"}[options.backup_mode]),
+        ("SDK", f"{build.get('sdkVersion', '?')} ({commit}), branch {build.get('sdkBranch', '?')}"),
+        ("App build", f"{build.get('appBuild', '?')}, {build.get('buildType', '?')}"),
+        ("Device", f"{device.name}, {phone.get('model', '?')}, iOS {phone.get('osVersion', '?')}"),
+        ("Device ID", device.id),
+        ("Duration", f"{int(seconds // 60)} min {int(seconds % 60)} s"),
+    ]
+
+
+def drills_are_right(cases):
+    """True when every drill was reported as the failure it is."""
+    wrong = [case for case in cases if not (case.outcome == DRILLS[case.id][0] and DRILLS[case.id][1] in case.reason)]
+    for case in wrong:
+        print(f"{case.id} should be {DRILLS[case.id][0]}, but the report says {case.outcome}: {case.reason}")
+    return not wrong and {case.id for case in cases} == set(DRILLS)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--platform", choices=["ios"], default="ios")
+    parser.add_argument("--suite", choices=["smoke", "quick", "selftest"], required=True)
+    parser.add_argument("--device", default="clean-ios")
+    parser.add_argument("--environment", choices=["staging", "production"], default="staging")
+    parser.add_argument("--backup-mode", choices=["portal", "self"], default="portal")
+    parser.add_argument("--app", type=Path)
+    options = parser.parse_args()
+
+    spec = Spec()
+    problems = spec.problems() or [f"flows/{path} is out of date. Run generate_flows.py" for path in generate_flows.outdated(spec)]
+    if problems:
+        print("\n".join(problems))
+        return 2
+
+    began, started = time.time(), now()
+    folder = REPO / "sanity-runs" / f"{datetime.now():%Y-%m-%d-%H%M%S}-{options.platform}-{options.suite}"
+    password = os.environ.get("SANITY_PASSWORD") or secrets.token_urlsafe(16)
+    try:
+        device = IOSSimulator(options.device)
+        print(f"Installing the app on {device.name}" if options.app else f"Building the app for {device.name}", flush=True)
+        device.install(options.app)
+        cases = []
+        for part in spec.parts(options.suite, options.platform):
+            cases += run_part(part, spec, options.suite, device, options, password, folder)
+        title = f"Sanity: {options.suite.capitalize()} on iOS"
+        report.write(folder, title, cases, facts(cases, options, device, time.time() - began), device.log(started))
+        device.copy_crash_reports(began, folder)
+    except (DeviceError, maestro.MaestroError) as error:
+        print(error)
+        return 2
+
+    print(f"\n{report.summary(cases)}")
+    for case in cases:
+        if case.outcome != "passed":
+            print(f"  {report.TITLES[case.outcome]}: {case.id}. {case.reason}")
+    print(f"Report: {folder.relative_to(REPO)}/report.md")
+    if options.suite == "selftest":
+        return 0 if drills_are_right(cases) else 1
+    return 0 if all(case.outcome == "passed" for case in cases) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,13 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: wallet.deleteKeychain
+---
+- launchApp:
+    arguments:
+      pe.open: "wallet.deleteKeychain"
+      pe.logLevel: "debug"
+- extendedWaitUntil: { visible: { id: "usecase.wallet.deleteKeychain.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.wallet.deleteKeychain.run" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.deleteKeychain.done" }, timeout: 50000 }
+- takeScreenshot: wallet.deleteKeychain
+- assertVisible: { id: "usecase.wallet.deleteKeychain.passed" }

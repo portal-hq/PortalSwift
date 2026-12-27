@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+# Created by Ahmed Ragab
+"""Writes the Maestro flows that follow from the catalog, one short flow in each file.
+
+    python3 ExampleSpec/runner/generate_flows.py          # write them
+    python3 ExampleSpec/runner/generate_flows.py --check  # only say if they are out of date
+
+flows/<group>/<use case>.yaml   runs one use case
+flows/journeys/<journey>.yaml   runs the use cases of a journey in one session, through the menus
+flows/menus/<group>.yaml        checks that a group lists its use cases and opens one
+
+flows/shared/ is written by hand. No flow has a condition or a loop, and each finds controls only
+by their ID, so a flow can become a native test line by line.
+"""
+
+import sys
+
+from spec import FOLDER, Spec, time_limit
+
+FLOWS = FOLDER / "flows"
+WRITTEN_BY_HAND = "shared"
+# The app reports a time-out itself, so the flow waits a little longer than the app does.
+MARGIN = 20
+
+
+def header(name):
+    return (
+        "# Written by runner/generate_flows.py. Change catalog.json and run it again.\n"
+        f"appId: ${{APP_ID}}\nname: {name}\n---\n"
+    )
+
+
+def tap(id):
+    return f'- tapOn: {{ id: "{id}" }}\n'
+
+
+def wait_for(id, seconds):
+    return f'- extendedWaitUntil: {{ visible: {{ id: "{id}" }}, timeout: {int(seconds * 1000)} }}\n'
+
+
+def find(id, direction="DOWN"):
+    return f'- scrollUntilVisible: {{ element: {{ id: "{id}" }}, direction: {direction} }}\n'
+
+
+def run(use_case, screenshot):
+    """From the open screen of a use case to its result."""
+    id = f"usecase.{use_case['id']}"
+    steps = wait_for(f"{id}.idle", 60) + tap(f"{id}.run")
+    if any(field["type"] == "secret" for field in use_case["inputs"]):
+        steps += wait_for("sheet.password.input", 10)
+        steps += tap("sheet.password.input") + '- inputText: "${PASSWORD}"\n' + tap("sheet.password.continue")
+    steps += wait_for(f"{id}.done", time_limit(use_case) + MARGIN)
+    return steps + f"- takeScreenshot: {screenshot}\n" + f'- assertVisible: {{ id: "{id}.passed" }}\n'
+
+
+def use_case_flow(use_case):
+    id = use_case["id"]
+    launch = f'- launchApp:\n    arguments:\n      pe.open: "{id}"\n      pe.logLevel: "debug"\n'
+    return header(id) + launch + run(use_case, id)
+
+
+def journey_flow(journey, spec):
+    steps = "- runFlow: ../shared/sign-up.yaml\n"
+    for number, id in enumerate(journey["useCases"], 1):
+        use_case = spec.use_cases[id]
+        steps += f"\n# {number}. {use_case['title']}\n"
+        steps += find(f"group.{use_case['group']}") + tap(f"group.{use_case['group']}")
+        steps += find(f"usecase.{id}.row") + tap(f"usecase.{id}.row")
+        steps += run(use_case, f"{number:02d}-{id}")
+        steps += tap("nav.back") * 2
+    return header(f"journey-{journey['id']}") + steps
+
+
+def menu_flow(group, use_cases):
+    first = use_cases[0]["id"]
+    steps = "- launchApp\n" + find(f"group.{group}") + tap(f"group.{group}")
+    steps += "".join(find(f"usecase.{use_case['id']}.row") for use_case in use_cases)
+    steps += f"- takeScreenshot: menu-{group}\n"
+    steps += find(f"usecase.{first}.row", "UP") + tap(f"usecase.{first}.row")
+    steps += wait_for(f"usecase.{first}.idle", 60) + f'- assertVisible: {{ id: "usecase.{first}.run" }}\n'
+    steps += tap("nav.back") * 2 + find(f"group.{group}")
+    return header(f"menu-{group}") + steps
+
+
+def flows(spec):
+    """Every generated flow, by its path in flows/."""
+    result = {}
+    for use_case in spec.use_cases.values():
+        if "available" in use_case["platforms"].values():
+            result[f"{use_case['group']}/{use_case['id']}.yaml"] = use_case_flow(use_case)
+    for journey in spec.catalog["journeys"]:
+        result[f"journeys/{journey['id']}.yaml"] = journey_flow(journey, spec)
+    for group, use_cases in spec.groups().items():
+        result[f"menus/{group}.yaml"] = menu_flow(group, use_cases)
+    return result
+
+
+def on_disk():
+    files = {str(file.relative_to(FLOWS)): file for file in FLOWS.rglob("*.yaml")}
+    return {path: file.read_text() for path, file in files.items() if not path.startswith(WRITTEN_BY_HAND)}
+
+
+def outdated(spec):
+    """The files that differ from what the catalog asks for."""
+    wanted, found = flows(spec), on_disk()
+    return sorted(path for path in wanted.keys() | found.keys() if wanted.get(path) != found.get(path))
+
+
+def write(spec):
+    wanted = flows(spec)
+    for path in on_disk().keys() - wanted.keys():
+        (FLOWS / path).unlink()
+    for path, text in wanted.items():
+        (FLOWS / path).parent.mkdir(parents=True, exist_ok=True)
+        (FLOWS / path).write_text(text)
+    return len(wanted)
+
+
+if __name__ == "__main__":
+    spec = Spec()
+    problems = spec.problems()
+    if problems:
+        sys.exit("The catalog has mistakes:\n" + "\n".join(problems))
+    if "--check" in sys.argv:
+        changed = outdated(spec)
+        sys.exit("Out of date, run generate_flows.py: " + ", ".join(changed) if changed else 0)
+    print(f"Wrote {write(spec)} flows")

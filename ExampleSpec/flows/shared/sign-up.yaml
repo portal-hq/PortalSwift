@@ -1,0 +1,16 @@
+# Signs a new user up on a clean start and ends on Home.
+appId: ${APP_ID}
+name: sign-up
+---
+- launchApp:
+    arguments:
+      pe.environment: "${ENVIRONMENT}"
+      pe.backupMode: "${BACKUP_MODE}"
+      pe.accountAbstraction: "${ACCOUNT_ABSTRACTION}"
+      pe.signOut: "on"
+- extendedWaitUntil: { visible: { id: "signin.username" }, timeout: 30000 }
+- tapOn: { id: "signin.username" }
+- inputText: "${USERNAME}"
+- pressKey: Enter
+- tapOn: { id: "signin.signUp" }
+- extendedWaitUntil: { visible: { id: "home.openWallet" }, timeout: 60000 }

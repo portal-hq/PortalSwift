@@ -1,0 +1,13 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: wallet.createSolana
+---
+- launchApp:
+    arguments:
+      pe.open: "wallet.createSolana"
+      pe.logLevel: "debug"
+- extendedWaitUntil: { visible: { id: "usecase.wallet.createSolana.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.wallet.createSolana.run" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.createSolana.done" }, timeout: 260000 }
+- takeScreenshot: wallet.createSolana
+- assertVisible: { id: "usecase.wallet.createSolana.passed" }

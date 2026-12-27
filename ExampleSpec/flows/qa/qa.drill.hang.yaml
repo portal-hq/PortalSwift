@@ -1,0 +1,13 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: qa.drill.hang
+---
+- launchApp:
+    arguments:
+      pe.open: "qa.drill.hang"
+      pe.logLevel: "debug"
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.hang.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.drill.hang.run" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.hang.done" }, timeout: 23000 }
+- takeScreenshot: qa.drill.hang
+- assertVisible: { id: "usecase.qa.drill.hang.passed" }

@@ -1,0 +1,13 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: signing.rawSign
+---
+- launchApp:
+    arguments:
+      pe.open: "signing.rawSign"
+      pe.logLevel: "debug"
+- extendedWaitUntil: { visible: { id: "usecase.signing.rawSign.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.signing.rawSign.run" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.rawSign.done" }, timeout: 80000 }
+- takeScreenshot: signing.rawSign
+- assertVisible: { id: "usecase.signing.rawSign.passed" }

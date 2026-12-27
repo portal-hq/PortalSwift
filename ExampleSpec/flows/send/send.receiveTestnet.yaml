@@ -1,0 +1,13 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: send.receiveTestnet
+---
+- launchApp:
+    arguments:
+      pe.open: "send.receiveTestnet"
+      pe.logLevel: "debug"
+- extendedWaitUntil: { visible: { id: "usecase.send.receiveTestnet.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.send.receiveTestnet.run" }
+- extendedWaitUntil: { visible: { id: "usecase.send.receiveTestnet.done" }, timeout: 80000 }
+- takeScreenshot: send.receiveTestnet
+- assertVisible: { id: "usecase.send.receiveTestnet.passed" }

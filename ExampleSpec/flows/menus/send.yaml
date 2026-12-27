@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-send
+---
+- launchApp
+- scrollUntilVisible: { element: { id: "group.send" }, direction: DOWN }
+- tapOn: { id: "group.send" }
+- scrollUntilVisible: { element: { id: "usecase.send.receiveTestnet.row" }, direction: DOWN }
+- takeScreenshot: menu-send
+- scrollUntilVisible: { element: { id: "usecase.send.receiveTestnet.row" }, direction: UP }
+- tapOn: { id: "usecase.send.receiveTestnet.row" }
+- extendedWaitUntil: { visible: { id: "usecase.send.receiveTestnet.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.send.receiveTestnet.run" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.send" }, direction: DOWN }

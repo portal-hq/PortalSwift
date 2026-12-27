@@ -1,0 +1,13 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: qa.drill.wrongResult
+---
+- launchApp:
+    arguments:
+      pe.open: "qa.drill.wrongResult"
+      pe.logLevel: "debug"
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.drill.wrongResult.run" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.done" }, timeout: 50000 }
+- takeScreenshot: qa.drill.wrongResult
+- assertVisible: { id: "usecase.qa.drill.wrongResult.passed" }

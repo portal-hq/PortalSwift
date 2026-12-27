@@ -1,0 +1,13 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: signing.signTypedDataV4
+---
+- launchApp:
+    arguments:
+      pe.open: "signing.signTypedDataV4"
+      pe.logLevel: "debug"
+- extendedWaitUntil: { visible: { id: "usecase.signing.signTypedDataV4.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.signing.signTypedDataV4.run" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.signTypedDataV4.done" }, timeout: 80000 }
+- takeScreenshot: signing.signTypedDataV4
+- assertVisible: { id: "usecase.signing.signTypedDataV4.passed" }

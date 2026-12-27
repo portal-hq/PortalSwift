@@ -1,0 +1,61 @@
+# Created by Ahmed Ragab
+"""Runs Maestro flows and reads what it says about each one."""
+
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+# [Failed] signing.personalSign (20s) (Assertion is false: id: … is visible)
+RESULT = re.compile(r"^\[(Passed|Failed)\] (.+?) \((?:\d+m ?)?\d+s\)(?: \((.*)\))?\s*$")
+
+
+class MaestroError(Exception):
+    pass
+
+
+def command():
+    installed = shutil.which("maestro") or str(Path.home() / ".maestro/bin/maestro")
+    if not Path(installed).exists():
+        raise MaestroError("Maestro isn't installed. See https://docs.maestro.dev")
+    return installed
+
+
+def result(line):
+    """The name of the flow and its error from one line of output, or `None`."""
+    match = RESULT.match(line)
+    if not match:
+        return None
+    outcome, name, error = match.groups()
+    return name, None if outcome == "Passed" else error or "The test failed"
+
+
+def run(device, flows, values, output, needed=None):
+    """Runs flows in order on one device. Returns the error of each flow that ran, by its name, with
+    `None` for one that passed.
+
+    Everything stops when the flow called `needed` fails, because the others can't work without it."""
+    # A suite's report is always one, so a single flow prints the same lines as several.
+    arguments = [command(), "--device", device.id, "test", "--no-ansi", "--format", "junit", "--output", str(output / "junit.xml")]
+    arguments += ["--test-output-dir", str(output)]
+    for name, value in values.items():
+        arguments += ["-e", f"{name}={value}"]
+    environment = {**os.environ, "MAESTRO_CLI_NO_ANALYTICS": "1"}
+    process = subprocess.Popen(
+        arguments + [str(flow) for flow in flows], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=environment
+    )
+    errors, lines = {}, []
+    for line in process.stdout:
+        lines.append(line)
+        found = result(line)
+        if found:
+            name, error = found
+            errors[name] = error
+            print(f"  {'✗' if error else '✓'} {name}", flush=True)
+            if error and name == needed:
+                process.terminate()
+    process.wait()
+    if not errors:
+        raise MaestroError("Maestro ran no flow:\n" + "".join(lines[-15:]))
+    return errors
