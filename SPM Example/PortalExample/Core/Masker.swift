@@ -101,8 +101,9 @@ final class Masker: @unchecked Sendable {
   /// address is an asset.
   private static let asset = #"(?:0x[0-9a-fA-F]{40}|[A-Za-z0-9.]{1,12})"#
 
-  /// A signing share is made of numbers this long. Amounts are shorter, and hashes are in hex.
-  private static let shareNumber = #"\d{60,}"#
+  /// A signing share is made of numbers this long. Amounts are shorter. Hex data can have as many
+  /// digits in a row, so only a whole number counts.
+  private static let shareNumber = #"(?<![0-9A-Za-z])\d{60,}(?![0-9A-Za-z])"#
 
   /// Matches a share's numbers, `Bearer <value>`, and `"field": "value"` with or without quotes, escaped or not.
   /// `Authorization: Bearer <value>` has two words after the name, so the scheme is stepped over.
