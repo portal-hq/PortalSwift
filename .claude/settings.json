@@ -1,7 +1,8 @@
 {
   "permissions": {
     "deny": [
-      "Read(/SPM Example/Secrets.xcconfig)"
+      "Read(/SPM Example/Secrets.xcconfig)",
+      "Read(//**/Portal Example.app/Info.plist)"
     ]
   }
 }

@@ -1,0 +1,163 @@
+//
+//  AppDependencies.swift
+//  PortalExample
+//
+//  Created by Ahmed Ragab
+//
+
+import Combine
+import Foundation
+
+/// Builds every object of the app once, at launch, and hands each one what it needs.
+@MainActor
+final class AppDependencies {
+  let settings: AppSettings
+  let session: SessionStore
+  let connection = PortalConnection()
+  let router = AppRouter()
+  let visibility = LogVisibility()
+
+  private let spec: ExampleSpec
+  private let log: LogStore
+  private let activity: ActivityLog
+  private let config: () -> ConfigSnapshot
+  private let runner: UseCaseRunner
+  private let appState = AppStateStore()
+  private var subscriptions: Set<AnyCancellable> = []
+
+  init(bundle: Bundle, defaults: UserDefaults) throws {
+    let buildValues = bundle.infoDictionary ?? [:]
+    let launch = LaunchOptions(defaults: defaults)
+    let masker = Masker()
+    let build = try BuildInfo.read(from: bundle)
+    let log = LogStore(folder: .applicationSupportDirectory.appendingPathComponent("Logs"), masker: masker)
+
+    let settings = AppSettings(store: defaults, launch: launch, firstLaunch: AppOptions(buildValues: buildValues))
+    let session = SessionStore(
+      settings: settings,
+      connection: connection,
+      storage: KeychainSignInStorage(defaults: defaults),
+      masker: masker,
+      config: { AppConfig(environment: $0, backupMode: $1, buildValues: buildValues) },
+      backend: { DemoBackendClient(baseURL: $0.demoBackendURL, apiKey: $0.demoBackendKey) }
+    )
+    let config = { [appState] in
+      ConfigSnapshot(
+        options: settings.options,
+        signIn: appState.state.account.rawValue,
+        isAccountAbstracted: appState.state.isAccountAbstracted,
+        build: build,
+        device: .current
+      )
+    }
+    self.settings = settings
+    self.session = session
+    self.log = log
+    self.config = config
+    activity = ActivityLog(log: log)
+    spec = try ExampleSpec(bundle: bundle)
+    runner = UseCaseRunner(
+      useCases: Self.useCases(connection),
+      masker: masker,
+      log: log,
+      appState: { [appState] in appState.state },
+      config: config
+    )
+
+    hideDemoBackendKeys(masker, buildValues)
+    settings.$options.map(\.logLevel).removeDuplicates()
+      .sink { SDKLogs.send(to: log, upTo: $0) }
+      .store(in: &subscriptions)
+    activity.start(settings: settings, router: router, session: session, connection: connection, build: build)
+    followSession(masker)
+    start(launch)
+  }
+
+  /// Every use case that has code. The catalog says where each one appears.
+  static func useCases(_ connection: PortalConnection) -> [UseCase] {
+    let wallet = WalletAPI(connection: connection)
+    let signing = SigningAPI(connection: connection)
+    return [
+      CreateWallet(wallet: wallet),
+      PersonalSign(signing: signing)
+    ]
+  }
+
+  /// The SDK's requests to the demo backend carry its key, so no log line may show it.
+  private func hideDemoBackendKeys(_ masker: Masker, _ buildValues: [String: Any]) {
+    for environment in PortalEnvironment.allCases {
+      for backupMode in BackupMode.allCases {
+        masker.add(secret: AppConfig(environment: environment, backupMode: backupMode, buildValues: buildValues).demoBackendKey ?? "")
+      }
+    }
+  }
+
+  private func followSession(_ masker: Masker) {
+    Publishers.CombineLatest(session.$signIn, connection.$wallet)
+      .map { signIn, wallet in
+        AppState(
+          account: signIn == nil ? .none : .demoUser,
+          isLoading: signIn != nil && !wallet.isLoaded,
+          walletProblem: wallet.problem.map { masker.mask($0.displayMessage).hidden },
+          isAccountAbstracted: wallet.isAccountAbstracted,
+          hasWallet: !wallet.addresses.isEmpty,
+          isWalletOnDevice: wallet.isOnDevice
+        )
+      }
+      .assign(to: &appState.$state)
+
+    connection.onSessionInvalidated = { [session, router] in
+      session.signOut()
+      router.show(.signIn)
+    }
+  }
+
+  private func start(_ launch: LaunchOptions) {
+    if launch.shouldSignOut { session.signOut() }
+    try? session.restore()
+    router.show(session.signIn == nil ? .signIn : .home)
+    if launch.screenToOpen == "logs" {
+      router.isShowingLogs = true
+    } else if let name = launch.screenToOpen, spec.catalog.entry(name) != nil {
+      router.show(.home)
+      router.open(.useCase(name))
+    }
+  }
+}
+
+// MARK: - View models
+
+extension AppDependencies {
+  func signIn() -> SignInViewModel {
+    SignInViewModel(session: session, router: router, log: log)
+  }
+
+  func logs() -> LogsViewModel {
+    LogsViewModel(store: log, visibility: visibility, config: config) { [router] in router.isShowingLogs = false }
+  }
+
+  func home() -> HomeViewModel {
+    HomeViewModel(catalog: spec.catalog, appState: appState, wallet: connection, session: session, router: router)
+  }
+
+  func group(_ id: String) -> FeatureGroupViewModel? {
+    spec.catalog.group(id).map {
+      FeatureGroupViewModel(group: $0, entries: spec.catalog.entries(in: id), appState: appState, runner: runner, router: router)
+    }
+  }
+
+  func useCase(_ id: String) -> UseCaseViewModel? {
+    guard let entry = spec.catalog.entry(id) else { return nil }
+    let inputs = (try? spec.defaultInputs(for: entry, environment: settings.options.environment)) ?? [:]
+    return UseCaseViewModel(
+      entry: entry,
+      groupTitle: spec.catalog.group(entry.group)?.title ?? "",
+      networks: spec.networks,
+      inputs: inputs,
+      appState: appState,
+      runner: runner,
+      router: router,
+      log: log
+    )
+  }
+}

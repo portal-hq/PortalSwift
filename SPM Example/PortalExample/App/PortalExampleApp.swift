@@ -1,0 +1,76 @@
+//
+//  PortalExampleApp.swift
+//  PortalExample
+//
+//  Created by Ahmed Ragab
+//
+
+import FirebaseCore
+import SwiftUI
+
+@main
+struct PortalExampleApp: App {
+  private let launch: Result<AppDependencies, Error>
+
+  init() {
+    NetworkConsole.startRecording()
+    // The Google file is optional. Only the Firebase backup needs it.
+    if Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil {
+      FirebaseApp.configure()
+    }
+    launch = Result { try AppDependencies(bundle: .main, defaults: .standard) }
+  }
+
+  var body: some Scene {
+    WindowGroup {
+      switch launch {
+      case let .success(dependencies):
+        RootView(dependencies: dependencies, router: dependencies.router)
+          .environmentObject(dependencies.settings)
+          .environmentObject(dependencies.router)
+          .environmentObject(dependencies.visibility)
+      case let .failure(error):
+        Notice(tone: .danger, title: "The app couldn't start", message: "\(error)").padding()
+      }
+    }
+  }
+}
+
+/// Shows the screen the router asks for, with the log over it when it is open.
+///
+/// The log is a layer and not a full-screen cover, because a sheet that opens on top of a cover is
+/// often missing from the accessibility tree, and then a test can't find it.
+private struct RootView: View {
+  let dependencies: AppDependencies
+  @ObservedObject var router: AppRouter
+
+  var body: some View {
+    ZStack {
+      screens.accessibilityHidden(router.isShowingLogs)
+      if router.isShowingLogs {
+        LogsScreen(model: dependencies.logs()).transition(.move(edge: .bottom))
+      }
+    }
+    .animation(.default, value: router.isShowingLogs)
+    .background(WindowReader { dependencies.connection.showPrompts(in: $0) })
+  }
+
+  private var screens: some View {
+    NavigationStack(path: $router.path) {
+      Group {
+        switch router.root {
+        case .signIn: SignInScreen(model: dependencies.signIn())
+        case .home: HomeScreen(model: dependencies.home())
+        }
+      }
+      .navigationDestination(for: Route.self) { route in
+        switch route {
+        case let .group(id):
+          if let model = dependencies.group(id) { FeatureGroupScreen(model: model) }
+        case let .useCase(id):
+          if let model = dependencies.useCase(id) { UseCaseScreen(model: model) }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,95 @@
+//
+//  UseCaseViewModel.swift
+//  PortalExample
+//
+//  Created by Ahmed Ragab
+//
+
+import Combine
+import Foundation
+
+/// Runs any use case that has no screen of its own. It opens without a result, so an old result
+/// can never be read as a new one.
+@MainActor
+final class UseCaseViewModel: ObservableObject {
+  let entry: CatalogEntry
+  let groupTitle: String
+  @Published var inputs: [String: String]
+  @Published private(set) var state: AppState
+  @Published private(set) var steps: [RunStep] = []
+  @Published private(set) var record: RunRecord?
+  /// What was written to the log during the run.
+  @Published private(set) var log: [LogEntry] = []
+  @Published private(set) var startedAt: Date?
+  @Published private(set) var isStopping = false
+
+  private let networks: [Network]
+  private let runner: UseCaseRunning
+  private let router: AppRouter
+  private let appLog: AppLog
+  private var progress: RunProgress?
+
+  init(
+    entry: CatalogEntry,
+    groupTitle: String,
+    networks: [Network],
+    inputs: [String: String],
+    appState: AppStateStore,
+    runner: UseCaseRunning,
+    router: AppRouter,
+    log: AppLog
+  ) {
+    self.entry = entry
+    self.groupTitle = groupTitle
+    self.networks = networks
+    self.inputs = inputs
+    self.runner = runner
+    self.router = router
+    appLog = log
+    state = appState.state
+    appState.$state.assign(to: &$state)
+    if let active = runner.activeRun(of: entry.id) { follow(active) }
+  }
+
+  var isRunning: Bool { startedAt != nil && record == nil }
+  var canRun: Bool { !isRunning && !state.isLoading }
+  var canStop: Bool { isRunning && entry.shape == .flow }
+  var needsSignIn: Bool { state.account == .none && entry.requires.contains(.signedIn) }
+  var lockReason: String? { entry.lockReason(in: state) }
+
+  var requirements: [(title: String, isMet: Bool)] {
+    entry.requires.map { ($0.title, $0.status(in: state) == .met) }
+  }
+
+  /// What can be picked for an input. A network input offers the networks of its default's family.
+  func options(for input: CatalogEntry.Input) -> [ChoiceInputRow.Option] {
+    guard input.type == .network else { return (input.choices ?? []).map { .init(value: $0, title: $0) } }
+    let family = networks.first { $0.id == input.default }?.family
+    return networks.filter { $0.family == family }.map { .init(value: $0.id, title: $0.name) }
+  }
+
+  func run() { follow(runner.start(entry, inputs: inputs)) }
+
+  func stop() {
+    isStopping = true
+    progress?.stopAfterThisStep()
+  }
+
+  func signIn() { router.show(.signIn) }
+
+  private func follow(_ progress: RunProgress) {
+    self.progress = progress
+    isStopping = false
+    startedAt = progress.startedAt
+    log = []
+    progress.$steps.assign(to: &$steps)
+    progress.$record.assign(to: &$record)
+    Task { [weak self, appLog] in
+      for await record in progress.$record.values where record != nil {
+        let lines = await appLog.entries(ofRun: progress.id)
+        if self?.progress === progress { self?.log = lines }
+        return
+      }
+    }
+  }
+}

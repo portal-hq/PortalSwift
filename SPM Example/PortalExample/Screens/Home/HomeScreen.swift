@@ -1,0 +1,101 @@
+//
+//  HomeScreen.swift
+//  PortalExample
+//
+//  Created by Ahmed Ragab
+//
+
+import SwiftUI
+
+struct HomeScreen: View {
+  @StateObject private var model: HomeViewModel
+
+  init(model: @autoclosure @escaping () -> HomeViewModel) {
+    _model = StateObject(wrappedValue: model())
+  }
+
+  var body: some View {
+    AppScreen(title: "Portal example") {
+      Button(model.isSignedIn ? "Sign out" : "Sign in") { model.signInOrOut() }
+        .buttonStyle(LinkButtonStyle())
+        .accessibilityIdentifier(model.isSignedIn ? "home.signOut" : "home.signIn")
+    } pinned: {} content: {
+      walletCard
+      SearchField(prompt: "Search features", text: $model.search)
+        .accessibilityIdentifier("home.search")
+      ForEach(model.sections) { section in
+        SectionTitle(text: section.title).padding(.top, PortalSpace.s)
+        Card {
+          ForEach(section.rows) { row in
+            if row.id != section.rows.first?.id { RowDivider() }
+            groupButton(row)
+          }
+        }
+      }
+    }
+  }
+
+  @ViewBuilder private var walletCard: some View {
+    Card {
+      HStack {
+        CardTitle(text: model.isSignedIn ? "Wallet" : "Not signed in")
+        Spacer()
+        if model.isSignedIn { refreshButton }
+      }
+      if !model.isSignedIn {
+        cardNote("Use cases that need an account are locked.")
+      } else if let problem = model.state.walletProblem {
+        Notice(tone: .danger, title: "Couldn't load the wallet", message: problem)
+          .padding([.horizontal, .bottom], PortalSpace.l)
+      } else if !model.wallet.isLoaded {
+        cardNote("Loading…")
+      } else if model.wallet.addresses.isEmpty {
+        cardNote("No wallet yet. Open Wallet to create one.")
+      } else {
+        ForEach(model.wallet.addresses) { address in
+          RowDivider()
+          KeyValueRow(label: address.name, value: address.value, isCode: true, canCopy: true)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("home.address.\(address.id)")
+        }
+        RowDivider()
+        KeyValueRow(label: "On this device", value: model.wallet.isOnDevice ? "Yes" : "No, needs recovery")
+      }
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("home.wallet")
+  }
+
+  private var refreshButton: some View {
+    Button { Task { await model.refresh() } } label: {
+      Group {
+        if model.isRefreshing {
+          ProgressView()
+        } else {
+          Image(systemName: "arrow.clockwise").foregroundColor(PortalColor.faint)
+        }
+      }
+      .frame(width: PortalSize.touchTarget, height: PortalSize.touchTarget)
+    }
+    .disabled(model.isRefreshing)
+    .accessibilityLabel("Refresh")
+    .accessibilityIdentifier("home.refresh")
+  }
+
+  private func cardNote(_ text: String) -> some View {
+    Text(text)
+      .font(PortalFont.caption)
+      .foregroundColor(PortalColor.muted)
+      .padding([.horizontal, .bottom], PortalSpace.l)
+  }
+
+  private func groupButton(_ row: HomeViewModel.Row) -> some View {
+    Button { model.open(row) } label: {
+      NavigationRow(title: row.title, hasArrow: row.isAvailable) {
+        Text(row.detail).font(PortalFont.caption).foregroundColor(PortalColor.muted)
+      }
+    }
+    .disabled(!row.isAvailable)
+    .accessibilityIdentifier("group.\(row.id)")
+  }
+}
