@@ -141,7 +141,7 @@ final class SuiteRunnerTests: XCTestCase {
 }
 
 @MainActor
-private final class FakeSuiteSession: SuiteSession {
+final class FakeSuiteSession: SuiteSession {
   private(set) var signUps: [(username: String, isAccountAbstracted: Bool)] = []
   var error: Error?
   weak var appState: AppStateStore?
@@ -161,7 +161,7 @@ private final class FakeSuiteSession: SuiteSession {
 
 /// Ends every run at once, as `outcomes` says.
 @MainActor
-private final class SuiteFakeRunner: UseCaseRunning {
+final class SuiteFakeRunner: UseCaseRunning {
   var outcomes: [String: RunOutcome] = [:]
   var onStart: () -> Void = {}
   private(set) var started: [String] = []

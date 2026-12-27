@@ -24,6 +24,19 @@ final class StructureTests: XCTestCase {
     }
   }
 
+  /// The README is the way into the code, so a file it names must be there.
+  func testTheReadmeNamesFilesThatExist() throws {
+    let app = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../PortalExample").standardized
+    let repository = app.appendingPathComponent("../..").standardized
+    let words = try String(contentsOf: app.appendingPathComponent("README.md"), encoding: .utf8).components(separatedBy: "`")
+    let files = words.filter { $0.range(of: #"^[\w/.-]+\.(swift|json|py|yaml)$"#, options: .regularExpression) != nil }
+    XCTAssertGreaterThan(files.count, 10)
+    for file in files {
+      let isThere = [app, repository].contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(file).path) }
+      XCTAssertTrue(isThere, file)
+    }
+  }
+
   /// A missing font falls back to the system one without any error.
   func testEveryFontIsInTheApp() {
     for name in PortalFont.names {

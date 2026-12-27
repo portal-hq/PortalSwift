@@ -56,7 +56,7 @@ extension CheckSpec {
       let address = actual.leafText ?? ""
       let isSame = address.hasPrefix("0x") ? address.lowercased() == expected.lowercased() : address == expected
       return CheckResult(
-        name: "\(path.asLabel) is the \(other.asLabel.lowercased())",
+        name: "\(path.asLabel) is the right address",
         passed: isSame && !address.isEmpty,
         detail: "Got \(address), expected \(expected)"
       )

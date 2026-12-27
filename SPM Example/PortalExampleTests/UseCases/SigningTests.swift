@@ -26,7 +26,7 @@ final class SigningTests: XCTestCase {
     for useCase in checkedCases(FakeSigning(signer: "0x0000000000000000000000000000000000000002")) {
       let record = try await run(useCase)
       XCTAssertEqual(record.outcome, .failed, useCase.id)
-      XCTAssertEqual(record.reason?.hidden.hasPrefix("Check failed: Signer is the expected signer."), true, useCase.id)
+      XCTAssertEqual(record.reason?.hidden.hasPrefix("Check failed: Signer is the right address."), true, useCase.id)
     }
   }
 
