@@ -6,6 +6,9 @@ name: wallet.createSolana
     arguments:
       pe.open: "wallet.createSolana"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.wallet.createSolana.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.wallet.createSolana.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.createSolana.done" }, timeout: 260000 }

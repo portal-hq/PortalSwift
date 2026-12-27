@@ -6,6 +6,9 @@ name: qa.drill.wrongResult
     arguments:
       pe.open: "qa.drill.wrongResult"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.qa.drill.wrongResult.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.done" }, timeout: 50000 }

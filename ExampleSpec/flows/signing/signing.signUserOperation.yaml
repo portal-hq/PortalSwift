@@ -6,6 +6,9 @@ name: signing.signUserOperation
     arguments:
       pe.open: "signing.signUserOperation"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.signing.signUserOperation.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.signing.signUserOperation.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.signUserOperation.done" }, timeout: 80000 }

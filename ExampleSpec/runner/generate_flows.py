@@ -9,7 +9,7 @@ flows/<group>/<use case>.yaml   runs one use case
 flows/journeys/<journey>.yaml   runs the use cases of a journey in one session, through the menus
 flows/menus/<group>.yaml        checks that a group lists its use cases and opens one
 
-flows/shared/ is written by hand. No flow has a condition or a loop, and each finds controls only
+flows/shared/ and flows/tour.yaml are written by hand. No flow has a condition or a loop, and each finds controls only
 by their ID, so a flow can become a native test line by line.
 """
 
@@ -18,9 +18,17 @@ import sys
 from spec import FOLDER, Spec, time_limit
 
 FLOWS = FOLDER / "flows"
-WRITTEN_BY_HAND = "shared"
+WRITTEN_BY_HAND = ("shared/", "tour.yaml")
 # The app reports a time-out itself, so the flow waits a little longer than the app does.
 MARGIN = 20
+
+
+# Every launch says which SDK options it tests, so one saved on the device can't change a run.
+SDK_OPTIONS = """\
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+"""
 
 
 def header(name):
@@ -55,7 +63,7 @@ def run(use_case, screenshot):
 
 def use_case_flow(use_case):
     id = use_case["id"]
-    launch = f'- launchApp:\n    arguments:\n      pe.open: "{id}"\n      pe.logLevel: "debug"\n'
+    launch = f'- launchApp:\n    arguments:\n      pe.open: "{id}"\n      pe.logLevel: "debug"\n{SDK_OPTIONS}'
     return header(id) + launch + run(use_case, id)
 
 

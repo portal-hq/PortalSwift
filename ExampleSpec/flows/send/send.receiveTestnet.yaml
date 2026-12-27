@@ -6,6 +6,9 @@ name: send.receiveTestnet
     arguments:
       pe.open: "send.receiveTestnet"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.send.receiveTestnet.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.send.receiveTestnet.run" }
 - extendedWaitUntil: { visible: { id: "usecase.send.receiveTestnet.done" }, timeout: 80000 }

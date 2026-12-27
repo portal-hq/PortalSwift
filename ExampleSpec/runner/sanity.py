@@ -9,6 +9,8 @@
     --environment  staging by default
     --backup-mode  portal (Portal keeps the encrypted backups) or self
     --app          an app that is already built. Without it, the app is built first
+    --enclave, --presignatures, --no-pre-generated-wallet
+                   change an SDK option. By default they are off, off and on, as in the app
 
 Each run signs up its own users and leaves a folder in sanity-runs/ with report.md, report.json, the
 app's log and the screenshots. Sensitive values are left out. The backup password is made up for each
@@ -21,7 +23,6 @@ demo backend accepts. Ends with 0 only if every case passed.
 import argparse
 import os
 import secrets
-import shutil
 import sys
 import tempfile
 import time
@@ -43,18 +44,35 @@ DRILLS = {
 }
 
 
-def run_part(part, spec, suite, device, options, password, folder):
-    """One user's part of a suite."""
-    user = f"sanity-{device.platform}-{datetime.now():%m%d}-{secrets.token_hex(3)}" if part.needs_user else ""
-    print(f"{part.title}{f', as {user}' if user else ''}")
-    values = {
+def new_user(device):
+    """A name that says where a test user came from."""
+    return f"sanity-{device.platform}-{datetime.now():%m%d}-{secrets.token_hex(3)}"
+
+
+def on_or_off(value):
+    return "on" if value else "off"
+
+
+def flow_values(device, options, user, password, account="normal"):
+    """What the flows read as ${NAME}."""
+    return {
         "APP_ID": device.app_id,
         "ENVIRONMENT": options.environment,
         "BACKUP_MODE": options.backup_mode,
-        "ACCOUNT_ABSTRACTION": "on" if part.account == "smart" else "off",
+        "ACCOUNT_ABSTRACTION": on_or_off(account == "smart"),
+        "ENCLAVE": on_or_off(options.enclave),
+        "PRESIGNATURES": on_or_off(options.presignatures),
+        "PRE_GENERATED_WALLET": on_or_off(options.pre_generated_wallet),
         "USERNAME": user,
         "PASSWORD": password,
     }
+
+
+def run_part(part, spec, suite, device, options, password, folder):
+    """One user's part of a suite."""
+    user = new_user(device) if part.needs_user else ""
+    print(f"{part.title}{f', as {user}' if user else ''}")
+    values = flow_values(device, options, user, password, part.account)
     ids = [use_case["id"] for use_case in part.use_cases]
     menus = list(spec.groups()) if suite == "quick" and part.account == "normal" else []
     if part.journey:
@@ -67,11 +85,7 @@ def run_part(part, spec, suite, device, options, password, folder):
     started = now()
     with tempfile.TemporaryDirectory() as output:
         errors = maestro.run(device, [generate_flows.FLOWS / flow for flow in flows], values, Path(output), needed="sign-up")
-        # The rest of Maestro's output has the values above in it, so only the pictures are kept.
-        for picture in Path(output).rglob("*.png"):
-            target = folder / "screenshots" / part.title.replace(" ", "-").replace(",", "").lower()
-            target.mkdir(parents=True, exist_ok=True)
-            shutil.copy(picture, target)
+        maestro.keep_pictures(Path(output), folder / "screenshots" / part.title.replace(" ", "-").replace(",", "").lower())
     errors = {name: error and error.replace(password, "••••••••") for name, error in errors.items()}
 
     records = device.runs(started)
@@ -94,15 +108,20 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def facts(cases, options, device, seconds):
-    """What was tested, from the config that the app saved with a run."""
+def facts(cases, device, seconds):
+    """What was tested. All of it comes from the app, which saves its config with each run, so a
+    setting that didn't take effect shows here."""
     config = next((case.record["config"] for case in cases if case.record), {})
+    options = config.get("options", {})
     build = config.get("build", {})
     phone = config.get("device", {})
     commit = build.get("sdkCommit", "") + (", changed" if build.get("sdkHasUncommittedChanges") else "")
     return [
-        ("Environment", options.environment),
-        ("Backups", {"portal": "Portal-managed", "self": "Self-managed"}[options.backup_mode]),
+        ("Environment", options.get("environment", "?")),
+        ("Backups", {"portal": "Portal-managed", "self": "Self-managed"}.get(options.get("backupMode"), "?")),
+        ("Enclave", on_or_off(options.get("useEnclave"))),
+        ("Presignatures", on_or_off(options.get("usePresignatures"))),
+        ("Pre-generated wallet", on_or_off(options.get("usePreGeneratedWallet"))),
         ("SDK", f"{build.get('sdkVersion', '?')} ({commit}), branch {build.get('sdkBranch', '?')}"),
         ("App build", f"{build.get('appBuild', '?')}, {build.get('buildType', '?')}"),
         ("Device", f"{device.name}, {phone.get('model', '?')}, iOS {phone.get('osVersion', '?')}"),
@@ -119,14 +138,23 @@ def drills_are_right(cases):
     return not wrong and {case.id for case in cases} == set(DRILLS)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--platform", choices=["ios"], default="ios")
-    parser.add_argument("--suite", choices=["smoke", "quick", "selftest"], required=True)
+def argument_parser(description):
+    """The options that every script which drives the app has."""
+    parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--device", default="clean-ios")
     parser.add_argument("--environment", choices=["staging", "production"], default="staging")
     parser.add_argument("--backup-mode", choices=["portal", "self"], default="portal")
     parser.add_argument("--app", type=Path)
+    parser.add_argument("--enclave", action=argparse.BooleanOptionalAction, default=False)
+    parser.add_argument("--presignatures", action=argparse.BooleanOptionalAction, default=False)
+    parser.add_argument("--pre-generated-wallet", action=argparse.BooleanOptionalAction, default=True)
+    return parser
+
+
+def main():
+    parser = argument_parser(__doc__)
+    parser.add_argument("--platform", choices=["ios"], default="ios")
+    parser.add_argument("--suite", choices=["smoke", "quick", "selftest"], required=True)
     options = parser.parse_args()
 
     spec = Spec()
@@ -146,7 +174,7 @@ def main():
         for part in spec.parts(options.suite, options.platform):
             cases += run_part(part, spec, options.suite, device, options, password, folder)
         title = f"Sanity: {options.suite.capitalize()} on iOS"
-        report.write(folder, title, cases, facts(cases, options, device, time.time() - began), device.log(started))
+        report.write(folder, title, cases, facts(cases, device, time.time() - began), device.log(started))
         device.copy_crash_reports(began, folder)
     except (DeviceError, maestro.MaestroError) as error:
         print(error)

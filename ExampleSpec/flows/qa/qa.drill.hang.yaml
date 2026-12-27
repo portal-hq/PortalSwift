@@ -6,6 +6,9 @@ name: qa.drill.hang
     arguments:
       pe.open: "qa.drill.hang"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.hang.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.qa.drill.hang.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.hang.done" }, timeout: 23000 }

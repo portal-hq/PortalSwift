@@ -6,6 +6,9 @@ name: signing.personalSign
     arguments:
       pe.open: "signing.personalSign"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.signing.personalSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.done" }, timeout: 80000 }

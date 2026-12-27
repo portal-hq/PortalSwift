@@ -8,6 +8,10 @@ name: sign-up
       pe.backupMode: "${BACKUP_MODE}"
       pe.accountAbstraction: "${ACCOUNT_ABSTRACTION}"
       pe.signOut: "on"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "signin.username" }, timeout: 30000 }
 - tapOn: { id: "signin.username" }
 - inputText: "${USERNAME}"

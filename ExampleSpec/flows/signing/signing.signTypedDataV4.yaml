@@ -6,6 +6,9 @@ name: signing.signTypedDataV4
     arguments:
       pe.open: "signing.signTypedDataV4"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.signing.signTypedDataV4.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.signing.signTypedDataV4.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.signTypedDataV4.done" }, timeout: 80000 }

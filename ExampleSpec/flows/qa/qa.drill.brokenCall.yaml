@@ -6,6 +6,9 @@ name: qa.drill.brokenCall
     arguments:
       pe.open: "qa.drill.brokenCall"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.brokenCall.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.qa.drill.brokenCall.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.brokenCall.done" }, timeout: 50000 }

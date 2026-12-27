@@ -52,6 +52,13 @@ class IOSSimulator:
             raise DeviceError("The build failed:\n" + "\n".join(errors[:20]))
         return products / "Build" / "Products" / "Debug-iphonesimulator" / "Portal Example.app"
 
+    def appearance(self):
+        return output_of("xcrun", "simctl", "ui", self.id, "appearance").strip()
+
+    def set_appearance(self, name):
+        """light or dark"""
+        output_of("xcrun", "simctl", "ui", self.id, "appearance", name)
+
     def _saved(self, file):
         container = output_of("xcrun", "simctl", "get_app_container", self.id, self.app_id, "data").strip()
         path = Path(container) / "Library" / "Application Support" / file

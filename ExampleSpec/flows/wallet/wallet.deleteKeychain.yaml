@@ -6,6 +6,9 @@ name: wallet.deleteKeychain
     arguments:
       pe.open: "wallet.deleteKeychain"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.wallet.deleteKeychain.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.wallet.deleteKeychain.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.deleteKeychain.done" }, timeout: 50000 }

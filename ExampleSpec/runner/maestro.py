@@ -31,6 +31,13 @@ def result(line):
     return name, None if outcome == "Passed" else error or "The test failed"
 
 
+def keep_pictures(output, folder):
+    """Copies the pictures out of Maestro's output. The rest of it has every typed value in it."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for picture in output.rglob("*.png"):
+        shutil.copy(picture, folder)
+
+
 def run(device, flows, values, output, needed=None):
     """Runs flows in order on one device. Returns the error of each flow that ran, by its name, with
     `None` for one that passed.

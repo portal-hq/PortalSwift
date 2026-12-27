@@ -6,6 +6,9 @@ name: signing.ethSign
     arguments:
       pe.open: "signing.ethSign"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.signing.ethSign.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.signing.ethSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.ethSign.done" }, timeout: 80000 }

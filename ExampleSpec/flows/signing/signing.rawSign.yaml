@@ -6,6 +6,9 @@ name: signing.rawSign
     arguments:
       pe.open: "signing.rawSign"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.signing.rawSign.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.signing.rawSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.rawSign.done" }, timeout: 80000 }

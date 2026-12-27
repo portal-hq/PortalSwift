@@ -6,6 +6,9 @@ name: wallet.state
     arguments:
       pe.open: "wallet.state"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.wallet.state.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.wallet.state.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.state.done" }, timeout: 50000 }

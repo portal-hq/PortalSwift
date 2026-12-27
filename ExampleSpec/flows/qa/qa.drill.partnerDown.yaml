@@ -6,6 +6,9 @@ name: qa.drill.partnerDown
     arguments:
       pe.open: "qa.drill.partnerDown"
       pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.partnerDown.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.qa.drill.partnerDown.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.partnerDown.done" }, timeout: 50000 }

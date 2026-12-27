@@ -18,7 +18,7 @@ struct Drill: UseCase {
 
   static let all = [
     Drill(id: "qa.drill.brokenCall") { throw serverError },
-    Drill(id: "qa.drill.wrongResult") { UseCaseOutput(["answer": "wrong"]) },
+    Drill(id: "qa.drill.wrongResult") { UseCaseOutput(["answer": "41"]) },
     Drill(id: "qa.drill.hang") {
       try await Task.sleep(nanoseconds: 60_000_000_000)
       return UseCaseOutput([:])
