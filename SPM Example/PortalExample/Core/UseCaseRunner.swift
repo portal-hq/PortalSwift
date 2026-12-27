@@ -15,6 +15,7 @@ protocol UseCaseRunning {
   /// The run of this use case that is still going, if there is one.
   func activeRun(of useCaseID: String) -> RunProgress?
   func lastRecord(of useCaseID: String) -> RunRecord?
+  var isBusy: Bool { get }
 }
 
 /// Runs use cases one at a time, and decides how each one ended. A run belongs to the runner and
@@ -52,6 +53,8 @@ final class UseCaseRunner: UseCaseRunning {
   }
 
   func lastRecord(of useCaseID: String) -> RunRecord? { records[useCaseID] }
+
+  var isBusy: Bool { active != nil }
 
   func start(_ entry: CatalogEntry, inputs: [String: String]) -> RunProgress {
     let progress = RunProgress(useCaseID: entry.id)
@@ -196,18 +199,21 @@ final class UseCaseRunner: UseCaseRunning {
 
   private func summary(of result: ResultTree?, _ entry: CatalogEntry) -> [RunRecord.Row] {
     entry.highlights.compactMap { path in
-      guard let value = result?[path], let name = path.split(separator: ".").last.map(String.init) else { return nil }
-      return RunRecord.Row(label: name.asLabel, value: masker.mask(value.leafText ?? value.json, in: name))
+      guard let value = result?[path] else { return nil }
+      return RunRecord.Row(label: path.asLabel, value: masker.mask(value.leafText ?? value.json, in: path.lastField))
     }
   }
 }
 
 extension String {
-  /// `transactionHash` as "Transaction hash".
+  /// `txHash` of the path `data.txHash`.
+  var lastField: String { split(separator: ".").last.map(String.init) ?? self }
+
+  /// The path `data.transactionHash` as "Transaction hash".
   var asLabel: String {
-    let words = replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1 $2", options: .regularExpression)
+    let words = lastField.replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1 $2", options: .regularExpression)
       .split(separator: " ")
-      .map { $0 == "Id" ? "ID" : $0.lowercased() }
+      .map { ["Id", "Url"].contains($0) ? $0.uppercased() : $0.lowercased() }
       .joined(separator: " ")
     return words.prefix(1).uppercased() + words.dropFirst()
   }

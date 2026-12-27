@@ -33,6 +33,8 @@ struct HomeScreen: View {
         }
       }
     }
+    // Also when coming back from a use case, which may have spent something.
+    .onAppear { Task { await model.refresh() } }
   }
 
   @ViewBuilder private var walletCard: some View {
@@ -40,30 +42,59 @@ struct HomeScreen: View {
       HStack {
         CardTitle(text: model.isSignedIn ? "Wallet" : "Not signed in")
         Spacer()
+        if model.isSignedIn, !model.wallet.isOnDevice, !model.wallet.addresses.isEmpty {
+          StatusBadge(tone: .attention, text: "Needs recovery")
+        }
         if model.isSignedIn { refreshButton }
       }
       if !model.isSignedIn {
         cardNote("Use cases that need an account are locked.")
-      } else if let problem = model.state.walletProblem {
-        Notice(tone: .danger, title: "Couldn't load the wallet", message: problem)
-          .padding([.horizontal, .bottom], PortalSpace.l)
-      } else if !model.wallet.isLoaded {
-        cardNote("Loading…")
-      } else if model.wallet.addresses.isEmpty {
-        cardNote("No wallet yet. Open Wallet to create one.")
       } else {
-        ForEach(model.wallet.addresses) { address in
-          RowDivider()
-          KeyValueRow(label: address.name, value: address.value, isCode: true, canCopy: true)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("home.address.\(address.id)")
-        }
+        walletSummary
         RowDivider()
-        KeyValueRow(label: "On this device", value: model.wallet.isOnDevice ? "Yes" : "No, needs recovery")
+        HStack {
+          Text(model.address?.value ?? "")
+            .font(PortalFont.code)
+            .foregroundColor(PortalColor.ink2)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .frame(maxWidth: 130, alignment: .leading)
+            .accessibilityIdentifier("home.address")
+          Spacer()
+          Button("Open wallet") { model.openWallet() }
+            .buttonStyle(LinkButtonStyle())
+            .accessibilityIdentifier("home.openWallet")
+        }
+        .padding(.horizontal, PortalSpace.l)
       }
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("home.wallet")
+  }
+
+  @ViewBuilder private var walletSummary: some View {
+    if let problem = model.state.walletProblem {
+      Notice(tone: .danger, title: "Couldn't load the wallet", message: problem)
+        .padding([.horizontal, .bottom], PortalSpace.l)
+    } else if !model.wallet.isLoaded {
+      cardNote("Loading…")
+    } else if model.wallet.addresses.isEmpty {
+      cardNote("No wallet yet. Open Wallet to create one.")
+    } else {
+      VStack(alignment: .leading, spacing: PortalSpace.xs) {
+        Text(amount).font(PortalFont.amount).foregroundColor(PortalColor.ink).accessibilityIdentifier("home.balance")
+        Text(model.network.name).font(PortalFont.caption).foregroundColor(PortalColor.muted)
+      }
+      .padding([.horizontal, .bottom], PortalSpace.l)
+    }
+  }
+
+  private var amount: String {
+    switch model.balance {
+    case .loading, nil: return "…"
+    case .failed: return "Not available"
+    case let .loaded(assets): return assets.tokens.first.map { "\($0.amount) \($0.symbol)" } ?? "0"
+    }
   }
 
   private var refreshButton: some View {

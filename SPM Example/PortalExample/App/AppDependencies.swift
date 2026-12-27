@@ -22,6 +22,8 @@ final class AppDependencies {
   private let activity: ActivityLog
   private let config: () -> ConfigSnapshot
   private let runner: UseCaseRunner
+  private let balances: BalanceStore
+  private let build: BuildInfo
   private let appState = AppStateStore()
   private var subscriptions: Set<AnyCancellable> = []
 
@@ -54,6 +56,8 @@ final class AppDependencies {
     self.session = session
     self.log = log
     self.config = config
+    self.build = build
+    balances = BalanceStore(assets: AssetsAPI(connection: connection), log: log)
     activity = ActivityLog(log: log)
     spec = try ExampleSpec(bundle: bundle)
     runner = UseCaseRunner(
@@ -77,8 +81,10 @@ final class AppDependencies {
   static func useCases(_ connection: PortalConnection) -> [UseCase] {
     let wallet = WalletAPI(connection: connection)
     let signing = SigningAPI(connection: connection)
+    let assets = AssetsAPI(connection: connection)
     return [
       CreateWallet(wallet: wallet),
+      ReceiveTestnet(assets: assets),
       PersonalSign(signing: signing)
     ]
   }
@@ -106,6 +112,10 @@ final class AppDependencies {
       }
       .assign(to: &appState.$state)
 
+    session.$signIn.map { $0?.user }.removeDuplicates()
+      .sink { [balances] _ in balances.clear() }
+      .store(in: &subscriptions)
+
     connection.onSessionInvalidated = { [session, router] in
       session.signOut()
       router.show(.signIn)
@@ -116,11 +126,12 @@ final class AppDependencies {
     if launch.shouldSignOut { session.signOut() }
     try? session.restore()
     router.show(session.signIn == nil ? .signIn : .home)
-    if launch.screenToOpen == "logs" {
+    guard let name = launch.screenToOpen else { return }
+    if name == "logs" {
       router.isShowingLogs = true
-    } else if let name = launch.screenToOpen, spec.catalog.entry(name) != nil {
+    } else if let route = Route(screen: name) ?? spec.catalog.entry(name).map({ .useCase($0.id) }) {
       router.show(.home)
-      router.open(.useCase(name))
+      router.open(route)
     }
   }
 }
@@ -137,7 +148,20 @@ extension AppDependencies {
   }
 
   func home() -> HomeViewModel {
-    HomeViewModel(catalog: spec.catalog, appState: appState, wallet: connection, session: session, router: router)
+    HomeViewModel(
+      catalog: spec.catalog, network: spec.networks[0], appState: appState, wallet: connection, balances: balances,
+      session: session, router: router
+    )
+  }
+
+  func wallet() -> WalletViewModel {
+    WalletViewModel(
+      networks: spec.networks, appState: appState, wallet: connection, balances: balances, session: session, router: router
+    )
+  }
+
+  func settingsScreen() -> SettingsViewModel {
+    SettingsViewModel(settings: settings, session: session, appState: appState, runner: runner, router: router, build: build)
   }
 
   func group(_ id: String) -> FeatureGroupViewModel? {

@@ -8,6 +8,7 @@
 import Foundation
 @testable import PortalExample
 import PortalSwift
+import XCTest
 
 struct FakeUseCase: UseCase {
   var id = "test.case"
@@ -42,6 +43,18 @@ struct FakeSigning: SigningCalls {
   func signingAddress(chainID _: String) async throws -> String { expectedSigner }
 }
 
+/// Answers for every network in `assets`, and fails for the others.
+struct FakeAssets: AssetCalls {
+  var assets: [String: NetworkAssets] = [:]
+
+  func assets(on chainID: String) async throws -> NetworkAssets {
+    guard let answer = assets[chainID] else { throw URLError(.timedOut) }
+    return answer
+  }
+
+  func receiveTestnet(_: String, of _: String, chainID _: String) async throws -> FundResponse { throw URLError(.timedOut) }
+}
+
 final class FakeStorage: SignInStorage {
   var saved: SavedSignIn?
 
@@ -70,6 +83,25 @@ struct FakeBackend: DemoBackend {
   func signIn(username _: String) async throws -> UserResult { try result.get() }
 }
 
+extension SessionStore {
+  /// A session with fakes around it, and settings of its own.
+  static func fake(_ backend: FakeBackend = FakeBackend(), connection: FakeConnection? = nil) throws -> SessionStore {
+    try SessionStore(
+      settings: .fake(), connection: connection ?? FakeConnection(), storage: FakeStorage(), masker: Masker(),
+      config: { AppConfig(environment: $0, backupMode: $1, buildValues: [:]) },
+      backend: { _ in backend }
+    )
+  }
+}
+
+extension AppSettings {
+  static func fake() throws -> AppSettings {
+    let store = try XCTUnwrap(UserDefaults(suiteName: "Fakes"))
+    store.removePersistentDomain(forName: "Fakes")
+    return AppSettings(store: store, launch: LaunchOptions(values: [:]), firstLaunch: AppOptions())
+  }
+}
+
 @MainActor
 final class FakeWallet: WalletStatus {
   @Published var wallet = WalletState()
@@ -94,10 +126,21 @@ final class FakeRunner: UseCaseRunning {
 
   func activeRun(of _: String) -> RunProgress? { active }
   func lastRecord(of _: String) -> RunRecord? { record }
+  var isBusy = false
 }
 
 extension UserResult {
   static let sample = UserResult(clientApiKey: "client-key-123456", clientId: "client", exchangeUserId: "42", username: "ada")
+}
+
+extension Network {
+  static let monad = Network(id: "eip155:10143", name: "Monad testnet", family: "eip155", isTestnet: true)
+  static let base = Network(id: "eip155:8453", name: "Base", family: "eip155", isTestnet: false)
+  static let solana = Network(id: "solana:1", name: "Solana", family: "solana", isTestnet: false)
+}
+
+extension WalletState {
+  static let ready = WalletState(isLoaded: true, addresses: [.init(id: "eip155", name: "EVM", value: "0x1")], isOnDevice: true)
 }
 
 extension AppState {
@@ -113,7 +156,7 @@ extension ConfigSnapshot {
       sdkVersion: "1", sdkCommit: "c", sdkBranch: "b", sdkHasUncommittedChanges: false,
       sdkSource: "local", buildType: "debug", appBuild: "1"
     ),
-    device: DeviceInfo(name: "iPhone", model: "iPhone", osVersion: "26")
+    device: DeviceInfo(id: "udid", name: "iPhone", model: "iPhone", osVersion: "26")
   )
 }
 
@@ -130,6 +173,7 @@ extension CatalogEntry {
   /// An entry with only the fields a test cares about.
   static func sample(
     shape: String = "single",
+    risk: String = "read",
     requires: [String] = [],
     inputs: String = "[]",
     highlights: [String] = [],
@@ -139,7 +183,7 @@ extension CatalogEntry {
   ) throws -> CatalogEntry {
     let json = """
     {
-      "id": "test.case", "group": "wallet", "title": "Test", "summary": "A test", "shape": "\(shape)", "risk": "read",
+      "id": "test.case", "group": "wallet", "title": "Test", "summary": "A test", "shape": "\(shape)", "risk": "\(risk)",
       "requires": \(requires), "inputs": \(inputs), "highlights": \(highlights), "checks": \(checks), "suites": [],
       "platforms": { "ios": "\(ios)" }, "sdkCalls": [], "source": "File.swift", "timeoutSeconds": \(timeoutSeconds)
     }

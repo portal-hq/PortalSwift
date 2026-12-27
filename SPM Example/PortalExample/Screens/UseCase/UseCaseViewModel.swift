@@ -61,11 +61,12 @@ final class UseCaseViewModel: ObservableObject {
     entry.requires.map { ($0.title, $0.status(in: state) == .met) }
   }
 
-  /// What can be picked for an input. A network input offers the networks of its default's family.
+  /// What can be picked for an input. A network input offers the networks of its default's family,
+  /// and a use case that moves test money never offers a mainnet.
   func options(for input: CatalogEntry.Input) -> [ChoiceInputRow.Option] {
     guard input.type == .network else { return (input.choices ?? []).map { .init(value: $0, title: $0) } }
     let family = networks.first { $0.id == input.default }?.family
-    return networks.filter { $0.family == family }.map { .init(value: $0.id, title: $0.name) }
+    return networks.filter { $0.family == family && ($0.isTestnet || entry.risk != .testnet) }.map { .init(value: $0.id, title: $0.name) }
   }
 
   func run() { follow(runner.start(entry, inputs: inputs)) }

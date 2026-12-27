@@ -71,6 +71,20 @@ final class SessionStoreTests: XCTestCase {
     XCTAssertEqual(settings.options.backupMode, .selfManaged)
   }
 
+  /// `Portal` reads these options only when it is created.
+  func testAPortalOptionReconnectsASignedInUser() async throws {
+    let session = session()
+    try session.setPortalOption(\.useEnclave, to: true)
+    XCTAssertTrue(connection.setups.isEmpty, "Nobody is signed in")
+
+    try await session.signIn(username: "ada")
+    try session.setPortalOption(\.usePresignatures, to: true)
+    XCTAssertEqual(connection.setups.map(\.options.usePresignatures), [false, true])
+    XCTAssertEqual(connection.setups.last?.options.useEnclave, true)
+    XCTAssertEqual(connection.credentials.last, .apiKey("client-key-123456"))
+    XCTAssertEqual(session.signIn?.user, .sample)
+  }
+
   func testSignOutForgetsTheUser() async throws {
     let session = session()
     try await session.signUp(username: "ada")

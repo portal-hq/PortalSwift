@@ -34,6 +34,8 @@ struct WalletState {
   var problem: Error?
   var addresses: [Address] = []
   var isOnDevice = false
+  /// The names of the methods it can be recovered with.
+  var backupMethods: [String] = []
   var isAccountAbstracted = false
 }
 
@@ -99,6 +101,7 @@ final class PortalConnection: ObservableObject, WalletStatus {
         latest.addresses = client.metadata.namespaces.addresses
       }
       latest.isOnDevice = try await portal.isWalletOnDevice()
+      latest.backupMethods = try await portal.availableRecoveryMethods().map(\.title)
     } catch {
       latest.problem = error
     }
@@ -143,7 +146,7 @@ final class PortalConnection: ObservableObject, WalletStatus {
       portal.registerBackupMethod(.PasskeyPrf, withStorage: PasskeyPrfStorage(relyingParty: hosts.relyingParty))
     }
     if !setup.googleClientID.isEmpty {
-      try portal.setGDriveConfiguration(clientId: setup.googleClientID, backupOption: .appDataFolder)
+      try portal.setGDriveConfiguration(clientId: setup.googleClientID, backupOption: setup.options.googleDriveFolder.inSDK)
     }
     if FirebaseApp.app() != nil {
       portal.registerBackupMethod(.Firebase, withStorage: FirebaseStorage(
@@ -178,6 +181,32 @@ extension ClientResponseMetadataNamespaces {
     return all.compactMap { id, name, address in
       guard let address, !address.isEmpty else { return nil }
       return WalletState.Address(id: id, name: name, value: address)
+    }
+  }
+}
+
+extension GoogleDriveFolder {
+  var inSDK: GDriveBackupOption {
+    switch self {
+    case .appData: return .appDataFolder
+    case .appDataWithFallback: return .appDataFolderWithFallback
+    case .visible: return .gdriveFolder(folderName: "_PORTAL_MPC_DO_NOT_DELETE_")
+    }
+  }
+}
+
+extension BackupMethods {
+  var title: String {
+    switch self {
+    case .GoogleDrive: return "Google Drive"
+    case .iCloud: return "iCloud"
+    case .local: return "Local"
+    case .Password: return "Password"
+    case .Passkey: return "Passkey"
+    case .PasskeyPrf: return "Passkey PRF"
+    case .Firebase: return "Firebase"
+    case .Unknown: return "Unknown"
+    @unknown default: return "Unknown"
     }
   }
 }

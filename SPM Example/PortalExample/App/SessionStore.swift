@@ -58,6 +58,13 @@ final class SessionStore: ObservableObject {
     signIn = nil
   }
 
+  /// Changes an option that `Portal` reads only when it is created. A signed-in user gets a new
+  /// `Portal`, so the change counts at once.
+  func setPortalOption<Value>(_ option: WritableKeyPath<AppOptions, Value>, to value: Value) throws {
+    settings.set(option, to: value)
+    if let signIn { try connect(signIn) }
+  }
+
   /// Signs the last user back in. The account belongs to its own environment and backup mode, so
   /// those win over the current choice.
   func restore() throws {

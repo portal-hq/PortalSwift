@@ -34,6 +34,20 @@ struct StatusBadge: View {
   }
 }
 
+/// A quiet label that says what kind of thing something is.
+struct Tag: View {
+  let text: String
+
+  var body: some View {
+    Text(text)
+      .font(PortalFont.caption)
+      .foregroundColor(PortalColor.muted)
+      .padding(.horizontal, PortalSpace.s)
+      .padding(.vertical, 2)
+      .overlay(RoundedRectangle(cornerRadius: 6).stroke(PortalColor.line))
+  }
+}
+
 /// Filled for a known state, hollow for one that isn't reached or isn't met.
 struct StatusDot: View {
   let tone: Tone
@@ -118,6 +132,7 @@ struct StepRow: View {
       StatusBadge(tone: .danger, text: "Failed")
       StatusBadge(tone: .attention, text: "Blocked")
       StatusBadge(tone: .neutral, text: "Not run")
+      Tag(text: "Mainnet")
     }
     StatusStrip(tone: .success, text: "Passed", detail: "2 checks · 4.2 s")
     StatusStrip(tone: .running, text: "Running", detail: "Step 2 of 3")

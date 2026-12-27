@@ -24,6 +24,9 @@ struct BuildInfo: Codable, Equatable {
 }
 
 struct DeviceInfo: Codable, Equatable {
+  /// The simulator's own ID. A phone doesn't tell an app its serial number, so there it is the ID
+  /// iOS gives this app on this phone.
+  let id: String
   let name: String
   let model: String
   let osVersion: String
@@ -31,6 +34,7 @@ struct DeviceInfo: Codable, Equatable {
   @MainActor static var current: DeviceInfo {
     let environment = ProcessInfo.processInfo.environment
     return DeviceInfo(
+      id: environment["SIMULATOR_UDID"] ?? UIDevice.current.identifierForVendor?.uuidString ?? "",
       name: environment["SIMULATOR_DEVICE_NAME"] ?? UIDevice.current.name,
       model: environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine,
       osVersion: UIDevice.current.systemVersion

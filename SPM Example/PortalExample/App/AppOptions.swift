@@ -18,6 +18,15 @@ enum BackupMode: String, Codable, CaseIterable {
   case portalManaged = "portal"
 }
 
+/// Where a Google Drive backup is kept.
+enum GoogleDriveFolder: String, Codable, CaseIterable {
+  /// Hidden from the user, and only this app can read it.
+  case appData
+  /// Also looks in the visible folder, where older backups are.
+  case appDataWithFallback
+  case visible
+}
+
 enum LogLevel: String, Codable, CaseIterable {
   case none, error, warn, info, debug
 }
@@ -30,12 +39,32 @@ struct AppOptions: Codable, Equatable {
   var useEnclave = false
   var usePresignatures = false
   var usePreGeneratedWallet = true
+  var googleDriveFolder = GoogleDriveFolder.appData
   var logLevel = LogLevel.info
   var confirmRealFunds = true
   var askBeforeSigning = false
 }
 
 extension AppOptions {
+  /// Options saved by an older build don't have the newer ones. Those start with their default, and
+  /// the saved ones are kept.
+  init(from decoder: Decoder) throws {
+    let saved = try decoder.container(keyedBy: CodingKeys.self)
+    func read<Value: Decodable>(_ key: CodingKeys, _ option: WritableKeyPath<AppOptions, Value>) {
+      if let value = try? saved.decode(Value.self, forKey: key) { self[keyPath: option] = value }
+    }
+    read(.environment, \.environment)
+    read(.backupMode, \.backupMode)
+    read(.isAccountAbstracted, \.isAccountAbstracted)
+    read(.useEnclave, \.useEnclave)
+    read(.usePresignatures, \.usePresignatures)
+    read(.usePreGeneratedWallet, \.usePreGeneratedWallet)
+    read(.googleDriveFolder, \.googleDriveFolder)
+    read(.logLevel, \.logLevel)
+    read(.confirmRealFunds, \.confirmRealFunds)
+    read(.askBeforeSigning, \.askBeforeSigning)
+  }
+
   /// The options of a first launch. `ENV` in `Secrets.xcconfig` picks the environment.
   init(buildValues: [String: Any]) {
     let name = (buildValues["ENV"] as? String)?.trimmingCharacters(in: .whitespaces).lowercased()

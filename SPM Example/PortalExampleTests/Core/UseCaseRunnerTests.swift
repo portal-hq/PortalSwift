@@ -198,5 +198,6 @@ final class UseCaseRunnerTests: XCTestCase {
   func testLabelsReadLikeWords() {
     XCTAssertEqual("transactionHash".asLabel, "Transaction hash")
     XCTAssertEqual("chainId".asLabel, "Chain ID")
+    XCTAssertEqual("data.explorerUrl".asLabel, "Explorer URL")
   }
 }

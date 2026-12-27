@@ -38,7 +38,9 @@
       "title": "Tools",
       "groups": [
         { "id": "dapp", "title": "dApp browser" },
-        { "id": "qa", "title": "QA lab" }
+        { "id": "qa", "title": "QA lab" },
+        { "id": "logs", "title": "Logs", "screen": "logs" },
+        { "id": "settings", "title": "Settings", "screen": "settings" }
       ]
     }
   ],
@@ -65,12 +67,36 @@
       "screen": "generic"
     },
     {
+      "id": "send.receiveTestnet",
+      "group": "send",
+      "title": "Receive testnet asset",
+      "summary": "Asks Portal's faucet for test money.",
+      "shape": "single",
+      "risk": "testnet",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "token", "title": "Token", "type": "text", "default": "NATIVE" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.01" }
+      ],
+      "highlights": ["data.txHash", "metadata.token", "metadata.amount", "metadata.chainId", "data.explorerUrl"],
+      "checks": [
+        { "type": "matches", "path": "data.txHash", "value": "^0x[0-9a-fA-F]{64}$" }
+      ],
+      "suites": ["full"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.receiveTestnetAsset"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
       "id": "signing.personalSign",
       "group": "signing",
       "title": "Personal sign",
       "summary": "Signs a message, then asks the network who signed it.",
       "shape": "single",
-      "risk": "testnet",
+      "risk": "read",
+      "timeoutSeconds": 60,
       "requires": ["signedIn", "walletOnDevice"],
       "inputs": [
         { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },

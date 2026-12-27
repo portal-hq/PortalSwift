@@ -11,6 +11,19 @@ import Foundation
 enum Route: Hashable {
   case group(String)
   case useCase(String)
+  case wallet
+  case settings
+}
+
+extension Route {
+  /// A screen by its name, as a launch option gives it.
+  init?(screen name: String) {
+    switch name {
+    case "wallet": self = .wallet
+    case "settings": self = .settings
+    default: return nil
+    }
+  }
 }
 
 /// Owns moving between screens. View models say where to go, and never build a screen.

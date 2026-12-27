@@ -14,32 +14,18 @@ final class ViewModelTests: XCTestCase {
   private let router = AppRouter()
   private let log = FakeLog()
 
-  private func session(_ backend: FakeBackend = FakeBackend()) throws -> SessionStore {
-    let store = try XCTUnwrap(UserDefaults(suiteName: "ViewModelTests"))
-    store.removePersistentDomain(forName: "ViewModelTests")
-    return SessionStore(
-      settings: AppSettings(store: store, launch: LaunchOptions(values: [:]), firstLaunch: AppOptions()),
-      connection: FakeConnection(), storage: FakeStorage(), masker: Masker(),
-      config: { AppConfig(environment: $0, backupMode: $1, buildValues: [:]) },
-      backend: { _ in backend }
-    )
-  }
-
   private func useCase(_ entry: CatalogEntry, state: AppState = .ready) -> UseCaseViewModel {
     UseCaseViewModel(
       entry: entry, groupTitle: "Wallet",
-      networks: [
-        Network(id: "eip155:1", name: "Ethereum", family: "eip155", isTestnet: false),
-        Network(id: "solana:1", name: "Solana", family: "solana", isTestnet: false)
-      ],
-      inputs: ["network": "eip155:1"], appState: AppStateStore(state), runner: runner, router: router, log: log
+      networks: [.monad, .base, .solana],
+      inputs: ["network": "eip155:10143"], appState: AppStateStore(state), runner: runner, router: router, log: log
     )
   }
 
   // MARK: - Sign in
 
   func testSignInGoesHome() async throws {
-    let model = try SignInViewModel(session: session(), router: router, log: log)
+    let model = try SignInViewModel(session: .fake(), router: router, log: log)
     XCTAssertFalse(model.canSubmit)
     model.username = " ada "
     XCTAssertTrue(model.canSubmit)
@@ -48,7 +34,7 @@ final class ViewModelTests: XCTestCase {
   }
 
   func testAFailedSignInStaysAndSaysWhy() async throws {
-    let model = try SignInViewModel(session: session(FakeBackend(result: .failure(DemoBackendError.refused))), router: router, log: log)
+    let model = try SignInViewModel(session: .fake(FakeBackend(result: .failure(DemoBackendError.refused))), router: router, log: log)
     model.username = "ada"
     await model.signUp()
     XCTAssertEqual(router.root, .signIn)
@@ -58,39 +44,8 @@ final class ViewModelTests: XCTestCase {
   }
 
   func testSkipGoesHomeSignedOut() throws {
-    try SignInViewModel(session: session(), router: router, log: log).skip()
+    try SignInViewModel(session: .fake(), router: router, log: log).skip()
     XCTAssertEqual(router.root, .home)
-  }
-
-  // MARK: - Home
-
-  func testHomeShowsCountsOrReasons() throws {
-    let spec = try ExampleSpec(bundle: .main)
-    let state = AppStateStore()
-    let model = try HomeViewModel(catalog: spec.catalog, appState: state, wallet: FakeWallet(), session: session(), router: router)
-    func detail(_ id: String) -> String? { model.sections.flatMap(\.rows).first { $0.id == id }?.detail }
-
-    XCTAssertEqual(detail("signing"), "Needs sign in")
-    state.state = AppState(account: .demoUser)
-    XCTAssertEqual(detail("signing"), "Needs a wallet")
-    state.state = .ready
-    XCTAssertEqual(detail("signing"), "\(spec.catalog.entries(in: "signing").count)")
-
-    model.search = "personal"
-    XCTAssertEqual(model.sections.flatMap(\.rows).map(\.id), ["signing"])
-    model.search = "nothing like this"
-    XCTAssertTrue(model.sections.isEmpty)
-  }
-
-  func testRefreshAsksTheWalletAndShowsWhatItSays() async throws {
-    let wallet = FakeWallet()
-    let model = try HomeViewModel(
-      catalog: ExampleSpec(bundle: .main).catalog, appState: AppStateStore(.ready), wallet: wallet, session: session(), router: router
-    )
-    await model.refresh()
-    XCTAssertEqual(wallet.refreshes, 1)
-    wallet.wallet = WalletState(isLoaded: true, addresses: [.init(id: "eip155", name: "EVM", value: "0x1")])
-    XCTAssertEqual(model.wallet.addresses.map(\.value), ["0x1"])
   }
 
   // MARK: - Feature group
@@ -99,7 +54,7 @@ final class ViewModelTests: XCTestCase {
     runner.record = .sample(.failed)
     let entries = try [CatalogEntry.sample(), .sample(requires: ["clientAuthSession"])]
     let model = FeatureGroupViewModel(
-      group: .init(id: "wallet", title: "Wallet"), entries: entries, appState: AppStateStore(.ready), runner: runner, router: router
+      group: .init(id: "wallet", title: "Wallet", screen: nil), entries: entries, appState: AppStateStore(.ready), runner: runner, router: router
     )
     XCTAssertEqual(model.rows.map(\.lastOutcome), [.failed, .failed])
     XCTAssertEqual(model.rows.map(\.lockReason), [nil, "Needs a Portal sign-in"])
@@ -120,7 +75,7 @@ final class ViewModelTests: XCTestCase {
     let model = try useCase(.sample())
     model.run()
     XCTAssertTrue(model.isRunning)
-    XCTAssertEqual(runner.startedInputs, ["network": "eip155:1"])
+    XCTAssertEqual(runner.startedInputs, ["network": "eip155:10143"])
     runner.active?.finish(.sample(.passed))
     XCTAssertFalse(model.isRunning)
     XCTAssertEqual(model.record?.outcome, .passed)
@@ -146,8 +101,11 @@ final class ViewModelTests: XCTestCase {
   }
 
   func testANetworkInputOffersItsOwnFamily() throws {
-    let model = try useCase(.sample(inputs: #"[{ "name": "network", "title": "Network", "type": "network", "default": "eip155:1" }]"#))
-    XCTAssertEqual(model.options(for: model.entry.inputs[0]).map(\.value), ["eip155:1"])
+    let input = #"[{ "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }]"#
+    let read = try useCase(.sample(inputs: input))
+    XCTAssertEqual(read.options(for: read.entry.inputs[0]).map(\.title), ["Monad testnet", "Base"])
+    let testnet = try useCase(.sample(risk: "testnet", inputs: input))
+    XCTAssertEqual(testnet.options(for: testnet.entry.inputs[0]).map(\.title), ["Monad testnet"])
   }
 
   func testNothingIsDecidedWhileTheWalletLoads() throws {

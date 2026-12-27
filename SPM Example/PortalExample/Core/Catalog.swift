@@ -17,8 +17,13 @@ struct Catalog: Decodable {
   }
 
   struct Group: Decodable, Identifiable, Hashable {
+    /// The tools of the app itself.
+    enum Screen: String, Decodable { case logs, settings }
+
     let id: String
     let title: String
+    /// The screen this group opens. `nil` for a group of use cases.
+    let screen: Screen?
   }
 
   let sections: [Section]

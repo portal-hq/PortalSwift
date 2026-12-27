@@ -32,6 +32,12 @@ final class LaunchOptionsTests: XCTestCase {
     XCTAssertFalse(wrong.shouldSignOut)
   }
 
+  func testOptionsSavedByAnOlderBuildAreKept() throws {
+    let saved = Data(#"{ "environment": "staging", "useEnclave": true, "logLevel": "from the future" }"#.utf8)
+    let options = try JSONDecoder().decode(AppOptions.self, from: saved)
+    XCTAssertEqual(options, AppOptions(environment: .staging, useEnclave: true))
+  }
+
   func testALaunchOptionIsNotSaved() throws {
     let store = try XCTUnwrap(UserDefaults(suiteName: "LaunchOptionsTests"))
     defer { store.removePersistentDomain(forName: "LaunchOptionsTests") }
