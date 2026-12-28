@@ -62,7 +62,7 @@
         { "type": "matches", "path": "solana", "value": "^[1-9A-HJ-NP-Za-km-z]{32,44}$" }
       ],
       "suites": ["quick"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.createWallet"],
       "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
       "screen": "generic"
@@ -82,8 +82,11 @@
         { "type": "matches", "path": "solana", "value": "^[1-9A-HJ-NP-Za-km-z]{32,44}$" }
       ],
       "suites": ["onDemand"],
-      "platforms": { "ios": "available", "android": "later" },
-      "sdkCalls": ["portal.createSolanaWallet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.createSolanaWallet"],
+        "android": ["portal.generateSolanaWallet"]
+      },
       "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
       "screen": "generic"
     },
@@ -102,8 +105,11 @@
         { "type": "equals", "path": "walletExists", "value": "true" }
       ],
       "suites": ["quick"],
-      "platforms": { "ios": "available", "android": "later" },
-      "sdkCalls": ["portal.doesWalletExist", "portal.isWalletOnDevice", "portal.isWalletBackedUp", "portal.isWalletRecoverable", "portal.availableRecoveryMethods"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.doesWalletExist", "portal.isWalletOnDevice", "portal.isWalletBackedUp", "portal.isWalletRecoverable", "portal.availableRecoveryMethods"],
+        "android": ["portal.doesWalletExistOrThrow", "portal.isWalletOnDeviceOrThrow", "portal.isWalletBackedUpOrThrow", "portal.isWalletRecoverableOrThrow", "portal.availableRecoveryMethods"]
+      },
       "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
       "screen": "generic"
     },
@@ -122,8 +128,11 @@
         { "type": "equals", "path": "onDevice", "value": "false" }
       ],
       "suites": [],
-      "platforms": { "ios": "available", "android": "later" },
-      "sdkCalls": ["portal.deleteShares"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.deleteShares"],
+        "android": ["portal.deleteKeychain"]
+      },
       "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
       "screen": "generic"
     },
@@ -144,8 +153,11 @@
         { "type": "equals", "path": "active", "value": "true" }
       ],
       "suites": [],
-      "platforms": { "ios": "available", "android": "later" },
-      "sdkCalls": ["portal.setPassword", "portal.backupWalletWithResult"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.setPassword", "portal.backupWalletWithResult"],
+        "android": ["portal.backupWallet"]
+      },
       "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
       "screen": "generic"
     },
@@ -168,8 +180,11 @@
         { "type": "equals", "path": "onDevice", "value": "true" }
       ],
       "suites": [],
-      "platforms": { "ios": "available", "android": "later" },
-      "sdkCalls": ["portal.setPassword", "portal.recoverWallet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.setPassword", "portal.recoverWallet"],
+        "android": ["portal.recoverWallet"]
+      },
       "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
       "screen": "generic"
     },
@@ -191,7 +206,7 @@
         { "type": "matches", "path": "data.txHash", "value": "^0x[0-9a-fA-F]{64}$" }
       ],
       "suites": ["full"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.receiveTestnetAsset"],
       "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
       "screen": "generic"
@@ -215,7 +230,7 @@
         { "type": "sameAddress", "path": "signer", "value": "expectedSigner" }
       ],
       "suites": ["quick"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.request"],
       "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
       "screen": "generic"
@@ -239,7 +254,7 @@
         { "type": "sameAddress", "path": "signer", "value": "expectedSigner" }
       ],
       "suites": ["quick"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.request"],
       "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
       "screen": "generic"
@@ -263,7 +278,7 @@
         { "type": "sameAddress", "path": "signer", "value": "expectedSigner" }
       ],
       "suites": ["quick"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.request"],
       "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
       "screen": "generic"
@@ -287,7 +302,7 @@
         { "type": "sameAddress", "path": "signer", "value": "expectedSigner" }
       ],
       "suites": ["quick"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.rawSign"],
       "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
       "screen": "generic"
@@ -311,7 +326,7 @@
         { "type": "matches", "path": "signedTransaction", "value": "^[0-9a-f]{200,}$" }
       ],
       "suites": ["quick"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.request"],
       "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
       "screen": "generic"
@@ -335,7 +350,7 @@
         { "type": "matches", "path": "signature", "value": "^0x0{8}[0-9a-f]{130}$" }
       ],
       "suites": ["quick"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.request"],
       "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
       "screen": "generic"
@@ -352,7 +367,7 @@
       "highlights": [],
       "checks": [],
       "suites": ["selftest"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": [],
       "source": { "ios": "UseCases/QA/Drills.swift", "android": "usecases/qa/Drills.kt" },
       "screen": "generic"
@@ -371,7 +386,7 @@
         { "type": "equals", "path": "answer", "value": "42" }
       ],
       "suites": ["selftest"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": [],
       "source": { "ios": "UseCases/QA/Drills.swift", "android": "usecases/qa/Drills.kt" },
       "screen": "generic"
@@ -389,7 +404,7 @@
       "highlights": [],
       "checks": [],
       "suites": ["selftest"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": [],
       "source": { "ios": "UseCases/QA/Drills.swift", "android": "usecases/qa/Drills.kt" },
       "screen": "generic"
@@ -407,7 +422,7 @@
       "highlights": [],
       "checks": [],
       "suites": ["selftest"],
-      "platforms": { "ios": "available", "android": "later" },
+      "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": [],
       "source": { "ios": "UseCases/QA/Drills.swift", "android": "usecases/qa/Drills.kt" },
       "screen": "generic"

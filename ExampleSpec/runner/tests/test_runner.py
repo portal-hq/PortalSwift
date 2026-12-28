@@ -6,11 +6,14 @@
 
 import copy
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import devices
 import generate_flows
 import maestro
 import report
@@ -94,15 +97,62 @@ class SpecTests(unittest.TestCase):
         self.assertIn("no use case x.y", problems(lambda _, catalog: catalog["journeys"][0]["useCases"].append("x.y")))
 
     def test_quick_is_split_between_two_users(self):
-        normal, smart = self.spec.parts("quick", "ios")
-        self.assertEqual((normal.account, smart.account), ("normal", "smart"))
-        self.assertEqual([part.use_cases[0]["id"] for part in (normal, smart)], ["wallet.create"] * 2)
-        self.assertEqual(smart.use_cases[-1]["id"], "signing.signUserOperation")
+        for platform in devices.DEVICES:
+            normal, smart = self.spec.parts("quick", platform)
+            self.assertEqual((normal.account, smart.account), ("normal", "smart"))
+            self.assertEqual([part.use_cases[0]["id"] for part in (normal, smart)], ["wallet.create"] * 2)
+            self.assertEqual(smart.use_cases[-1]["id"], "signing.signUserOperation")
 
     def test_the_drills_need_no_user(self):
-        (part,) = self.spec.parts("selftest", "ios")
-        self.assertFalse(part.needs_user)
-        self.assertEqual({use_case["id"] for use_case in part.use_cases}, set(sanity.DRILLS))
+        for platform in devices.DEVICES:
+            (part,) = self.spec.parts("selftest", platform)
+            self.assertFalse(part.needs_user)
+            self.assertEqual({use_case["id"] for use_case in part.use_cases}, set(sanity.DRILLS))
+
+
+class DeviceTests(unittest.TestCase):
+    """The Android commands, without an emulator."""
+
+    def emulator(self, answers):
+        device = devices.AndroidEmulator.__new__(devices.AndroidEmulator)
+        device.name, device.id = "clean-android", "emulator-5554"
+        patch = mock.patch.object(devices, "output_of", lambda *command: answers(command[1:]))
+        patch.start()
+        self.addCleanup(patch.stop)
+        return device
+
+    def test_an_emulator_is_found_by_its_name_and_a_phone_is_never_used(self):
+        def answers(command):
+            if command == ("devices",):
+                return "List of devices attached\nR5CT1234\tdevice\nemulator-5554\tdevice\nemulator-5556\tdevice\n"
+            self.assertNotIn("R5CT1234", command)
+            return {"emulator-5554": "Pixel_9\nOK\n", "emulator-5556": "clean-android\nOK\n"}[command[1]]
+
+        self.assertEqual(self.emulator(answers)._running(), "emulator-5556")
+
+    def test_a_script_drives_the_app_of_its_own_repository(self):
+        self.assertEqual(devices.OWN_PLATFORM, "ios" if Path(devices.__file__).resolve().parents[1].name == "ExampleSpec" else "android")
+
+    def test_a_clock_that_is_off_is_reported(self):
+        device = self.emulator(lambda _: "1000\n")
+        with self.assertRaisesRegex(devices.DeviceError, "s off"):
+            device._check_clock()
+
+    def test_reads_the_runs_since_a_time_and_skips_a_line_that_was_cut_off(self):
+        device = self.emulator(lambda _: "")
+        saved = {
+            "Runs/runs.jsonl": '{"startedAt":"2026-01-01T00:00:00.000Z"}\n{"startedAt":"2026-01-02T00:00:00.000Z"}\n{"star',
+            "Runs/started.jsonl": '{"startedAt":"2026-01-03T00:00:00.000Z"}\n',
+        }
+        device._saved = lambda file: devices.lines_of(saved[file])
+        self.assertEqual([run["startedAt"][8:10] for run in device.runs("2026-01-01T12:00:00.000Z")], ["02", "03"])
+
+    def test_a_crash_of_another_app_is_not_copied(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.emulator(lambda _: "FATAL EXCEPTION in com.other").copy_crash_reports(0, Path(folder))
+            self.assertEqual(list(Path(folder).iterdir()), [])
+            self.emulator(lambda _: "FATAL EXCEPTION in io.portal.android.app").copy_crash_reports(0, Path(folder))
+            self.assertEqual([file.name for file in Path(folder).iterdir()], ["crash.txt"])
 
 
 if __name__ == "__main__":

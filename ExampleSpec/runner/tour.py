@@ -19,7 +19,7 @@ from pathlib import Path
 
 import generate_flows
 import maestro
-from devices import REPO, DeviceError, IOSSimulator
+from devices import REPO, DeviceError, find_device
 from sanity import argument_parser, flow_values, new_folder, new_user
 
 
@@ -30,7 +30,7 @@ def main():
 
     failed = False
     try:
-        device = IOSSimulator(options.device)
+        device = find_device(options)
         folder = new_folder(device, "tour")
         device.install(options.app)
         before = device.appearance()

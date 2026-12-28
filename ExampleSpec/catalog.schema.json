@@ -95,7 +95,7 @@
               "android": { "enum": ["available", "later", "never"] }
             }
           },
-          "sdkCalls": { "type": "array", "items": { "type": "string" } },
+          "sdkCalls": { "$ref": "#/definitions/textsPerPlatform" },
           "source": { "$ref": "#/definitions/textPerPlatform" },
           "screen": { "enum": ["generic", "clientAuth", "builder", "web"] }
         }
@@ -127,6 +127,18 @@
           "required": ["ios", "android"],
           "additionalProperties": false,
           "properties": { "ios": { "type": "string" }, "android": { "type": "string" } }
+        }
+      ]
+    },
+    "texts": { "type": "array", "items": { "type": "string" } },
+    "textsPerPlatform": {
+      "anyOf": [
+        { "$ref": "#/definitions/texts" },
+        {
+          "type": "object",
+          "required": ["ios", "android"],
+          "additionalProperties": false,
+          "properties": { "ios": { "$ref": "#/definitions/texts" }, "android": { "$ref": "#/definitions/texts" } }
         }
       ]
     }

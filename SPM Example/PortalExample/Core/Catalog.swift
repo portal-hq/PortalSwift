@@ -95,7 +95,7 @@ struct CatalogEntry: Decodable, Identifiable {
   /// The suites that run it on its own. A journey names its use cases itself.
   let suites: [Suite]
   let platforms: PerPlatform<Availability>
-  let sdkCalls: [String]
+  let sdkCalls: PerPlatform<[String]>
   let source: PerPlatform<String>
   let timeoutSeconds: Double?
   /// The outside company it depends on. `nil` for Portal's own features.

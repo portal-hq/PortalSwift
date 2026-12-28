@@ -5,7 +5,8 @@
     python3 ExampleSpec/runner/sanity.py --suite quick
 
     --suite        smoke, quick, or selftest (four use cases that go wrong on purpose)
-    --device       the simulator to use, by name. clean-ios by default
+    --platform     ios or android. By default the one whose app is in this repository
+    --device       the simulator or emulator to use, by name. clean-ios or clean-android by default
     --environment  staging by default
     --backup-mode  portal (Portal keeps the encrypted backups) or self
     --app          an app that is already built. Without it, the app is built first
@@ -16,8 +17,8 @@ Each run signs up its own users and leaves a folder in sanity-runs/ with report.
 app's log and the screenshots. Sensitive values are left out. The backup password is made up for each
 run. Set SANITY_PASSWORD to choose it, for example to look at a wallet again later.
 
-It needs Maestro (https://docs.maestro.dev), a simulator called clean-ios, and a network that the
-demo backend accepts. Ends with 0 only if every case passed.
+It needs Maestro (https://docs.maestro.dev), the simulator or emulator, and a network that the demo
+backend accepts. Ends with 0 only if every case passed.
 """
 
 import argparse
@@ -32,7 +33,7 @@ from pathlib import Path
 import generate_flows
 import maestro
 import report
-from devices import REPO, DeviceError, IOSSimulator
+from devices import DEVICES, OWN_PLATFORM, REPO, DeviceError, find_device
 from spec import Spec
 
 # How each drill must be reported.
@@ -129,7 +130,7 @@ def facts(cases, device, seconds):
         ("Pre-generated wallet", on_or_off(options.get("usePreGeneratedWallet"))),
         ("SDK", f"{build.get('sdkVersion', '?')} ({commit}), branch {build.get('sdkBranch', '?')}"),
         ("App build", f"{build.get('appBuild', '?')}, {build.get('buildType', '?')}"),
-        ("Device", f"{device.name}, {phone.get('model', '?')}, iOS {phone.get('osVersion', '?')}"),
+        ("Device", f"{device.name}, {phone.get('model', '?')}, {device.system} {phone.get('osVersion', '?')}"),
         ("Device ID", device.id),
         ("Duration", f"{int(seconds // 60)} min {int(seconds % 60)} s"),
     ]
@@ -146,7 +147,8 @@ def drills_are_right(cases):
 def argument_parser(description):
     """The options that every script which drives the app has."""
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--device", default="clean-ios")
+    parser.add_argument("--platform", choices=list(DEVICES), default=OWN_PLATFORM)
+    parser.add_argument("--device")
     parser.add_argument("--environment", choices=["staging", "production"], default="staging")
     parser.add_argument("--backup-mode", choices=["portal", "self"], default="portal")
     parser.add_argument("--app", type=Path)
@@ -158,7 +160,6 @@ def argument_parser(description):
 
 def main():
     parser = argument_parser(__doc__)
-    parser.add_argument("--platform", choices=["ios"], default="ios")
     parser.add_argument("--suite", choices=["smoke", "quick", "selftest"], required=True)
     options = parser.parse_args()
 
@@ -171,14 +172,14 @@ def main():
     began, started = time.time(), now()
     password = os.environ.get("SANITY_PASSWORD") or secrets.token_urlsafe(16)
     try:
-        device = IOSSimulator(options.device)
+        device = find_device(options)
         folder = new_folder(device, options.suite)
         print(f"Installing the app on {device.name}" if options.app else f"Building the app for {device.name}", flush=True)
         device.install(options.app)
         cases = []
         for part in spec.parts(options.suite, options.platform):
             cases += run_part(part, spec, options.suite, device, options, password, folder)
-        title = f"Sanity: {options.suite.capitalize()} on iOS"
+        title = f"Sanity: {options.suite.capitalize()} on {device.system}"
         report.write(folder, title, cases, facts(cases, device, time.time() - began), device.log(started))
         device.copy_crash_reports(began, folder)
     except (DeviceError, maestro.MaestroError) as error:

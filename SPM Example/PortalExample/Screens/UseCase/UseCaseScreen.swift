@@ -151,7 +151,7 @@ struct UseCaseScreen: View {
 
   private var source: some View {
     Card {
-      ForEach(model.entry.sdkCalls, id: \.self) { call in
+      ForEach(model.entry.sdkCalls.ios, id: \.self) { call in
         KeyValueRow(label: "SDK call", value: call, isCode: true)
         RowDivider()
       }
