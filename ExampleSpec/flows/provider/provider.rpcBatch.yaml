@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: provider.rpcBatch
+---
+- launchApp:
+    arguments:
+      pe.open: "provider.rpcBatch"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.provider.rpcBatch.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.provider.rpcBatch.run" }
+- extendedWaitUntil: { visible: { id: "usecase.provider.rpcBatch.done" }, timeout: 200000 }
+- takeScreenshot: provider.rpcBatch
+- assertVisible: { id: "usecase.provider.rpcBatch.passed" }

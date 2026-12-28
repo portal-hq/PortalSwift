@@ -105,6 +105,26 @@ struct TextInputRow: View {
   }
 }
 
+/// A card row for JSON, which needs the whole width and more than one line.
+struct JSONInputRow: View {
+  let label: String
+  @Binding var text: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: PortalSpace.s) {
+      Text(label).font(PortalFont.row).foregroundColor(PortalColor.muted).accessibilityHidden(true)
+      TextField(label, text: $text, axis: .vertical)
+        .lineLimit(1...8)
+        .font(PortalFont.code)
+        .foregroundColor(PortalColor.ink)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+    }
+    .padding(.horizontal, PortalSpace.l)
+    .padding(.vertical, PortalSpace.m)
+  }
+}
+
 /// A card row whose value is picked from a list. A tap anywhere in the row opens it.
 struct ChoiceInputRow: View {
   struct Option: Hashable {

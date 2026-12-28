@@ -100,6 +100,14 @@ final class ViewModelTests: XCTestCase {
     XCTAssertEqual(runner.active?.isStopRequested, true)
   }
 
+  func testATransactionLeadsToItsPageOnTheExplorer() throws {
+    let model = try useCase(.sample())
+    XCTAssertNil(model.transactionPage)
+    model.run()
+    runner.active?.finish(.sample(.passed, json: #"{ "txHash": "0xab", "chainId": "eip155:10143" }"#))
+    XCTAssertEqual(model.transactionPage?.absoluteString, "https://scan.example/0xab")
+  }
+
   func testANetworkInputOffersItsOwnFamily() throws {
     let input = #"[{ "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }]"#
     let read = try useCase(.sample(inputs: input))

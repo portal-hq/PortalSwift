@@ -8,6 +8,9 @@ from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parent.parent
 CREATE_WALLET = "wallet.create"
+FUND_WALLET = "send.fundWallet"
+# The suites whose use cases a suite runs on their own. Full runs all that Quick does, and more.
+INCLUDED = {"full": {"quick", "full"}}
 
 
 @dataclass(frozen=True)
@@ -19,6 +22,8 @@ class Part:
     use_cases: list
     # The journey it is. In a journey the first use case that doesn't pass ends it.
     journey: str = None
+    # The prepared test user that runs it. None when a new user does.
+    role: str = None
 
     @property
     def needs_user(self):
@@ -37,25 +42,38 @@ class Spec:
         members = {group: [u for u in self.use_cases.values() if u["group"] == group] for group in groups}
         return {group: use_cases for group, use_cases in members.items() if use_cases}
 
-    def parts(self, suite, platform):
-        """The same split as the app's own `Catalog.parts(of:)`."""
+    def parts(self, suite, platform, only=()):
+        """The same split as the app's own `Catalog.parts(of:)`. `only` picks some use cases or groups of it."""
         journeys = [
             Part(j["title"], j["account"], [self.use_cases[id] for id in j["useCases"]], j["id"])
             for j in self.catalog["journeys"]
-            if suite in j["suites"]
+            if suite in j["suites"] and (not only or j["id"] in only)
         ]
-        alone = [u for u in self.use_cases.values() if suite in u["suites"] and u["platforms"][platform] == "available"]
+        suites = INCLUDED.get(suite, {suite})
+        every = [u for u in self.use_cases.values() if suites & set(u["suites"]) and u["platforms"][platform] == "available"]
+        if only:
+            every = [u for u in self.use_cases.values() if u["platforms"][platform] == "available" and {u["id"], u["group"]} & set(only)]
+        alone = [u for u in every if not role_of(u)]
         smart = [u for u in alone if "aaClient" in u["requires"]]
         normal = [u for u in alone if u not in smart]
         users = [("Normal account", "normal", normal), ("Smart account", "smart", smart)]
-        return journeys + [Part(title, account, self._with_wallet(cases)) for title, account, cases in users if cases]
+        return (
+            journeys
+            + [Part(title, account, self._with_wallet(cases)) for title, account, cases in users if cases]
+            + [
+                Part(f"{role.capitalize()} user", "normal", [u for u in every if role_of(u) == role], role=role)
+                for role in sorted({role_of(u) for u in every} - {None})
+            ]
+        )
 
     def _with_wallet(self, use_cases):
-        """Each user starts without a wallet, so creating one comes first."""
-        create = self.use_cases[CREATE_WALLET]
+        """Each user starts without a wallet and without funds, so getting them comes first."""
         if not any(use_case["requires"] for use_case in use_cases):
             return use_cases
-        return [create] + [use_case for use_case in use_cases if use_case is not create]
+        first = [CREATE_WALLET]
+        if any(need.startswith("funds:") for use_case in use_cases for need in use_case["requires"]):
+            first.append(FUND_WALLET)
+        return [self.use_cases[id] for id in first] + [u for u in use_cases if u["id"] not in first]
 
     def problems(self):
         """What is wrong with the catalog. Empty when it is fine."""
@@ -69,6 +87,11 @@ class Spec:
         for journey in self.catalog["journeys"]:
             found += [f"journey {journey['id']}: there is no use case {id}" for id in journey["useCases"] if id not in self.use_cases]
         return found
+
+
+def role_of(use_case):
+    """The prepared test user it needs, or None."""
+    return next((need.split(":")[1] for need in use_case["requires"] if need.startswith("role:")), None)
 
 
 def time_limit(use_case):

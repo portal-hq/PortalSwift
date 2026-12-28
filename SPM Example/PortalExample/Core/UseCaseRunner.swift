@@ -166,6 +166,8 @@ final class UseCaseRunner: UseCaseRunning {
       return try judge(output, entry)
     } catch is StoppedByUser {
       return Ending(outcome: .stopped, reason: "You stopped it")
+    } catch let empty as NoDataToCheck {
+      return Ending(outcome: .notRun, reason: empty.displayMessage)
     } catch {
       let shown = RunError(type: error.displayType, message: masker.mask(error.displayMessage))
       return Ending(outcome: isOutage(error, entry) ? .blocked : .failed, reason: error.displayMessage, error: shown)

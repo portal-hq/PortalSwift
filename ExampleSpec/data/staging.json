@@ -1,3 +1,17 @@
 {
-  "RECIPIENT_EVM": "0x4cd042bba0da4b3f37ea36e8a2737dce2ed70db7"
+  "RECIPIENT_EVM": "0x4cd042bba0da4b3f37ea36e8a2737dce2ed70db7",
+  "RECIPIENT_SOLANA": "75ZfLXXsSpycDvHTQuHnGQuYgd2ihb6Bu4viiCCQ7P4H",
+  "RECIPIENT_BITCOIN_TESTNET": "tb1q7ynrnrywae5ypxk6fqgzqhqy202ehk7hntqc9j",
+  "SOLANA_SIGNATURE": "2smd9TtRShhQAQneoeQ2Ezbu62wQ5Jrg4atzW7kU8E98cigDEt5UVv18QRpcGVtinoiH5muMuDj3Ay3veJhF5a1b",
+  "FAUCET_ASSETS": [
+    { "network": "eip155:10143", "token": "MON", "amount": "1" },
+    { "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", "token": "SOL", "amount": "0.01" }
+  ],
+  "TRANSACTION_LOOKUPS": [
+    { "name": "evm", "chain": "monad-testnet", "hash": "0x7a2ddf1031309d847f3e3b3fb13deebea6c4c8e02dbf7da33ef8717224939a29" },
+    { "name": "solana", "chain": "solana-devnet", "hash": "4U9JaGKb86VtRqoKT1QqY4D6q2LkifKnoewa4vFAZofCxjazRpXB3yWTUY98u1b9GQ9ooeRfDUiNpjed13HUrJ4T" },
+    { "name": "bitcoin", "chain": "bip122:000000000933ea01ad0ee984209779ba-p2wpkh", "hash": "cb56ab9f10559c412d4a1ec4adaa46d48df1a4c3da50e6b84b70789ecedfadd0" },
+    { "name": "tron", "chain": "tron:nile", "hash": "74ffe63b22b1f3c3dd1d7337f8feccab34ef4229be3a2a0548fc2e43d12b8d0f" },
+    { "name": "stellar", "chain": "stellar:testnet", "hash": "c21b3ba78255b91b5dcfed56868068e91eb9b963f303e64f78269ea67053ef6b" }
+  ]
 }

@@ -1,0 +1,18 @@
+{
+  "transaction": {
+    "from": "0xfa565a5a53d21d5994f842bb4b2edbf83489f132",
+    "to": "0x4cd042bba0da4b3f37ea36e8a2737dce2ed70db7",
+    "data": null,
+    "value": "0x5af3107a4000"
+  },
+  "metadata": {
+    "amount": "0.0001",
+    "fromAddress": "0xfa565a5a53d21d5994f842bb4b2edbf83489f132",
+    "toAddress": "0x4cd042bba0da4b3f37ea36e8a2737dce2ed70db7",
+    "tokenAddress": null,
+    "tokenDecimals": 18,
+    "tokenSymbol": "MON",
+    "rawAmount": "100000000000000"
+  },
+  "error": null
+}

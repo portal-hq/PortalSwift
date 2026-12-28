@@ -79,6 +79,14 @@ final class UseCaseViewModel: ObservableObject {
     return networks.filter { $0.family == family && ($0.isTestnet || entry.risk != .testnet) }.map { .init(value: $0.id, title: $0.name) }
   }
 
+  /// The explorer's page of the transaction that the run sent.
+  var transactionPage: URL? {
+    guard let json = record?.json?.hidden, let value = try? JSONSerialization.jsonObject(with: Data(json.utf8)) else { return nil }
+    let result = ResultTree(value)
+    guard let hash = result["txHash"]?.leafText, let chainID = result["chainId"]?.leafText else { return nil }
+    return networks.first { $0.id == chainID }?.page(ofTransaction: hash)
+  }
+
   /// Starts the run, or asks for the password first. A locked use case ends as "Not run", so it
   /// doesn't ask.
   func run() {

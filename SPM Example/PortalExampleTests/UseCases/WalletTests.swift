@@ -28,19 +28,6 @@ final class WalletTests: XCTestCase {
     let kept = try await run(DeleteKeychain(wallet: FakeWalletCalls(isOnDevice: true)))
     XCTAssertEqual(kept.outcome, .failed)
   }
-
-  func testTheFaucetGetsTheInputs() async throws {
-    let assets = FaucetFake()
-    let record = try await run(ReceiveTestnet(assets: assets), inputs: ["amount": "0.02"])
-    XCTAssertEqual(record.outcome, .passed, record.reason?.hidden ?? "")
-    XCTAssertEqual(assets.request, ["0.02", "NATIVE", "eip155:10143"])
-  }
-
-  func testAFaucetThatSendsNothingFails() async throws {
-    let record = try await run(ReceiveTestnet(assets: FaucetFake(error: FaucetError.refused("Daily limit reached"))))
-    XCTAssertEqual(record.outcome, .failed)
-    XCTAssertEqual(record.reason?.hidden, "The faucet sent nothing: Daily limit reached")
-  }
 }
 
 private struct FakeWalletCalls: WalletCalls {
@@ -58,29 +45,4 @@ private struct FakeWalletCalls: WalletCalls {
   }
 
   func deleteFromDevice() async throws {}
-}
-
-private final class FaucetFake: AssetCalls, @unchecked Sendable {
-  private(set) var request: [String] = []
-  private let error: Error?
-
-  init(error: Error? = nil) {
-    self.error = error
-  }
-
-  func assets(on _: String) async throws -> NetworkAssets { throw URLError(.timedOut) }
-
-  func receiveTestnet(_ amount: String, of token: String, chainID: String) async throws -> FundResponse {
-    if let error { throw error }
-    request = [amount, token, chainID]
-    let json = """
-    {
-      "data": { "explorerUrl": "https://example.com", "txHash": "0x\(String(repeating: "ab", count: 32))" },
-      "metadata": {
-        "amount": "\(amount)", "chainId": "\(chainID)", "clientId": "c", "custodianId": "1", "environmentId": "1", "token": "\(token)"
-      }
-    }
-    """
-    return try JSONDecoder().decode(FundResponse.self, from: Data(json.utf8))
-  }
 }

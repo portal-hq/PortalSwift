@@ -1,0 +1,19 @@
+{
+  "networks": {
+    "0x1": {
+      "paymasterService": {
+        "supported": true
+      }
+    },
+    "0x133e40": {
+      "paymasterService": {
+        "supported": true
+      }
+    },
+    "0x13881": {
+      "paymasterService": {
+        "supported": true
+      }
+    }
+  }
+}

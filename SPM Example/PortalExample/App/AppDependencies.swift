@@ -109,6 +109,8 @@ final class AppDependencies {
     let backups = BackupAPI(connection: connection)
     let signing = SigningAPI(connection: connection)
     let assets = AssetsAPI(connection: connection)
+    let transactions = TransactionsAPI(connection: connection)
+    let provider = ProviderAPI(connection: connection)
     return [
       CreateWallet(wallet: wallet),
       CreateSolanaWallet(wallet: wallet),
@@ -117,13 +119,23 @@ final class AppDependencies {
       PasswordBackup(backups: backups, cipherTexts: cipherTexts),
       PasswordRecover(backups: backups, cipherTexts: cipherTexts),
       ReceiveTestnet(assets: assets),
+      FundWallet(assets: assets, transactions: transactions),
+      SendAsset(id: "send.asset", assets: assets, transactions: transactions),
+      SendAsset(id: "send.solana", assets: assets, transactions: transactions),
+      SendAsset(id: "send.bitcoin", assets: assets, transactions: transactions),
+      SendEVMTransaction(transactions: transactions),
+      GetTransactionDetails(transactions: transactions),
+      RPCBatch(provider: provider),
+      EthHelpers(provider: provider),
       PersonalSign(signing: signing),
       EthSign(signing: signing),
       SignTypedData(signing: signing),
       RawSign(signing: signing),
       SignTransaction(signing: signing),
       SignUserOperation(signing: signing)
-    ] + Drill.all
+    ]
+      + portalAPIUseCases(assets: assets, transactions: transactions, wallet: wallet)
+      + Drill.all
   }
 
   /// The SDK's requests to the demo backend carry its key, so no log line may show it.

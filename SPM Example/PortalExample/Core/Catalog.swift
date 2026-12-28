@@ -129,6 +129,12 @@ struct Network: Decodable, Identifiable {
   let name: String
   let family: String
   let isTestnet: Bool
+  /// The address of a transaction's page, with `{hash}` where its hash goes.
+  let explorer: String
+
+  func page(ofTransaction hash: String) -> URL? {
+    URL(string: explorer.replacingOccurrences(of: "{hash}", with: hash))
+  }
 }
 
 /// The spec files that ship inside the app.
@@ -144,20 +150,26 @@ struct ExampleSpec {
   }
 
   /// The inputs a use case starts with. A default written as `$NAME` comes from the data file of
-  /// the environment.
+  /// the environment, where a value can be a text or any JSON.
   func defaultInputs(for entry: CatalogEntry, environment: PortalEnvironment) throws -> [String: String] {
     let dataFile = environment == .production ? "production" : "staging"
-    let data: [String: String] = try Self.read(dataFile, in: bundle, folder: "data")
+    let data = try JSONSerialization.jsonObject(with: Self.contents(of: dataFile, in: bundle, folder: "data")) as? [String: Any] ?? [:]
     return entry.inputs.reduce(into: [:]) { result, input in
       let value = input.default ?? ""
-      result[input.name] = value.hasPrefix("$") ? data[String(value.dropFirst())] ?? "" : value
+      result[input.name] = value.hasPrefix("$") ? data[String(value.dropFirst())].map(Self.text) ?? "" : value
     }
   }
 
-  private static func read<Value: Decodable>(_ name: String, in bundle: Bundle, folder: String? = nil) throws -> Value {
+  private static func text(_ value: Any) -> String { value as? String ?? ResultTree(value).json }
+
+  private static func read<Value: Decodable>(_ name: String, in bundle: Bundle) throws -> Value {
+    try JSONDecoder().decode(Value.self, from: contents(of: name, in: bundle))
+  }
+
+  private static func contents(of name: String, in bundle: Bundle, folder: String? = nil) throws -> Data {
     guard let url = bundle.url(forResource: name, withExtension: "json", subdirectory: folder) else {
       throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: "\(name).json"])
     }
-    return try JSONDecoder().decode(Value.self, from: Data(contentsOf: url))
+    return try Data(contentsOf: url)
   }
 }

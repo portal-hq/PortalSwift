@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: api.getAssets.solana
+---
+- launchApp:
+    arguments:
+      pe.open: "api.getAssets.solana"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.api.getAssets.solana.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.api.getAssets.solana.run" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getAssets.solana.done" }, timeout: 50000 }
+- takeScreenshot: api.getAssets.solana
+- assertVisible: { id: "usecase.api.getAssets.solana.passed" }

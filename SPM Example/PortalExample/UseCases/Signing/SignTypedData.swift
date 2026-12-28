@@ -11,8 +11,7 @@ struct SignTypedData: UseCase {
 
   func run(_ run: RunContext) async throws -> UseCaseOutput {
     let network = try run.input("network")
-    let chainNumber = network.split(separator: ":").last.flatMap { UInt64($0) } ?? 0
-    let message = try TypedMessage(contents: run.input("message"), chainNumber: chainNumber)
+    let message = try TypedMessage(contents: run.input("message"), chainID: network)
     let signature = try await run.step("Sign the typed data") {
       try await signing.signTypedData(message, chainID: network)
     }

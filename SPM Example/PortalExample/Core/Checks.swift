@@ -28,8 +28,14 @@ struct InvalidCheck: LocalizedError {
   var errorDescription: String? { "Invalid check: \(reason)" }
 }
 
+/// The call worked and there was nothing to look at, so the run proves nothing.
+struct NoDataToCheck: LocalizedError {
+  let path: String
+  var errorDescription: String? { "No data to check: \(path.asLabel) is empty" }
+}
+
 extension CheckSpec {
-  private enum Kind: String { case notEmpty, equals, matches, contains, sameAddress }
+  private enum Kind: String { case notEmpty, hasData, equals, matches, contains, sameAddress }
 
   func evaluate(_ result: ResultTree) throws -> CheckResult {
     guard let kind = Kind(rawValue: type) else { throw InvalidCheck(reason: "unknown type \(type)") }
@@ -39,6 +45,9 @@ extension CheckSpec {
     switch kind {
     case .notEmpty:
       return CheckResult(name: "\(path.asLabel) is not empty", passed: !actual.isEmpty, detail: actual.isEmpty ? "It is empty" : "")
+    case .hasData:
+      if actual.isEmpty { throw NoDataToCheck(path: path) }
+      return CheckResult(name: "\(path.asLabel) has data", passed: true, detail: "")
     case .equals:
       let expected = try expectedValue()
       return CheckResult(name: "\(path.asLabel) is \(expected)", passed: actual.leafText == expected, detail: "Got \(actual.leafText ?? actual.json)")

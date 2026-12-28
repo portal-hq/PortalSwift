@@ -64,6 +64,22 @@ final class RunContext {
     }
   }
 
+  /// Runs steps that don't depend on each other. All of them run, and one failure fails the use
+  /// case at the end.
+  func each(_ steps: [(name: String, work: () async throws -> Void)]) async throws {
+    var failures: [StepsFailed.Failure] = []
+    for (name, work) in steps {
+      do {
+        try await step(name, work)
+      } catch let stopped as StoppedByUser {
+        throw stopped
+      } catch {
+        failures.append(.init(step: name, reason: error.displayMessage))
+      }
+    }
+    if !failures.isEmpty { throw StepsFailed(failures: failures, total: steps.count) }
+  }
+
   private func end(step name: String, _ outcome: RunOutcome, startedAt: Date) {
     let duration = Date().timeIntervalSince(startedAt)
     progress.endStep(outcome, after: duration)
@@ -77,6 +93,33 @@ struct MissingInput: LocalizedError {
 }
 
 struct StoppedByUser: Error {}
+
+struct StepsFailed: LocalizedError {
+  struct Failure {
+    let step: String
+    let reason: String
+  }
+
+  let failures: [Failure]
+  let total: Int
+
+  var errorDescription: String? {
+    "\(failures.count) of \(total) steps failed. " + failures.map { "\($0.step): \($0.reason)" }.joined(separator: ". ")
+  }
+}
+
+/// A use case that is one call to the SDK.
+struct SingleCall: UseCase {
+  let id: String
+  private let call: (RunContext) async throws -> Any
+
+  init(_ id: String, _ call: @escaping (RunContext) async throws -> Any) {
+    self.id = id
+    self.call = call
+  }
+
+  func run(_ run: RunContext) async throws -> UseCaseOutput { try await UseCaseOutput(call(run)) }
+}
 
 /// A run while it happens. The screen watches it; the runner and the use case write to it.
 @MainActor

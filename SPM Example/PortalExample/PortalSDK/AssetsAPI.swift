@@ -23,6 +23,47 @@ struct AssetsAPI: AssetCalls {
     return NetworkAssets(assets)
   }
 
+  /// Everything the wallet holds on one network, as the SDK returns it.
+  func allAssets(on chainID: String) async throws -> AssetsResponse {
+    try await connection.portal().getAssets(chainID)
+  }
+
+  /// The tokens of the wallet with their contracts. `getAssets` has the native coin and names too.
+  func balances(on chainID: String) async throws -> [FetchedBalance] {
+    let portal = try await connection.portal()
+
+    // docs:start get-balances
+    let balances = try await portal.getBalances(chainID)
+    // docs:end get-balances
+
+    return balances
+  }
+
+  func nfts(on chainID: String) async throws -> [NftAsset] {
+    let portal = try await connection.portal()
+
+    // docs:start get-nft-assets
+    let nfts = try await portal.getNftAssets(chainID)
+    // docs:end get-nft-assets
+
+    return nfts
+  }
+
+  /// Sends the native coin or a token, on any network Portal supports.
+  func send(_ amount: String, of token: String, to recipient: String, chainID: String) async throws -> SentAsset {
+    let portal = try await connection.portal()
+
+    // docs:start send-asset
+    // One key for each transfer. To retry this exact transfer, use its key again, and Portal refuses
+    // to send it twice. Bitcoin has no such keys.
+    let key = chainID.hasPrefix("bip122:") ? nil : generateIdempotencyKey()
+    let params = SendAssetParams(to: recipient, amount: amount, token: token, idempotencyKey: key)
+    let response = try await portal.sendAsset(chainId: chainID, params: params)
+    // docs:end send-asset
+
+    return SentAsset(txHash: response.txHash, idempotencyKey: key)
+  }
+
   /// Asks Portal's faucet for test money. Each token has a limit per day.
   func receiveTestnet(_ amount: String, of token: String, chainID: String) async throws -> FundResponse {
     let portal = try await connection.portal()
@@ -37,6 +78,11 @@ struct AssetsAPI: AssetCalls {
 
     return response
   }
+}
+
+struct SentAsset {
+  let txHash: String
+  let idempotencyKey: String?
 }
 
 enum FaucetError: LocalizedError {
@@ -72,5 +118,9 @@ extension NetworkAssets {
 /// The asset calls the app needs.
 protocol AssetCalls: Sendable {
   func assets(on chainID: String) async throws -> NetworkAssets
+  func allAssets(on chainID: String) async throws -> AssetsResponse
+  func balances(on chainID: String) async throws -> [FetchedBalance]
+  func nfts(on chainID: String) async throws -> [NftAsset]
+  func send(_ amount: String, of token: String, to recipient: String, chainID: String) async throws -> SentAsset
   func receiveTestnet(_ amount: String, of token: String, chainID: String) async throws -> FundResponse
 }

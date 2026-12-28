@@ -41,3 +41,10 @@ struct TypedMessage {
     return try await keccak(Data([0x19, 0x01]) + parts)
   }
 }
+
+extension TypedMessage {
+  /// `chainID` is like `eip155:10143`.
+  init(contents: String, chainID: String) {
+    self.init(contents: contents, chainNumber: chainID.split(separator: ":").last.flatMap { UInt64($0) } ?? 0)
+  }
+}

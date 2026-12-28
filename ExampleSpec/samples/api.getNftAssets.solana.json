@@ -1,0 +1,25 @@
+{
+  "madeUp": true,
+  "nfts": [
+    {
+      "nftId": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1.7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU.0",
+      "name": "Portal Test NFT",
+      "description": "",
+      "imageUrl": "https://example.com/nft.png",
+      "chainId": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "contractAddress": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+      "tokenId": "0",
+      "collection": {
+        "name": "Portal Test",
+        "description": null,
+        "imageUrl": ""
+      },
+      "lastSale": null,
+      "rarity": {
+        "rank": null,
+        "score": null
+      },
+      "floorPrice": null
+    }
+  ]
+}

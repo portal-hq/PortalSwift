@@ -1,0 +1,73 @@
+//
+//  SendTests.swift
+//  PortalExampleTests
+//
+//  Created by Ahmed Ragab
+//
+
+@testable import PortalExample
+import PortalSwift
+import XCTest
+
+@MainActor
+final class SendTests: XCTestCase {
+  private let transfers = FakeTransfers()
+
+  func testTheFaucetGetsTheInputs() async throws {
+    let record = try await run(ReceiveTestnet(assets: transfers), inputs: ["amount": "0.02"])
+    XCTAssertEqual(record.outcome, .passed, record.reason?.hidden ?? "")
+    XCTAssertEqual(transfers.requests, ["receive 0.02 NATIVE on eip155:10143"])
+  }
+
+  func testAFaucetThatSendsNothingFails() async throws {
+    transfers.emptyFaucets = ["eip155:10143"]
+    let record = try await run(ReceiveTestnet(assets: transfers))
+    XCTAssertEqual(record.outcome, .failed)
+    XCTAssertEqual(record.reason?.hidden, "The faucet sent nothing: Daily limit reached")
+  }
+
+  func testSendAssetWaitsForTheNetwork() async throws {
+    let useCase = SendAsset(id: "send.asset", assets: transfers, transactions: transfers)
+    let record = try await run(useCase, inputs: ["to": "0x5", "amount": "0.5"])
+    XCTAssertEqual(record.outcome, .passed, record.reason?.hidden ?? "")
+    XCTAssertEqual(transfers.requests, ["send 0.5 NATIVE to 0x5 on eip155:10143"])
+    XCTAssertEqual(record.steps.map(\.name), ["Sign and send", "Wait for the network"])
+  }
+
+  /// A hash alone doesn't prove that anything arrived.
+  func testATransactionThatTheNetworkRejectsFails() async throws {
+    transfers.outcome = .failed
+    let sent = try await run(SendAsset(id: "send.asset", assets: transfers, transactions: transfers))
+    XCTAssertEqual(sent.outcome, .failed)
+    let built = try await run(SendEVMTransaction(transactions: transfers))
+    XCTAssertEqual(built.outcome, .failed)
+  }
+
+  func testTheBuiltTransactionIsTheOneThatIsSent() async throws {
+    let record = try await run(SendEVMTransaction(transactions: transfers), inputs: ["to": "0x5", "amount": "1"])
+    XCTAssertEqual(record.outcome, .passed, record.reason?.hidden ?? "")
+    XCTAssertEqual(transfers.requests, ["build 1 NATIVE to 0x5 on eip155:10143", "send 0x2 to 0x5 on eip155:10143"])
+  }
+
+  func testAnEmptyFaucetFailsButTheOthersAreStillAsked() async throws {
+    transfers.emptyFaucets = ["eip155:10143"]
+    let record = try await run(FundWallet(assets: transfers, transactions: transfers))
+    XCTAssertEqual(record.outcome, .failed)
+    XCTAssertEqual(record.steps.map(\.outcome), [.failed, .passed])
+    XCTAssertEqual(
+      record.reason?.hidden, "1 of 2 steps failed. 1 MON on eip155:10143: The faucet sent nothing: Daily limit reached"
+    )
+    XCTAssertEqual(transfers.requests, ["receive 0.01 SOL on solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"])
+  }
+
+  func testAnOutcomeIsKnownOnlyOnceTheNetworkHasDecided() throws {
+    func outcome(_ json: String) throws -> TransactionOutcome? {
+      try TransactionOutcome(JSONDecoder().decode(TransactionLookupResponse.self, from: Data(json.utf8)))
+    }
+    XCTAssertNil(try outcome("{}"))
+    let transaction = #""hash": "0x1", "from": "0x1", "value": "0x1", "nonce": "0x1", "gas": "0x1", "input": "0x", "type": "0x2""#
+    XCTAssertEqual(try outcome(#"{ "evmTransaction": { \#(transaction), "status": "0x1" } }"#), .success)
+    XCTAssertEqual(try outcome(#"{ "evmTransaction": { \#(transaction), "status": "0x0" } }"#), .failed)
+    XCTAssertNil(try outcome(#"{ "evmTransaction": { \#(transaction) } }"#))
+  }
+}

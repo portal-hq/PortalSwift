@@ -67,6 +67,11 @@ enum Requirement: Equatable {
     }
   }
 
+  var isFunds: Bool {
+    if case .funds = self { return true }
+    return false
+  }
+
   func status(in state: AppState) -> Status {
     func met(_ condition: Bool, else reason: String) -> Status {
       condition ? .met : .unmet(reason: reason)

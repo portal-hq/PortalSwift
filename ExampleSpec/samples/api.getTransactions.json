@@ -1,0 +1,27 @@
+{
+  "madeUp": true,
+  "transactions": [
+    {
+      "blockNum": "0x1",
+      "uniqueId": "0x71d4c2a9b0f35e0871d4c2a9b0f35e0871d4c2a9b0f35e0871d4c2a9b0f35e08:external",
+      "hash": "0x71d4c2a9b0f35e0871d4c2a9b0f35e0871d4c2a9b0f35e0871d4c2a9b0f35e08",
+      "from": "0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be",
+      "to": "0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be",
+      "value": 0.001,
+      "erc721TokenId": null,
+      "erc1155Metadata": null,
+      "tokenId": null,
+      "asset": "MON",
+      "category": "external",
+      "rawContract": {
+        "value": "0x38d7ea4c68000",
+        "address": null,
+        "decimal": "0x12"
+      },
+      "metadata": {
+        "blockTimestamp": "2026-12-29T00:00:00.000Z"
+      },
+      "chainId": 10143
+    }
+  ]
+}

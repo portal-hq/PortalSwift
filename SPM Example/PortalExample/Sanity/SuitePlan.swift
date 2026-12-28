@@ -9,34 +9,53 @@
 struct SuitePart {
   let title: String
   let isAccountAbstracted: Bool
+  /// The prepared test user that runs it. `nil` when a new user does.
+  var role: String?
   let entries: [CatalogEntry]
   /// In a journey each use case needs the one before it, so the first that doesn't pass ends it.
   let isJourney: Bool
 }
 
+extension Suite {
+  /// The suites whose use cases it runs on their own. Full runs all that Quick does, and more.
+  fileprivate var included: Set<Suite> { self == .full ? [.quick, .full] : [self] }
+}
+
 extension Catalog {
   /// What a suite runs: its journeys, then the use cases it runs on their own. Some of those need
-  /// a normal account and some a smart one, so they are split between two users.
+  /// a normal account, some a smart one and some a prepared user, so they are split between users.
   func parts(of suite: Suite) -> [SuitePart] {
     let journeys = journeys.filter { $0.suites.contains(suite) }.map {
       SuitePart(title: $0.title, isAccountAbstracted: $0.account == .smart, entries: $0.useCases.compactMap(entry), isJourney: true)
     }
-    let alone = useCases.filter { $0.suites.contains(suite) && $0.platforms.ios == .available }
+    let all = useCases.filter { !suite.included.isDisjoint(with: $0.suites) && $0.platforms.ios == .available }
+    let prepared = Dictionary(grouping: all.filter { $0.role != nil }) { $0.role ?? "" }
+    let alone = all.filter { $0.role == nil }
     let normal = alone.filter { !$0.requires.contains(.abstractedAccount) }
     let smart = alone.filter { $0.requires.contains(.abstractedAccount) }
     return journeys + [
       SuitePart(title: "Normal account", isAccountAbstracted: false, entries: withWallet(normal), isJourney: false),
       SuitePart(title: "Smart account", isAccountAbstracted: true, entries: withWallet(smart), isJourney: false)
-    ].filter { !$0.entries.isEmpty }
+    ].filter { !$0.entries.isEmpty } + prepared.sorted { $0.key < $1.key }.map { role, entries in
+      SuitePart(title: "\(role.capitalized) user", isAccountAbstracted: false, role: role, entries: entries, isJourney: false)
+    }
   }
 
-  /// Each user starts without a wallet, so creating one comes first.
+  /// Each user starts without a wallet and without funds, so getting them comes first.
   private func withWallet(_ entries: [CatalogEntry]) -> [CatalogEntry] {
-    guard !entries.isEmpty, let create = entry(CatalogEntry.createWallet) else { return entries }
-    return [create] + entries.filter { $0.id != create.id }
+    guard !entries.isEmpty else { return entries }
+    let needsFunds = entries.contains { $0.requires.contains(where: \.isFunds) }
+    let first = [CatalogEntry.createWallet, needsFunds ? CatalogEntry.fundWallet : nil].compactMap { $0 }
+    return first.compactMap(entry) + entries.filter { !first.contains($0.id) }
   }
 }
 
 extension CatalogEntry {
   static let createWallet = "wallet.create"
+  static let fundWallet = "send.fundWallet"
+
+  /// The prepared test user it needs.
+  var role: String? {
+    requires.lazy.compactMap { if case let .role(role) = $0 { return role } else { return nil } }.first
+  }
 }

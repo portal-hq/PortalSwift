@@ -4,7 +4,8 @@
 
     python3 ExampleSpec/runner/sanity.py --suite quick
 
-    --suite        smoke, quick, or selftest (four use cases that go wrong on purpose)
+    --suite        smoke, quick, full, or selftest (four use cases that go wrong on purpose)
+    --only         some use cases or groups of any suite, like: --only send api.getAssets.evm
     --platform     ios or android. By default the one whose app is in this repository
     --device       the simulator or emulator to use, by name. clean-ios or clean-android by default
     --environment  staging by default
@@ -74,13 +75,16 @@ def flow_values(device, options, user, password, account="normal"):
     }
 
 
-def run_part(part, spec, suite, device, options, password, folder):
+def run_part(part, spec, device, options, password, folder):
     """One user's part of a suite."""
+    suite, only = options.suite, options.only
     user = new_user(device) if part.needs_user else ""
     print(f"{part.title}{f', as {user}' if user else ''}")
     values = flow_values(device, options, user, password, part.account)
     ids = [use_case["id"] for use_case in part.use_cases]
-    menus = list(spec.groups()) if suite == "quick" and part.account == "normal" else []
+    if part.role:
+        return [report.Case(id, part.title, "notRun", f"There is no {part.role} user. See TEST_USERS.md") for id in ids]
+    menus = list(spec.groups()) if suite in ("quick", "full") and part.account == "normal" and not only else []
     if part.journey:
         flows = [f"journeys/{part.journey}.yaml"]
     else:
@@ -160,10 +164,14 @@ def argument_parser(description):
 
 def main():
     parser = argument_parser(__doc__)
-    parser.add_argument("--suite", choices=["smoke", "quick", "selftest"], required=True)
+    parser.add_argument("--suite", choices=["smoke", "quick", "full", "selftest"], default="full")
+    parser.add_argument("--only", nargs="+", default=[])
     options = parser.parse_args()
 
     spec = Spec()
+    known = spec.use_cases.keys() | spec.groups().keys() | {journey["id"] for journey in spec.catalog["journeys"]}
+    if unknown := set(options.only) - known:
+        parser.error(f"--only: the catalog has no {', '.join(sorted(unknown))}")
     problems = spec.problems() or [f"flows/{path} is out of date. Run generate_flows.py" for path in generate_flows.outdated(spec)]
     if problems:
         print("\n".join(problems))
@@ -177,8 +185,8 @@ def main():
         print(f"Installing the app on {device.name}" if options.app else f"Building the app for {device.name}", flush=True)
         device.install(options.app)
         cases = []
-        for part in spec.parts(options.suite, options.platform):
-            cases += run_part(part, spec, options.suite, device, options, password, folder)
+        for part in spec.parts(options.suite, options.platform, options.only):
+            cases += run_part(part, spec, device, options, password, folder)
         title = f"Sanity: {options.suite.capitalize()} on {device.system}"
         report.write(folder, title, cases, facts(cases, device, time.time() - began), device.log(started))
         device.copy_crash_reports(began, folder)

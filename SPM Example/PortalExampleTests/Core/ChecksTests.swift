@@ -26,6 +26,11 @@ final class ChecksTests: XCTestCase {
     XCTAssertFalse(try evaluate(#"{ "type": "contains", "path": "hash", "value": "ff" }"#))
   }
 
+  func testARunWithoutDataIsNotAPass() {
+    XCTAssertTrue(try evaluate(#"{ "type": "hasData", "path": "hash" }"#))
+    XCTAssertThrowsError(try evaluate(#"{ "type": "hasData", "path": "items" }"#)) { XCTAssertTrue($0 is NoDataToCheck) }
+  }
+
   func testSameAddressIgnoresCaseOnlyOnEVM() throws {
     XCTAssertTrue(try evaluate(#"{ "type": "sameAddress", "path": "hash", "value": "same" }"#))
     XCTAssertFalse(try evaluate(#"{ "type": "sameAddress", "path": "hash", "value": "sol" }"#))

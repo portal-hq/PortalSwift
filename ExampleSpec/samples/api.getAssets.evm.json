@@ -1,0 +1,16 @@
+{
+  "nativeBalance": {
+    "balance": "0.995244049999139",
+    "decimals": 18,
+    "name": "Monad",
+    "rawBalance": "995244049999139000",
+    "symbol": "MON",
+    "metadata": {
+      "logo": null,
+      "thumbnail": null
+    }
+  },
+  "tokenBalances": [],
+  "nfts": null,
+  "error": null
+}

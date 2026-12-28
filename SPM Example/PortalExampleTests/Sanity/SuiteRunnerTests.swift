@@ -29,12 +29,32 @@ final class SuiteRunnerTests: XCTestCase {
     }
   }
 
-  func testQuickSplitsTheUseCasesBetweenTwoUsers() throws {
+  func testQuickSplitsTheUseCasesBetweenItsUsers() throws {
     let parts = try ExampleSpec(bundle: .main).catalog.parts(of: .quick)
-    XCTAssertEqual(parts.map(\.isAccountAbstracted), [false, true])
-    XCTAssertEqual(parts.map { $0.entries.first?.id }, ["wallet.create", "wallet.create"])
+    XCTAssertEqual(parts.map(\.title), ["Normal account", "Smart account", "Read user"])
+    XCTAssertEqual(parts.prefix(2).map { $0.entries.first?.id }, ["wallet.create", "wallet.create"])
     XCTAssertTrue(parts[0].entries.contains { $0.id == "signing.signTransaction" })
-    XCTAssertEqual(parts[1].entries.last?.id, "signing.signUserOperation")
+    XCTAssertTrue(parts[1].entries.contains { $0.id == "signing.signUserOperation" })
+    XCTAssertTrue(parts[2].entries.allSatisfy { $0.role == "read" })
+  }
+
+  func testFullAlsoRunsQuickAndFundsTheUserThatSpends() throws {
+    let part = try XCTUnwrap(ExampleSpec(bundle: .main).catalog.parts(of: .full).first { $0.title == "Normal account" })
+    let ids = part.entries.map(\.id)
+    XCTAssertEqual(ids.prefix(2), ["wallet.create", "send.fundWallet"])
+    XCTAssertTrue(ids.contains("signing.ethSign"))
+    XCTAssertTrue(ids.contains("send.asset"))
+    XCTAssertEqual(ids.count, Set(ids).count)
+  }
+
+  /// The name of a prepared user is never in the app, so its cases need the Mac.
+  func testThePartOfAPreparedUserIsNotRun() async throws {
+    let suites = try suites()
+    let run = suites.start(.quick)
+    await finish(suites)
+    let prepared = run.cases.filter { $0.entry.role != nil }
+    XCTAssertFalse(prepared.isEmpty)
+    XCTAssertEqual(Set(prepared.map { $0.reason?.hidden }), ["Not run on a phone: needs the read user"])
   }
 
   func testRunsEveryCaseWithANewUserForEachPart() async throws {
@@ -42,8 +62,7 @@ final class SuiteRunnerTests: XCTestCase {
     let run = suites.start(.quick)
     await finish(suites)
     XCTAssertEqual(run.finished, run.cases.count)
-    XCTAssertEqual(run.results.map(\.outcome), [.passed])
-    XCTAssertEqual(run.tone, .success)
+    XCTAssertTrue(run.cases.allSatisfy { $0.outcome == ($0.entry.role == nil ? .passed : .notRun) })
     XCTAssertEqual(session.signUps.map(\.isAccountAbstracted), [false, true])
     XCTAssertEqual(Set(session.signUps.map(\.username)).count, 2)
     XCTAssertTrue(session.signUps.allSatisfy { $0.username.hasPrefix("sanity-ios-") })
@@ -75,7 +94,7 @@ final class SuiteRunnerTests: XCTestCase {
     let run = suites.start(.quick)
     await finish(suites)
     XCTAssertEqual(run.cases.filter { $0.outcome == .failed }.map(\.entry.id), ["signing.ethSign"])
-    XCTAssertFalse(run.cases.contains { $0.outcome == .notRun })
+    XCTAssertFalse(run.cases.contains { $0.outcome == .notRun && $0.entry.role == nil })
   }
 
   func testAFailedSignUpSkipsThatUsersCases() async throws {

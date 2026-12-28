@@ -52,6 +52,36 @@ struct FakeSigning: SigningCalls {
   func signingAddress(chainID _: String) async throws -> String { expectedSigner }
 }
 
+/// What a fake throws for the calls its test doesn't need.
+struct NotFaked: Error {}
+
+extension AssetCalls {
+  func assets(on _: String) async throws -> NetworkAssets { throw NotFaked() }
+  func allAssets(on _: String) async throws -> AssetsResponse { throw NotFaked() }
+  func balances(on _: String) async throws -> [FetchedBalance] { throw NotFaked() }
+  func nfts(on _: String) async throws -> [NftAsset] { throw NotFaked() }
+  func send(_: String, of _: String, to _: String, chainID _: String) async throws -> SentAsset { throw NotFaked() }
+  func receiveTestnet(_: String, of _: String, chainID _: String) async throws -> FundResponse { throw NotFaked() }
+}
+
+extension TransactionCalls {
+  func buildEVM(_: String, of _: String, to _: String, chainID _: String) async throws -> BuildEip115TransactionResponse { throw NotFaked() }
+  func buildSolana(_: String, of _: String, to _: String, chainID _: String) async throws -> BuildSolanaTransactionResponse { throw NotFaked() }
+  func send(_: Eip115Transaction, chainID _: String) async throws -> String { throw NotFaked() }
+  func simulate(value _: String, to _: String, chainID _: String) async throws -> SimulatedTransaction { throw NotFaked() }
+  func evaluate(value _: String, to _: String, operation _: String, chainID _: String) async throws -> BlockaidValidateTrxRes { throw NotFaked() }
+  func history(on _: String, limit _: Int) async throws -> [FetchedTransaction] { throw NotFaked() }
+  func details(of _: String, on _: String) async throws -> TransactionLookupResponse { throw NotFaked() }
+  func solanaTransaction(_: String, chainID _: String) async throws -> NodeAnswer { throw NotFaked() }
+  func outcome(of _: String, chainID _: String) async throws -> TransactionOutcome { throw NotFaked() }
+}
+
+extension WalletCalls {
+  func signingShares() async throws -> [FetchedSharePair] { throw NotFaked() }
+  func backupShares() async throws -> [FetchedSharePair] { throw NotFaked() }
+  func capabilities() async throws -> WalletCapabilitiesResponse { throw NotFaked() }
+}
+
 /// Answers for every network in `assets`, and fails for the others.
 struct FakeAssets: AssetCalls {
   var assets: [String: NetworkAssets] = [:]
@@ -60,8 +90,57 @@ struct FakeAssets: AssetCalls {
     guard let answer = assets[chainID] else { throw URLError(.timedOut) }
     return answer
   }
+}
 
-  func receiveTestnet(_: String, of _: String, chainID _: String) async throws -> FundResponse { throw URLError(.timedOut) }
+/// Sends whatever it is asked to, and says how that ended on the network.
+final class FakeTransfers: AssetCalls, TransactionCalls, @unchecked Sendable {
+  private(set) var requests: [String] = []
+  var outcome = TransactionOutcome.success
+  /// The networks whose faucet has nothing left.
+  var emptyFaucets: Set<String> = []
+
+  func send(_ amount: String, of token: String, to recipient: String, chainID: String) async throws -> SentAsset {
+    requests.append("send \(amount) \(token) to \(recipient) on \(chainID)")
+    return SentAsset(txHash: .sampleHash, idempotencyKey: "key")
+  }
+
+  func buildEVM(_ amount: String, of token: String, to recipient: String, chainID: String) async throws -> BuildEip115TransactionResponse {
+    requests.append("build \(amount) \(token) to \(recipient) on \(chainID)")
+    let json = """
+    {
+      "transaction": { "from": "0x1", "to": "\(recipient)", "value": "0x2" },
+      "metadata": {
+        "amount": "\(amount)", "fromAddress": "0x1", "toAddress": "\(recipient)", "tokenDecimals": 18, "tokenSymbol": "\(token)", "rawAmount": "2"
+      }
+    }
+    """
+    return try JSONDecoder().decode(BuildEip115TransactionResponse.self, from: Data(json.utf8))
+  }
+
+  func send(_ transaction: Eip115Transaction, chainID: String) async throws -> String {
+    requests.append("send \(transaction.value ?? "") to \(transaction.to) on \(chainID)")
+    return .sampleHash
+  }
+
+  func receiveTestnet(_ amount: String, of token: String, chainID: String) async throws -> FundResponse {
+    guard !emptyFaucets.contains(chainID) else { throw FaucetError.refused("Daily limit reached") }
+    requests.append("receive \(amount) \(token) on \(chainID)")
+    let json = """
+    {
+      "data": { "explorerUrl": "https://example.com", "txHash": "\(String.sampleHash)" },
+      "metadata": {
+        "amount": "\(amount)", "chainId": "\(chainID)", "clientId": "c", "custodianId": "1", "environmentId": "1", "token": "\(token)"
+      }
+    }
+    """
+    return try JSONDecoder().decode(FundResponse.self, from: Data(json.utf8))
+  }
+
+  func outcome(of _: String, chainID _: String) async throws -> TransactionOutcome { outcome }
+}
+
+extension String {
+  static let sampleHash = "0x" + String(repeating: "ab", count: 32)
 }
 
 final class FakeStorage: SignInStorage {
@@ -180,9 +259,9 @@ extension ClientResponse {
 }
 
 extension Network {
-  static let monad = Network(id: "eip155:10143", name: "Monad testnet", family: "eip155", isTestnet: true)
-  static let base = Network(id: "eip155:8453", name: "Base", family: "eip155", isTestnet: false)
-  static let solana = Network(id: "solana:1", name: "Solana", family: "solana", isTestnet: false)
+  static let monad = Network(id: "eip155:10143", name: "Monad testnet", family: "eip155", isTestnet: true, explorer: "https://scan.example/{hash}")
+  static let base = Network(id: "eip155:8453", name: "Base", family: "eip155", isTestnet: false, explorer: "https://scan.example/{hash}")
+  static let solana = Network(id: "solana:1", name: "Solana", family: "solana", isTestnet: false, explorer: "https://scan.example/{hash}")
 }
 
 extension WalletState {
@@ -210,10 +289,10 @@ extension ConfigSnapshot {
 }
 
 extension RunRecord {
-  static func sample(_ outcome: RunOutcome) -> RunRecord {
+  static func sample(_ outcome: RunOutcome, json: String? = nil) -> RunRecord {
     RunRecord(
       id: UUID(), useCaseID: "test.case", startedAt: Date(), duration: 1, outcome: outcome, reason: nil, steps: [],
-      checks: [], inputs: [:], summary: [], json: nil, error: nil, warnings: [], config: .sample
+      checks: [], inputs: [:], summary: [], json: json.map { MaskedText(parts: [.init(text: $0, isSensitive: false)]) }, error: nil, warnings: [], config: .sample
     )
   }
 }

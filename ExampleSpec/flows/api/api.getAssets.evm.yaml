@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: api.getAssets.evm
+---
+- launchApp:
+    arguments:
+      pe.open: "api.getAssets.evm"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.api.getAssets.evm.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.api.getAssets.evm.run" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getAssets.evm.done" }, timeout: 50000 }
+- takeScreenshot: api.getAssets.evm
+- assertVisible: { id: "usecase.api.getAssets.evm.passed" }

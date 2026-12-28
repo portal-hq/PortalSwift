@@ -129,10 +129,7 @@
       ],
       "suites": [],
       "platforms": { "ios": "available", "android": "available" },
-      "sdkCalls": {
-        "ios": ["portal.deleteShares"],
-        "android": ["portal.deleteKeychain"]
-      },
+      "sdkCalls": { "ios": ["portal.deleteShares"], "android": ["portal.deleteKeychain"] },
       "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
       "screen": "generic"
     },
@@ -186,29 +183,6 @@
         "android": ["portal.recoverWallet"]
       },
       "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
-      "screen": "generic"
-    },
-    {
-      "id": "send.receiveTestnet",
-      "group": "send",
-      "title": "Receive testnet asset",
-      "summary": "Asks Portal's faucet for test money.",
-      "shape": "single",
-      "risk": "testnet",
-      "requires": ["signedIn", "wallet"],
-      "inputs": [
-        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
-        { "name": "token", "title": "Token", "type": "text", "default": "NATIVE" },
-        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.01" }
-      ],
-      "highlights": ["data.txHash", "metadata.token", "metadata.amount", "metadata.chainId", "data.explorerUrl"],
-      "checks": [
-        { "type": "matches", "path": "data.txHash", "value": "^0x[0-9a-fA-F]{64}$" }
-      ],
-      "suites": ["full"],
-      "platforms": { "ios": "available", "android": "available" },
-      "sdkCalls": ["portal.receiveTestnetAsset"],
-      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
       "screen": "generic"
     },
     {
@@ -353,6 +327,594 @@
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.request"],
       "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "send.receiveTestnet",
+      "group": "send",
+      "title": "Receive testnet asset",
+      "summary": "Asks Portal's faucet for test money.",
+      "shape": "single",
+      "risk": "testnet",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "token", "title": "Token", "type": "text", "default": "NATIVE" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.01" }
+      ],
+      "highlights": ["data.txHash", "metadata.token", "metadata.amount", "metadata.chainId", "data.explorerUrl"],
+      "checks": [
+        { "type": "matches", "path": "data.txHash", "value": "^0x[0-9a-fA-F]{64}$" }
+      ],
+      "suites": ["full"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.receiveTestnetAsset"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "send.fundWallet",
+      "group": "send",
+      "title": "Fund the wallet",
+      "summary": "Asks Portal's faucet for a little of everything the tests spend, and waits until it arrives.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "assets", "title": "Assets", "type": "json", "default": "$FAUCET_ASSETS" }
+      ],
+      "highlights": ["received"],
+      "checks": [
+        { "type": "notEmpty", "path": "received" }
+      ],
+      "suites": ["onDemand"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.receiveTestnetAsset"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "send.asset",
+      "group": "send",
+      "title": "Send asset",
+      "summary": "Sends a token, then waits until the network accepts it.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "token", "title": "Token", "type": "text", "default": "NATIVE" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.0001" }
+      ],
+      "highlights": ["txHash", "outcome", "chainId", "idempotencyKey"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": ["full"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.sendAsset"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "send.evmTransaction",
+      "group": "send",
+      "title": "Send EVM transaction",
+      "summary": "Builds a transaction, sends it with eth_sendTransaction, then waits for the network.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "token", "title": "Token", "type": "text", "default": "NATIVE" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.0001" }
+      ],
+      "highlights": ["txHash", "outcome", "chainId"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": ["full"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.buildEip155Transaction", "portal.request", "portal.getTransactionDetails"],
+        "android": ["portal.api.buildEip155Transaction", "portal.request", "portal.getTransactionDetails"]
+      },
+      "source": {
+        "ios": "PortalSDK/TransactionsAPI.swift",
+        "android": "portalsdk/TransactionsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "send.solana",
+      "group": "send",
+      "title": "Send Solana",
+      "summary": "Sends SOL on devnet, then waits until the network accepts it.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn", "walletOnDevice", "funds:solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_SOLANA" },
+        { "name": "token", "title": "Token", "type": "text", "default": "NATIVE" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.001" }
+      ],
+      "highlights": ["txHash", "outcome", "chainId", "idempotencyKey"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^[1-9A-HJ-NP-Za-km-z]{64,90}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": ["full"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.sendAsset"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "send.bitcoin",
+      "group": "send",
+      "title": "Send Bitcoin",
+      "summary": "Sends testnet Bitcoin. The faucet has none, so the wallet needs some first.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn", "walletOnDevice", "funds:bip122:000000000933ea01ad0ee984209779ba-p2wpkh"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "bip122:000000000933ea01ad0ee984209779ba-p2wpkh" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_BITCOIN_TESTNET" },
+        { "name": "token", "title": "Token", "type": "text", "default": "NATIVE" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.00001" }
+      ],
+      "highlights": ["txHash", "outcome", "chainId", "idempotencyKey"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^[0-9a-f]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": ["onDemand"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.sendAsset"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "provider.rpcBatch",
+      "group": "provider",
+      "title": "RPC methods",
+      "summary": "Asks a node one question with each read method, one step for each.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:11155111" }
+      ],
+      "highlights": ["answered"],
+      "checks": [
+        { "type": "notEmpty", "path": "answers.eth_blockNumber" }
+      ],
+      "suites": ["full"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.request"],
+      "source": { "ios": "PortalSDK/ProviderAPI.swift", "android": "portalsdk/ProviderApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "provider.ethHelpers",
+      "group": "provider",
+      "title": "Ethereum helpers",
+      "summary": "Runs the SDK's older eth helpers, one step for each. One of them sends an empty transaction.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }
+      ],
+      "highlights": ["ethGasPrice", "ethGetBalance", "ethSendTransaction"],
+      "checks": [
+        { "type": "matches", "path": "ethGasPrice", "value": "^0x[0-9a-f]+$" },
+        { "type": "matches", "path": "personalSign", "value": "^0x[0-9a-fA-F]{130}$" },
+        { "type": "matches", "path": "ethSendTransaction", "value": "^0x[0-9a-fA-F]{64}$" }
+      ],
+      "suites": ["full"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.setChainId", "portal.ethGasPrice", "portal.ethEstimateGas", "portal.ethGetBalance", "portal.ethSignTransaction", "portal.ethSendTransaction", "portal.ethSign", "portal.ethSignTypedDataV3", "portal.ethSignTypedData", "portal.personalSign"],
+        "android": ["portal.ethGasPrice", "portal.ethEstimateGas", "portal.ethGetBalance", "portal.ethSignTransaction", "portal.ethSendTransaction", "portal.ethSign", "portal.request", "portal.ethSignTypedData", "portal.personalSign"]
+      },
+      "source": { "ios": "PortalSDK/ProviderAPI.swift", "android": "portalsdk/ProviderApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "api.getBalances",
+      "group": "api",
+      "title": "Get balances",
+      "summary": "Lists the wallet's tokens with their contracts.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet", "role:read"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }
+      ],
+      "highlights": ["balances"],
+      "checks": [
+        { "type": "hasData", "path": "balances" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.getBalances"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "api.getAssets.evm",
+      "group": "api",
+      "title": "Get assets, EVM",
+      "summary": "Lists the native coin, tokens and NFTs on an EVM network.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }
+      ],
+      "highlights": ["nativeBalance.balance", "nativeBalance.symbol", "tokenBalances"],
+      "checks": [
+        { "type": "equals", "path": "nativeBalance.symbol", "value": "MON" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": { "ios": ["portal.getAssets"], "android": ["portal.api.getAssets"] },
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "api.getAssets.solana",
+      "group": "api",
+      "title": "Get assets, Solana",
+      "summary": "Lists the native coin, tokens and NFTs on Solana.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1" }
+      ],
+      "highlights": ["nativeBalance.balance", "nativeBalance.symbol", "tokenBalances"],
+      "checks": [
+        { "type": "equals", "path": "nativeBalance.symbol", "value": "SOL" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": { "ios": ["portal.getAssets"], "android": ["portal.api.getAssets"] },
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "api.getAssets.bitcoin",
+      "group": "api",
+      "title": "Get assets, Bitcoin",
+      "summary": "Lists the balance on Bitcoin.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "bip122:000000000933ea01ad0ee984209779ba-p2wpkh" }
+      ],
+      "highlights": ["nativeBalance.balance", "nativeBalance.symbol"],
+      "checks": [
+        { "type": "equals", "path": "nativeBalance.symbol", "value": "BTC" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.api.getAssets"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "api.getNftAssets.evm",
+      "group": "api",
+      "title": "Get NFTs, EVM",
+      "summary": "Lists the NFTs on an EVM network.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet", "role:read"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }
+      ],
+      "highlights": ["nfts"],
+      "checks": [
+        { "type": "hasData", "path": "nfts" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": { "ios": ["portal.getNftAssets"], "android": ["portal.api.getNftAssets"] },
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "api.getNftAssets.solana",
+      "group": "api",
+      "title": "Get NFTs, Solana",
+      "summary": "Lists the NFTs on Solana.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet", "role:read"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1" }
+      ],
+      "highlights": ["nfts"],
+      "checks": [
+        { "type": "hasData", "path": "nfts" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.api.getNftAssets"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "api.getTransactions",
+      "group": "api",
+      "title": "Get transactions",
+      "summary": "Lists the wallet's own transactions on a network.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet", "role:read"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }
+      ],
+      "highlights": ["transactions"],
+      "checks": [
+        { "type": "hasData", "path": "transactions" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.getTransactions"],
+        "android": ["portal.api.getTransactions"]
+      },
+      "source": {
+        "ios": "PortalSDK/TransactionsAPI.swift",
+        "android": "portalsdk/TransactionsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "api.getTransactionDetails",
+      "group": "api",
+      "title": "Get transaction details",
+      "summary": "Looks up one transaction of each kind: EVM, Solana, Bitcoin, Tron and Stellar.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "transactions", "title": "Transactions", "type": "json", "default": "$TRANSACTION_LOOKUPS" }
+      ],
+      "highlights": ["found"],
+      "checks": [
+        { "type": "equals", "path": "found", "value": "5" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.getTransactionDetails"],
+      "source": {
+        "ios": "PortalSDK/TransactionsAPI.swift",
+        "android": "portalsdk/TransactionsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "api.solGetTransaction",
+      "group": "api",
+      "title": "Solana getTransaction",
+      "summary": "Reads a transaction from a Solana node.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1" },
+        { "name": "signature", "title": "Signature", "type": "text", "default": "$SOLANA_SIGNATURE" }
+      ],
+      "highlights": ["value.blockTime", "value.slot"],
+      "checks": [
+        { "type": "notEmpty", "path": "value" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.request"],
+      "source": {
+        "ios": "PortalSDK/TransactionsAPI.swift",
+        "android": "portalsdk/TransactionsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "api.getSigningShares",
+      "group": "api",
+      "title": "Get signing shares",
+      "summary": "Lists the shares this wallet signs with.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [],
+      "highlights": ["shares"],
+      "checks": [
+        { "type": "notEmpty", "path": "shares" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.getSigningShares"],
+        "android": ["portal.api.getSigningShareMetadata"]
+      },
+      "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "api.getBackupShares",
+      "group": "api",
+      "title": "Get backup shares",
+      "summary": "Lists the shares this wallet can be recovered with.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet", "role:read"],
+      "inputs": [],
+      "highlights": ["shares"],
+      "checks": [
+        { "type": "hasData", "path": "shares" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.getBackupShares"],
+        "android": ["portal.api.getBackupShareMetadata"]
+      },
+      "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "api.getWalletCapabilities",
+      "group": "api",
+      "title": "Get wallet capabilities",
+      "summary": "Lists the networks where Portal can pay the fees of a smart account.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet", "aaClient"],
+      "inputs": [],
+      "highlights": ["networks"],
+      "checks": [
+        { "type": "notEmpty", "path": "networks" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.getWalletCapabilities"],
+      "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "api.evaluateTransaction",
+      "group": "api",
+      "title": "Evaluate a transaction",
+      "summary": "Asks if a transaction looks like a scam, what it would change, or both.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "value", "title": "Value in wei", "type": "text", "default": "0x1" },
+        { "name": "operation", "title": "Operation", "type": "choice", "default": "all", "choices": ["validation", "simulation", "all"] }
+      ],
+      "highlights": ["validation", "simulation", "chain"],
+      "checks": [
+        { "type": "notEmpty", "path": "validation" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.evaluateTransaction"],
+        "android": ["portal.api.evaluateTransaction"]
+      },
+      "source": {
+        "ios": "PortalSDK/TransactionsAPI.swift",
+        "android": "portalsdk/TransactionsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "api.simulateTransaction",
+      "group": "api",
+      "title": "Simulate a transaction",
+      "summary": "Says what a transaction would change. New code uses Evaluate.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "value", "title": "Value in wei", "type": "text", "default": "0x1" }
+      ],
+      "highlights": ["changes", "gasUsed"],
+      "checks": [
+        { "type": "notEmpty", "path": "changes" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.simulateTransaction"],
+      "source": {
+        "ios": "PortalSDK/TransactionsAPI.swift",
+        "android": "portalsdk/TransactionsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "api.buildEip155Transaction",
+      "group": "api",
+      "title": "Build an EVM transaction",
+      "summary": "Lets Portal write a transfer. Nothing is sent.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "token", "title": "Token", "type": "text", "default": "NATIVE" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.0001" }
+      ],
+      "highlights": ["transaction.to", "transaction.value", "metadata.tokenSymbol", "metadata.rawAmount"],
+      "checks": [
+        { "type": "matches", "path": "transaction.from", "value": "^0x[0-9a-fA-F]{40}$" },
+        { "type": "equals", "path": "metadata.amount", "value": "0.0001" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.buildEip155Transaction"],
+        "android": ["portal.api.buildEip155Transaction"]
+      },
+      "source": {
+        "ios": "PortalSDK/TransactionsAPI.swift",
+        "android": "portalsdk/TransactionsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "api.buildSolanaTransaction",
+      "group": "api",
+      "title": "Build a Solana transaction",
+      "summary": "Lets Portal write a transfer. Nothing is sent.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_SOLANA" },
+        { "name": "token", "title": "Token", "type": "text", "default": "NATIVE" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.0001" }
+      ],
+      "highlights": ["transaction", "metadata.tokenSymbol", "metadata.rawAmount"],
+      "checks": [
+        { "type": "notEmpty", "path": "transaction" },
+        { "type": "equals", "path": "metadata.amount", "value": "0.0001" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.buildSolanaTransaction"],
+        "android": ["portal.api.buildSolanaTransaction"]
+      },
+      "source": {
+        "ios": "PortalSDK/TransactionsAPI.swift",
+        "android": "portalsdk/TransactionsApi.kt"
+      },
       "screen": "generic"
     },
     {

@@ -1,0 +1,20 @@
+{
+  "changes": [
+    {
+      "amount": "0.000000000000000001",
+      "assetType": "NATIVE",
+      "changeType": "TRANSFER",
+      "contractAddress": null,
+      "decimals": 18,
+      "from": "0xfa565a5a53d21d5994f842bb4b2edbf83489f132",
+      "name": null,
+      "rawAmount": "1",
+      "symbol": "MON",
+      "to": "0x4cd042bba0da4b3f37ea36e8a2737dce2ed70db7",
+      "tokenId": null
+    }
+  ],
+  "gasUsed": "0x8f0d180",
+  "error": null,
+  "requestError": null
+}

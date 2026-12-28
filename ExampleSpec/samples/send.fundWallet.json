@@ -1,0 +1,10 @@
+{
+  "received": [
+    {
+      "network": "eip155:10143",
+      "outcome": "success",
+      "token": "MON",
+      "txHash": "0xc30b2a888c135d34efcdec4c39eb5872677d71d61a872d2b8321aae4e9608211"
+    }
+  ]
+}

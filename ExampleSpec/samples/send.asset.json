@@ -1,0 +1,6 @@
+{
+  "chainId": "eip155:10143",
+  "idempotencyKey": "bc36d9d6-744a-4363-a66a-93fa8026d2e2",
+  "outcome": "success",
+  "txHash": "0x32e6cadb019033222abbff8f48f143999509c57d90dd1086f74e255328d1d187"
+}

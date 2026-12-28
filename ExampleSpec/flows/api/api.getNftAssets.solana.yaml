@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: api.getNftAssets.solana
+---
+- launchApp:
+    arguments:
+      pe.open: "api.getNftAssets.solana"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.api.getNftAssets.solana.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.api.getNftAssets.solana.run" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getNftAssets.solana.done" }, timeout: 50000 }
+- takeScreenshot: api.getNftAssets.solana
+- assertVisible: { id: "usecase.api.getNftAssets.solana.passed" }

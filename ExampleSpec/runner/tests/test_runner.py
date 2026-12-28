@@ -17,6 +17,7 @@ import devices
 import generate_flows
 import maestro
 import report
+import samples
 import sanity
 from spec import Spec
 
@@ -96,18 +97,53 @@ class SpecTests(unittest.TestCase):
         self.assertIn("no group nowhere", problems(lambda use_case, _: use_case.update(group="nowhere")))
         self.assertIn("no use case x.y", problems(lambda _, catalog: catalog["journeys"][0]["useCases"].append("x.y")))
 
-    def test_quick_is_split_between_two_users(self):
+    def test_quick_is_split_between_its_users(self):
         for platform in devices.DEVICES:
-            normal, smart = self.spec.parts("quick", platform)
+            normal, smart, read = self.spec.parts("quick", platform)
             self.assertEqual((normal.account, smart.account), ("normal", "smart"))
+            self.assertEqual((normal.role, read.role), (None, "read"))
+            self.assertIn("api.getTransactions", [use_case["id"] for use_case in read.use_cases])
             self.assertEqual([part.use_cases[0]["id"] for part in (normal, smart)], ["wallet.create"] * 2)
-            self.assertEqual(smart.use_cases[-1]["id"], "signing.signUserOperation")
+            self.assertIn("signing.signUserOperation", [use_case["id"] for use_case in smart.use_cases])
+
+    def test_a_user_that_spends_is_funded_right_after_its_wallet_is_created(self):
+        normal = next(part for part in self.spec.parts("full", "ios") if part.title == "Normal account")
+        ids = [use_case["id"] for use_case in normal.use_cases]
+        self.assertEqual(ids[:2], ["wallet.create", "send.fundWallet"])
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertIn("signing.ethSign", ids, "Full runs all that Quick does")
+
+    def test_some_use_cases_can_run_alone(self):
+        (part,) = self.spec.parts("full", "ios", ["send.asset"])
+        self.assertEqual([use_case["id"] for use_case in part.use_cases], ["wallet.create", "send.fundWallet", "send.asset"])
+        groups = {use_case["group"] for part in self.spec.parts("full", "ios", ["api"]) for use_case in part.use_cases}
+        self.assertEqual(groups, {"wallet", "api"})
+
+    def test_no_suite_spends_real_funds_by_itself(self):
+        journeys = {id: journey["suites"] for journey in self.spec.catalog["journeys"] for id in journey["useCases"]}
+        for use_case in self.spec.use_cases.values():
+            if use_case["risk"] == "mainnet":
+                self.assertLessEqual(set(use_case["suites"]) | set(journeys.get(use_case["id"], [])), {"mainnet"}, use_case["id"])
 
     def test_the_drills_need_no_user(self):
         for platform in devices.DEVICES:
             (part,) = self.spec.parts("selftest", platform)
             self.assertFalse(part.needs_user)
             self.assertEqual({use_case["id"] for use_case in part.use_cases}, set(sanity.DRILLS))
+
+
+class SampleTests(unittest.TestCase):
+    def test_a_sample_is_short_but_keeps_what_is_checked(self):
+        big = {f"field{number}": number for number in range(20)}
+        result = {"items": [{"id": "c" + "a1" * 12}, {"id": "second"}], "big": big}
+        sample = samples.shortened(result, {"big.field15"})
+        self.assertEqual(sample["items"], [{"id": "id"}])
+        self.assertEqual(sample["big"], {"field0": 0, "field1": 1, "field2": 2, "field15": 15})
+
+    def test_the_other_platform_only_adds_its_own_fields(self):
+        old = {"hash": "0x1", "items": [{"a": 1}], "empty": None}
+        new = {"hash": "0x2", "items": [{"a": 2, "b": 3}], "empty": 4, "more": 5}
+        self.assertEqual(samples.merged(old, new), {"hash": "0x1", "items": [{"a": 1, "b": 3}], "empty": 4, "more": 5})
 
 
 class DeviceTests(unittest.TestCase):

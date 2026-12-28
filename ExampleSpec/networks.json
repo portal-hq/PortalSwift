@@ -1,9 +1,10 @@
 [
-  { "id": "eip155:10143", "name": "Monad testnet", "family": "eip155", "isTestnet": true },
-  { "id": "eip155:11155111", "name": "Ethereum Sepolia", "family": "eip155", "isTestnet": true },
-  { "id": "eip155:143", "name": "Monad mainnet", "family": "eip155", "isTestnet": false },
-  { "id": "eip155:1", "name": "Ethereum", "family": "eip155", "isTestnet": false },
-  { "id": "eip155:8453", "name": "Base", "family": "eip155", "isTestnet": false },
-  { "id": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", "name": "Solana devnet", "family": "solana", "isTestnet": true },
-  { "id": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp", "name": "Solana", "family": "solana", "isTestnet": false }
+  { "id": "eip155:10143", "name": "Monad testnet", "family": "eip155", "isTestnet": true, "explorer": "https://testnet.monadexplorer.com/tx/{hash}" },
+  { "id": "eip155:11155111", "name": "Ethereum Sepolia", "family": "eip155", "isTestnet": true, "explorer": "https://sepolia.etherscan.io/tx/{hash}" },
+  { "id": "eip155:143", "name": "Monad mainnet", "family": "eip155", "isTestnet": false, "explorer": "https://monadscan.com/tx/{hash}" },
+  { "id": "eip155:1", "name": "Ethereum", "family": "eip155", "isTestnet": false, "explorer": "https://etherscan.io/tx/{hash}" },
+  { "id": "eip155:8453", "name": "Base", "family": "eip155", "isTestnet": false, "explorer": "https://basescan.org/tx/{hash}" },
+  { "id": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", "name": "Solana devnet", "family": "solana", "isTestnet": true, "explorer": "https://explorer.solana.com/tx/{hash}?cluster=devnet" },
+  { "id": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp", "name": "Solana", "family": "solana", "isTestnet": false, "explorer": "https://explorer.solana.com/tx/{hash}" },
+  { "id": "bip122:000000000933ea01ad0ee984209779ba-p2wpkh", "name": "Bitcoin testnet", "family": "bip122", "isTestnet": true, "explorer": "https://mempool.space/testnet/tx/{hash}" }
 ]

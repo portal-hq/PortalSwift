@@ -40,6 +40,22 @@ final class CatalogTests: XCTestCase {
     }
   }
 
+  func testNoSuiteSpendsRealFundsByItself() throws {
+    let catalog = try spec.get().catalog
+    for entry in catalog.useCases where entry.risk == .mainnet {
+      let suites = catalog.journeys.filter { $0.useCases.contains(entry.id) }.flatMap(\.suites) + entry.suites
+      XCTAssertTrue(suites.allSatisfy { $0 == .mainnet }, entry.id)
+    }
+  }
+
+  /// A list of assets or transactions stands in the data file as JSON, and in the input as its text.
+  func testADefaultInputCanBeJSON() throws {
+    let spec = try spec.get()
+    let entry = try XCTUnwrap(spec.catalog.entry("send.fundWallet"))
+    let text = try XCTUnwrap(spec.defaultInputs(for: entry, environment: .staging)["assets"])
+    XCTAssertNotNil(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[String: String]], text)
+  }
+
   func testEverySourceFileExists() throws {
     for entry in try spec.get().catalog.useCases {
       let file = appSources.appendingPathComponent(entry.source.ios).path

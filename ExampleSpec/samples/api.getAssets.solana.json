@@ -1,0 +1,16 @@
+{
+  "nativeBalance": {
+    "balance": "0.008995",
+    "decimals": 9,
+    "name": "Solana",
+    "rawBalance": "8995000",
+    "symbol": "SOL",
+    "metadata": {
+      "logo": null,
+      "thumbnail": null
+    }
+  },
+  "tokenBalances": [],
+  "nfts": null,
+  "error": null
+}

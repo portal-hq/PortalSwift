@@ -1,0 +1,55 @@
+{
+  "transaction": {
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": null,
+    "error": null
+  },
+  "value": {
+    "blockTime": 1723843874,
+    "meta": {
+      "err": null,
+      "fee": 5000,
+      "innerInstructions": [],
+      "logMessages": [
+        "Program 11111111111111111111111111111111 invoke [1]"
+      ],
+      "computeUnitsConsumed": 150,
+      "postBalances": [
+        499989998
+      ],
+      "postTokenBalances": [],
+      "preBalances": [
+        499994999
+      ],
+      "preTokenBalances": []
+    },
+    "slot": 319305996,
+    "transaction": {
+      "message": {
+        "accountKeys": [
+          "9RsYuY9oNaVVTjmQUrw7Xj1PypszP16pLAZANi8MjGE"
+        ],
+        "header": {
+          "numReadonlySignedAccounts": 0,
+          "numReadonlyUnsignedAccounts": 1,
+          "numRequiredSignatures": 1
+        },
+        "instructions": [
+          {
+            "accounts": [
+              0
+            ],
+            "data": "3Bxs412MvVNQj175",
+            "programIDIndex": null
+          }
+        ],
+        "recentBlockhash": "5u8Lj5f9LTA9qHL4bdPrUguox7ANN7tcqazBMSop74X"
+      },
+      "signatures": [
+        "2smd9TtRShhQAQneoeQ2Ezbu62wQ5Jrg4atzW7kU8E98cigDEt5UVv18QRpcGVtinoiH5muMuDj3Ay3veJhF5a1b"
+      ]
+    }
+  },
+  "refusal": null
+}

@@ -76,7 +76,7 @@
               "required": ["type", "path"],
               "additionalProperties": false,
               "properties": {
-                "type": { "enum": ["notEmpty", "equals", "matches", "contains", "sameAddress"] },
+                "type": { "enum": ["notEmpty", "hasData", "equals", "matches", "contains", "sameAddress"] },
                 "path": { "$ref": "#/definitions/textPerPlatform" },
                 "value": { "type": "string" }
               }

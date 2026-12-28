@@ -71,7 +71,7 @@ final class SuiteRunner: ObservableObject {
 
   private func perform(_ part: SuitePart, of run: SuiteRun, password: String) async {
     let cases = run.cases.indices.filter { run.cases[$0].part == part.title }
-    var blocker = run.isStopping ? nil : await signUp(for: part)
+    var blocker = run.isStopping ? nil : await start(part)
     for index in cases {
       let entry = run.cases[index].entry
       if let reason = run.isStopping ? "You stopped the suite" : blocker {
@@ -98,8 +98,10 @@ final class SuiteRunner: ObservableObject {
     return try await runner.start(entry, inputs: inputs).end()
   }
 
-  /// Signs a new user up. Returns the reason if that didn't work.
-  private func signUp(for part: SuitePart) async -> String? {
+  /// Signs a new user up. Returns the reason if the part can't run.
+  private func start(_ part: SuitePart) async -> String? {
+    // The names of the prepared users are never in the app.
+    if let role = part.role { return "Not run on a phone: needs the \(role) user" }
     session.signOut()
     let day = Date().formatted(.verbatim("\(month: .twoDigits)\(day: .twoDigits)", timeZone: .current, calendar: .current))
     let username = "sanity-ios-\(day)-\(UUID().uuidString.prefix(6).lowercased())"

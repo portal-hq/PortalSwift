@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: api.solGetTransaction
+---
+- launchApp:
+    arguments:
+      pe.open: "api.solGetTransaction"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.api.solGetTransaction.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.api.solGetTransaction.run" }
+- extendedWaitUntil: { visible: { id: "usecase.api.solGetTransaction.done" }, timeout: 50000 }
+- takeScreenshot: api.solGetTransaction
+- assertVisible: { id: "usecase.api.solGetTransaction.passed" }

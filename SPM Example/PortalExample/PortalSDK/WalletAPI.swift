@@ -51,6 +51,39 @@ struct WalletAPI: WalletCalls {
     // docs:end wallet-state
   }
 
+  /// The parts of the wallet's keys that sign, one for each kind of key. Only their status is here,
+  /// never the shares.
+  func signingShares() async throws -> [FetchedSharePair] {
+    let portal = try await connection.portal()
+
+    // docs:start get-signing-shares
+    let shares = try await portal.getSigningShares()
+    // docs:end get-signing-shares
+
+    return shares
+  }
+
+  func backupShares() async throws -> [FetchedSharePair] {
+    let portal = try await connection.portal()
+
+    // docs:start get-backup-shares
+    let shares = try await portal.getBackupShares()
+    // docs:end get-backup-shares
+
+    return shares
+  }
+
+  /// What the wallet can do on each network, for example let someone else pay the gas.
+  func capabilities() async throws -> WalletCapabilitiesResponse {
+    let portal = try await connection.portal()
+
+    // docs:start get-wallet-capabilities
+    let capabilities = try await portal.getWalletCapabilities()
+    // docs:end get-wallet-capabilities
+
+    return capabilities
+  }
+
   /// Removes the wallet from this device. Only a backup brings it back.
   func deleteFromDevice() async throws {
     let portal = try await connection.portal()
@@ -81,5 +114,8 @@ protocol WalletCalls {
   func createWallet() async throws -> CreatedWallet
   func createSolanaWallet() async throws -> String
   func walletReport() async throws -> WalletReport
+  func signingShares() async throws -> [FetchedSharePair]
+  func backupShares() async throws -> [FetchedSharePair]
+  func capabilities() async throws -> WalletCapabilitiesResponse
   func deleteFromDevice() async throws
 }

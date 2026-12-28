@@ -10,6 +10,7 @@ import SwiftUI
 struct UseCaseScreen: View {
   @StateObject private var model: UseCaseViewModel
   @EnvironmentObject private var visibility: LogVisibility
+  @Environment(\.openURL) private var openURL
 
   init(model: @autoclosure @escaping () -> UseCaseViewModel) {
     _model = StateObject(wrappedValue: model())
@@ -30,9 +31,13 @@ struct UseCaseScreen: View {
       if !model.steps.isEmpty { StepsCard(steps: model.steps, id: id) }
       if let record = model.record {
         ResultCard(record: record, log: model.log, id: id)
-        Button("Share run") { model.share(visibility.choice) }
-          .buttonStyle(SecondaryButtonStyle())
-          .accessibilityIdentifier("\(id).share")
+        HStack(spacing: PortalSpace.m) {
+          if let page = model.transactionPage {
+            Button("Open in explorer") { openURL(page) }.accessibilityIdentifier("\(id).explorer")
+          }
+          Button("Share run") { model.share(visibility.choice) }.accessibilityIdentifier("\(id).share")
+        }
+        .buttonStyle(SecondaryButtonStyle())
       } else if !model.isRunning, let last = model.lastRun {
         lastRun(last)
       }
@@ -112,7 +117,9 @@ struct UseCaseScreen: View {
     switch input.type {
     case .network, .choice:
       ChoiceInputRow(label: input.title, options: model.options(for: input), selection: value)
-    case .text, .secret, .address, .amount, .json:
+    case .json:
+      JSONInputRow(label: input.title, text: value)
+    case .text, .secret, .address, .amount:
       TextInputRow(label: input.title, text: value, isSecret: input.type == .secret, isCode: [.address, .amount].contains(input.type))
     }
   }

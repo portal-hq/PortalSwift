@@ -46,7 +46,7 @@ final class SanityViewModelTests: XCTestCase {
     let suites = try suites()
     let run = suites.start(.quick)
     let model = SuiteRunViewModel(run: run, router: router)
-    XCTAssertEqual(model.parts.map(\.title), ["Normal account", "Smart account"])
+    XCTAssertEqual(model.parts.map(\.title), ["Normal account", "Smart account", "Read user"])
     XCTAssertEqual(model.parts.flatMap(\.cases).count, run.cases.count)
 
     model.open(run.cases[0])
