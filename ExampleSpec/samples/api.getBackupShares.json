@@ -1,11 +1,10 @@
 {
-  "madeUp": true,
   "shares": [
     {
       "id": "id",
-      "createdAt": "2026-12-29T00:00:00.000Z",
+      "createdAt": "2026-12-28T23:06:33.358Z",
       "status": "completed",
-      "backupMethod": "PASSWORD"
+      "backupMethod": "Password"
     }
   ]
 }

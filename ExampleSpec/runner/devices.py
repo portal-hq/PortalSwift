@@ -9,6 +9,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from test_users import TestUsers, describe
+
 # PortalSwift, or portal-android when this is its copy of the spec.
 REPO = Path(__file__).resolve().parent.parent.parent
 
@@ -26,6 +28,13 @@ def output_of(*command):
 
 class Device:
     """What the runner needs from a device. `_saved` reads a file of the app, one value on each line."""
+
+    def uninstall(self):
+        """Removes the app with everything it saved. There is no way around the check: on this device
+        a long-lived test user may have the only wallet it can send from."""
+        if kept := TestUsers().with_wallet_on(self):
+            raise DeviceError(f"{self.name} has the wallet of {' and '.join(map(describe, kept))}, so nothing here removes the app. Use another device")
+        self._uninstall()
 
     def runs(self, since):
         """The records of the runs that started after `since`, oldest first. A run that the app
@@ -66,6 +75,7 @@ class IOSSimulator(Device):
         if len(found) != 1:
             raise DeviceError(f"{len(found)} simulators are called {name}. Create one with: xcrun simctl create {name} 'iPhone 17'")
         self.name, self.id = found[0]["name"], found[0]["udid"]
+        self.lasting_id = self.id
 
     def install(self, app=None):
         """Installs a built app, or builds it first. The build is signed, because without
@@ -86,6 +96,9 @@ class IOSSimulator(Device):
             errors = [line for line in (result.stdout + result.stderr).splitlines() if "error:" in line]
             raise DeviceError("The build failed:\n" + "\n".join(errors[:20]))
         return products / "Build" / "Products" / "Debug-iphonesimulator" / "Portal Example.app"
+
+    def _uninstall(self):
+        output_of("xcrun", "simctl", "uninstall", self.id, self.app_id)
 
     def appearance(self):
         return output_of("xcrun", "simctl", "ui", self.id, "appearance").strip()
@@ -114,6 +127,8 @@ class AndroidEmulator(Device):
         """`name` is the name of the virtual device. Only emulators are used: a phone can hold a
         wallet that someone needs, and the app here has the same ID as the older one."""
         self.name = name
+        # The ID of an emulator is only its port, so another one can have it tomorrow.
+        self.lasting_id = name
         self.id = self._running() or self._start()
         self._check_clock()
 
@@ -158,6 +173,9 @@ class AndroidEmulator(Device):
             errors = [line for line in (result.stdout + result.stderr).splitlines() if line.startswith("e: ") or "error:" in line]
             raise DeviceError("The build failed:\n" + "\n".join(errors[:20]))
         return REPO / "example/build/outputs/apk/debug/example-debug.apk"
+
+    def _uninstall(self):
+        output_of(adb(), "-s", self.id, "uninstall", self.app_id)
 
     def appearance(self):
         return "dark" if "yes" in self._shell("cmd uimode night") else "light"

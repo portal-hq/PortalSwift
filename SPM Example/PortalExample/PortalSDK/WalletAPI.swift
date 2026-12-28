@@ -46,7 +46,8 @@ struct WalletAPI: WalletCalls {
       onDevice: portal.isWalletOnDevice(),
       backedUp: portal.isWalletBackedUp(),
       recoverable: portal.isWalletRecoverable(),
-      recoveryMethods: portal.availableRecoveryMethods().map(\.title)
+      recoveryMethods: portal.availableRecoveryMethods().map(\.title),
+      addresses: portal.client?.metadata.namespaces.addresses.reduce(into: [:]) { $0[$1.id] = $1.value } ?? [:]
     )
     // docs:end wallet-state
   }
@@ -107,6 +108,8 @@ struct WalletReport {
   let backedUp: Bool
   let recoverable: Bool
   let recoveryMethods: [String]
+  /// By the kind of network.
+  let addresses: [String: String]
 }
 
 /// The wallet calls the use cases need.

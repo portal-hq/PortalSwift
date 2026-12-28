@@ -5,7 +5,14 @@
   "SOLANA_SIGNATURE": "2smd9TtRShhQAQneoeQ2Ezbu62wQ5Jrg4atzW7kU8E98cigDEt5UVv18QRpcGVtinoiH5muMuDj3Ay3veJhF5a1b",
   "FAUCET_ASSETS": [
     { "network": "eip155:10143", "token": "MON", "amount": "1" },
+    { "network": "eip155:10143", "token": "USDC", "amount": "0.1" },
     { "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", "token": "SOL", "amount": "0.01" }
+  ],
+  "TREASURY_SENDS": [
+    {
+      "network": "bip122:000000000933ea01ad0ee984209779ba-p2wpkh", "address": "bip122.testnet",
+      "useCase": "send.bitcoin", "token": "BTC", "amount": "0.0001"
+    }
   ],
   "TRANSACTION_LOOKUPS": [
     { "name": "evm", "chain": "monad-testnet", "hash": "0x7a2ddf1031309d847f3e3b3fb13deebea6c4c8e02dbf7da33ef8717224939a29" },

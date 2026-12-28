@@ -25,6 +25,12 @@ final class LaunchOptionsTests: XCTestCase {
     XCTAssertEqual(launch.screenToOpen, "signing.personalSign")
   }
 
+  func testInputsCanBeSetForTheUseCaseThatOpens() {
+    let launch = LaunchOptions(values: ["pe.open": "send.asset", "pe.inputs": "to=0x1&token=USDC&note=a%20b%26c"])
+    XCTAssertEqual(launch.inputs, ["to": "0x1", "token": "USDC", "note": "a b&c"])
+    XCTAssertEqual(LaunchOptions(values: [:]).inputs, [:])
+  }
+
   func testAMissingOrWrongValueChangesNothing() {
     XCTAssertEqual(LaunchOptions(values: [:]).applied(to: AppOptions()), AppOptions())
     let wrong = LaunchOptions(values: ["pe.environment": "moon", "pe.enclave": "yes"])

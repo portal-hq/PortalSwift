@@ -12,7 +12,7 @@ import Foundation
 struct LaunchOptions {
   static let names = [
     "pe.environment", "pe.backupMode", "pe.accountAbstraction", "pe.signOut", "pe.enclave", "pe.presignatures",
-    "pe.preGeneratedWallet", "pe.logLevel", "pe.confirmRealFunds", "pe.askBeforeSigning", "pe.open"
+    "pe.preGeneratedWallet", "pe.logLevel", "pe.confirmRealFunds", "pe.askBeforeSigning", "pe.open", "pe.inputs"
   ]
 
   private let values: [String: String]
@@ -33,6 +33,13 @@ struct LaunchOptions {
 
   /// A use-case ID or a screen name.
   var screenToOpen: String? { values["pe.open"] }
+
+  /// Inputs of the use case it opens, like `to=0x1&token=USDC`. They replace the default ones.
+  var inputs: [String: String] {
+    var query = URLComponents()
+    query.percentEncodedQuery = values["pe.inputs"]
+    return (query.queryItems ?? []).reduce(into: [:]) { $0[$1.name] = $1.value }
+  }
 
   func applied(to options: AppOptions) -> AppOptions {
     var result = options

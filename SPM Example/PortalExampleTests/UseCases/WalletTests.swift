@@ -41,7 +41,7 @@ private struct FakeWalletCalls: WalletCalls {
   func createSolanaWallet() async throws -> String { "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU" }
 
   func walletReport() async throws -> WalletReport {
-    WalletReport(walletExists: true, onDevice: isOnDevice, backedUp: false, recoverable: false, recoveryMethods: [])
+    WalletReport(walletExists: true, onDevice: isOnDevice, backedUp: false, recoverable: false, recoveryMethods: [], addresses: [:])
   }
 
   func deleteFromDevice() async throws {}

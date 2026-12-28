@@ -65,7 +65,14 @@ def run(device, flows, values, output, needed=None):
             if error and name == needed:
                 process.terminate()
     process.wait()
-    password = values["PASSWORD"]
     if not errors:
-        raise MaestroError("Maestro ran no flow:\n" + "".join(lines[-15:]).replace(password, HIDDEN))
-    return {name: error and error.replace(password, HIDDEN) for name, error in errors.items()}
+        raise MaestroError("Maestro ran no flow:\n" + without_names("".join(lines[-15:]), values))
+    return {name: error and without_names(error, values) for name, error in errors.items()}
+
+
+def without_names(text, values):
+    """The name of a long-lived user is as private as its password."""
+    for name in ("PASSWORD", "USERNAME"):
+        if values[name]:
+            text = text.replace(values[name], HIDDEN)
+    return text

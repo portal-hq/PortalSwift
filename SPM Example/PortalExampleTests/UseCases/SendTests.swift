@@ -51,13 +51,16 @@ final class SendTests: XCTestCase {
 
   func testAnEmptyFaucetFailsButTheOthersAreStillAsked() async throws {
     transfers.emptyFaucets = ["eip155:10143"]
-    let record = try await run(FundWallet(assets: transfers, transactions: transfers))
+    let assets = """
+    [{ "network": "eip155:10143", "token": "MON", "amount": "1" }, { "network": "solana:devnet", "token": "SOL", "amount": "0.01" }]
+    """
+    let record = try await run(FundWallet(assets: transfers, transactions: transfers), inputs: ["assets": assets])
     XCTAssertEqual(record.outcome, .failed)
     XCTAssertEqual(record.steps.map(\.outcome), [.failed, .passed])
     XCTAssertEqual(
       record.reason?.hidden, "1 of 2 steps failed. 1 MON on eip155:10143: The faucet sent nothing: Daily limit reached"
     )
-    XCTAssertEqual(transfers.requests, ["receive 0.01 SOL on solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"])
+    XCTAssertEqual(transfers.requests, ["receive 0.01 SOL on solana:devnet"])
   }
 
   func testAnOutcomeIsKnownOnlyOnceTheNetworkHasDecided() throws {

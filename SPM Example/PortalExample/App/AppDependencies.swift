@@ -18,6 +18,7 @@ final class AppDependencies {
   let visibility = LogVisibility()
 
   private let spec: ExampleSpec
+  private let launch: LaunchOptions
   private let log: LogStore
   private let activity: ActivityLog
   private let config: () -> ConfigSnapshot
@@ -68,6 +69,7 @@ final class AppDependencies {
     self.log = log
     self.config = config
     self.build = build
+    self.launch = launch
     balances = BalanceStore(assets: AssetsAPI(connection: connection), log: log)
     activity = ActivityLog(log: log)
     let spec = try ExampleSpec(bundle: bundle)
@@ -240,7 +242,8 @@ extension AppDependencies {
   /// `changes` replace the default inputs.
   func useCase(_ id: String, inputs changes: [String: String] = [:]) -> UseCaseViewModel? {
     guard let entry = spec.catalog.entry(id) else { return nil }
-    let defaults = (try? spec.defaultInputs(for: entry, environment: settings.options.environment)) ?? [:]
+    var defaults = (try? spec.defaultInputs(for: entry, environment: settings.options.environment)) ?? [:]
+    if id == launch.screenToOpen { defaults.merge(launch.inputs) { $1 } }
     return UseCaseViewModel(
       entry: entry,
       groupTitle: spec.catalog.group(entry.group)?.title ?? "",

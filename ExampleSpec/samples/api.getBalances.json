@@ -1,11 +1,10 @@
 {
-  "madeUp": true,
   "balances": [
     {
       "contractAddress": "0x534b2f3a21130d7a60830c2df862319e593943a3",
-      "balance": "0.1",
-      "name": "USDC",
-      "symbol": "USDC"
+      "balance": "0.100000",
+      "name": null,
+      "symbol": null
     }
   ]
 }

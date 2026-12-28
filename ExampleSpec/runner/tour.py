@@ -19,8 +19,9 @@ from pathlib import Path
 
 import generate_flows
 import maestro
+from app_session import flow_values
 from devices import REPO, DeviceError, find_device
-from sanity import argument_parser, flow_values, new_folder, new_user
+from sanity import argument_parser, new_folder, new_user
 
 
 def main():

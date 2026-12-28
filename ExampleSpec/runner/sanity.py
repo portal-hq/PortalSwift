@@ -14,6 +14,9 @@
     --enclave, --presignatures, --no-pre-generated-wallet
                    change an SDK option. By default they are off, off and on, as in the app
 
+    sanity.py users setup <role>   makes a long-lived test user, or tops it up. See TEST_USERS.md
+    sanity.py doctor               checks what a run depends on
+
 Each run signs up its own users and leaves a folder in sanity-runs/ with report.md, report.json, the
 app's log and the screenshots. Sensitive values are left out. The backup password is made up for each
 run. Set SANITY_PASSWORD to choose it, for example to look at a wallet again later.
@@ -26,16 +29,18 @@ import argparse
 import os
 import secrets
 import sys
-import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 import generate_flows
 import maestro
 import report
+import treasury
+from app_session import SIGN_IN, SIGN_UP, AppSession, now, on_or_off
 from devices import DEVICES, OWN_PLATFORM, REPO, DeviceError, find_device
 from spec import Spec
+from test_users import TestUsers
 
 # How each drill must be reported.
 DRILLS = {
@@ -56,66 +61,73 @@ def new_folder(device, what):
     return REPO / "sanity-runs" / f"{datetime.now():%Y-%m-%d-%H%M%S}-{device.name.replace(' ', '-')}-{what}"
 
 
-def on_or_off(value):
-    return "on" if value else "off"
-
-
-def flow_values(device, options, user, password, account="normal"):
-    """What the flows read as ${NAME}."""
-    return {
-        "APP_ID": device.app_id,
-        "ENVIRONMENT": options.environment,
-        "BACKUP_MODE": options.backup_mode,
-        "ACCOUNT_ABSTRACTION": on_or_off(account == "smart"),
-        "ENCLAVE": on_or_off(options.enclave),
-        "PRESIGNATURES": on_or_off(options.presignatures),
-        "PRE_GENERATED_WALLET": on_or_off(options.pre_generated_wallet),
-        "USERNAME": user,
-        "PASSWORD": password,
-    }
+def flow_of(use_case):
+    return f"{use_case['group']}/{use_case['id']}.yaml"
 
 
 def run_part(part, spec, device, options, password, folder):
     """One user's part of a suite."""
-    suite, only = options.suite, options.only
-    user = new_user(device) if part.needs_user else ""
-    print(f"{part.title}{f', as {user}' if user else ''}")
-    values = flow_values(device, options, user, password, part.account)
     ids = [use_case["id"] for use_case in part.use_cases]
     if part.role:
-        return [report.Case(id, part.title, "notRun", f"There is no {part.role} user. See TEST_USERS.md") for id in ids]
-    menus = list(spec.groups()) if suite in ("quick", "full") and part.account == "normal" and not only else []
-    if part.journey:
-        flows = [f"journeys/{part.journey}.yaml"]
+        user = TestUsers().find(part.role, options.platform, options.environment, options.backup_mode)
+        if user is None:
+            print(part.title)
+            return [report.Case(id, part.title, "notRun", f"There is no {part.role} user. See TEST_USERS.md") for id in ids]
+        name, username, password = f"{part.role} user", user["username"], user["password"]
     else:
-        flows = ["shared/sign-up.yaml"] if part.needs_user else []
-        flows += [f"{use_case['group']}/{use_case['id']}.yaml" for use_case in part.use_cases]
-        flows += [f"menus/{group}.yaml" for group in menus]
+        name = username = new_user(device) if part.needs_user else ""
+    print(f"{part.title}{f', as {name}' if name and not part.role else ''}")
+    pictures = folder / "screenshots" / part.title.replace(" ", "-").replace(",", "").lower()
+    session = AppSession(device, options, username, password, part.account, pictures)
 
-    started = now()
-    with tempfile.TemporaryDirectory() as output:
-        errors = maestro.run(device, [generate_flows.FLOWS / flow for flow in flows], values, Path(output), needed="sign-up")
-        maestro.keep_pictures(Path(output), folder / "screenshots" / part.title.replace(" ", "-").replace(",", "").lower())
-
-    records = device.runs(started)
     if part.journey:
-        cases = report.judge_journey(ids, part.title, records, errors.get(f"journey-{part.journey}"))
-    elif errors.get("sign-up"):
-        reason = device.last_error(started) or errors["sign-up"]
-        cases = [report.Case(id, part.title, "notRun", f"Sign-up failed: {reason}") for id in ids]
+        result = session.run([f"journeys/{part.journey}.yaml"])
+        cases = report.judge_journey(ids, part.title, result.records, result.errors.get(f"journey-{part.journey}"))
     else:
-        cases = report.judge_alone(ids, part.title, records, errors)
-        for menu in (f"menu-{group}" for group in menus):
-            error = errors.get(menu, "The test didn't run")
-            cases.append(report.Case(menu, "Menus", "failed" if error else "passed", error or ""))
+        cases = run_alone(part, spec, session)
     for case in cases:
-        case.user = user
+        case.user = name
     return cases
 
 
-def now():
-    """In the format of the app's own files."""
-    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+def run_alone(part, spec, session):
+    """The use cases of one user that don't need each other, and the menus once in each suite."""
+    options, ids = session.options, [use_case["id"] for use_case in part.use_cases]
+    menus = list(spec.groups()) if options.suite in ("quick", "full") and part.title == "Normal account" and not options.only else []
+    start = SIGN_IN if part.role else SIGN_UP
+    flows = [start] if part.needs_user else []
+    flows += [flow_of(use_case) for use_case in part.use_cases] + [f"menus/{group}.yaml" for group in menus]
+    records, errors, unfunded = [], {}, {}
+    if sends := treasury.sends_for(part.use_cases, options.environment):
+        # The user needs its addresses before anyone can send to them.
+        records, errors, unfunded = fund_from_treasury(part.use_cases, sends, flows[:2], spec, session)
+        flows = [SIGN_IN] + flows[2:]
+        flows = [flow for flow in flows if flow not in {flow_of(spec.use_cases[id]) for id in unfunded}]
+    if not errors.get("sign-up"):
+        result = session.run(flows)
+        records, errors = records + result.records, errors | result.errors
+    if error := errors.get("sign-up") or errors.get("sign-in"):
+        return [report.Case(id, part.title, "notRun", f"Sign-in failed: {session.device.last_error(session.started) or error}") for id in ids]
+    cases = report.judge_alone([id for id in ids if id not in unfunded], part.title, records, errors)
+    cases += [report.Case(id, part.title, "notRun", reason) for id, reason in unfunded.items()]
+    for menu in (f"menu-{group}" for group in menus):
+        error = errors.get(menu, "The test didn't run")
+        cases.append(report.Case(menu, "Menus", "failed" if error else "passed", error or ""))
+    return cases
+
+
+def fund_from_treasury(use_cases, sends, start, spec, session):
+    """Creates the user of a part, and has the treasury send it what the faucet doesn't give. Returns
+    what ran, and the use cases that can't run with the reason."""
+    first = session.run([*start, flow_of(spec.use_cases["wallet.state"])])
+    if first.problem:
+        return first.records, first.errors, {}
+    addresses = first.value_of("wallet.state")["addresses"]
+    recover = flow_of(spec.use_cases["backup.password.recover"])
+    problems = treasury.hand_over(sends, addresses, session.device, session.options, recover)
+    return first.records, first.errors, {
+        use_case["id"]: reason for network, reason in problems.items() for use_case in use_cases if f"funds:{network}" in use_case["requires"]
+    }
 
 
 def facts(cases, device, seconds):
@@ -163,6 +175,14 @@ def argument_parser(description):
 
 
 def main():
+    if sys.argv[1:2] == ["users"]:
+        import setup_users
+
+        return setup_users.main(sys.argv[2:])
+    if sys.argv[1:2] == ["doctor"]:
+        import doctor
+
+        return doctor.main(sys.argv[2:])
     parser = argument_parser(__doc__)
     parser.add_argument("--suite", choices=["smoke", "quick", "full", "selftest"], default="full")
     parser.add_argument("--only", nargs="+", default=[])

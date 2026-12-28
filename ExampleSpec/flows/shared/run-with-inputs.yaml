@@ -1,0 +1,17 @@
+# Created by Ahmed Ragab
+# Runs one use case with other inputs than its default ones. INPUTS is like "to=0x1&token=USDC".
+appId: ${APP_ID}
+name: run-with-inputs
+---
+- launchApp:
+    arguments:
+      pe.open: "${USE_CASE}"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.${USE_CASE}.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.${USE_CASE}.run" }
+- extendedWaitUntil: { visible: { id: "usecase.${USE_CASE}.done" }, timeout: 200000 }
+- assertVisible: { id: "usecase.${USE_CASE}.passed" }
