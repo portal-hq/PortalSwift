@@ -24,6 +24,8 @@ final class LogsViewModelTests: XCTestCase {
   }
 
   override func tearDown() async throws {
+    // The store still writes for a moment, and it stops a debug build when its folder is gone.
+    _ = await store.entries()
     try? FileManager.default.removeItem(at: folder)
   }
 
