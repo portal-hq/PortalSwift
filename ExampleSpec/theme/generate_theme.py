@@ -88,22 +88,21 @@ def kotlin(theme):
     def argb(value):
         return f"Color(0x{value[6:]}{value[:6]})"
 
+    def joined(items):
+        return ",\n".join(f"  {item}" for item in items)
+
     lines = [
         HEADER, "",
         "package io.portal.android.example.designsystem", "",
         "import androidx.compose.ui.graphics.Color",
         "import androidx.compose.ui.unit.dp", "",
-        "class PortalColors(",
+        "class PortalColors(", joined(f"val {name}: Color" for name, _, _ in theme["colors"]), ")",
     ]
-    lines += [f"    val {name}: Color," for name, _, _ in theme["colors"]]
-    lines.append(")")
     for mode, index in (("Light", 1), ("Dark", 2)):
-        lines += ["", f"val Portal{mode}Colors = PortalColors("]
-        lines += [f"    {color[0]} = {argb(color[index])}," for color in theme["colors"]]
-        lines.append(")")
+        lines += ["", f"val Portal{mode}Colors = PortalColors(", joined(f"{color[0]} = {argb(color[index])}" for color in theme["colors"]), ")"]
     for group in ("Space", "Radius", "Size"):
         lines += ["", f"object Portal{group} {{"]
-        lines += [f"    val {name} = {value}.dp" for name, value in theme[group]]
+        lines += [f"  val {name} = {value}.dp" for name, value in theme[group]]
         lines.append("}")
     return "\n".join(lines) + "\n"
 
