@@ -39,6 +39,8 @@ cd Example
 pod install
 ```
 
+The SPM example app (`SPM Example/SPM Example.xcodeproj`) needs Xcode 26.2 or later, because its `Package.resolved` pins packages that require Swift 6.2.3. This applies only to that app: apps that use the SDK do not read that file.
+
 ## Next Steps
 
 Follow our docs [here](https://docs.portalhq.io/swift-pod/portalswift) to get started!
