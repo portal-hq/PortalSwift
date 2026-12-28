@@ -87,6 +87,14 @@ final class UseCaseViewModel: ObservableObject {
     return networks.first { $0.id == chainID }?.page(ofTransaction: hash)
   }
 
+  /// What an eject returned. The real values are only in memory, so a run from before the app was
+  /// closed has none.
+  var ejectedKeys: [EjectedKey] {
+    struct Result: Decodable { let keys: [EjectedKey] }
+    guard entry.risk == .oneWay, record?.outcome == .passed, let json = record?.json?.text(showingSensitive: true) else { return [] }
+    return (try? JSONDecoder().decode(Result.self, from: Data(json.utf8)))?.keys ?? []
+  }
+
   /// Starts the run, or asks for the password first. A locked use case ends as "Not run", so it
   /// doesn't ask.
   func run() {

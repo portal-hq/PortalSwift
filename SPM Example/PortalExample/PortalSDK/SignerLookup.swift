@@ -55,6 +55,11 @@ extension SigningAPI {
     return address
   }
 
+  /// The Ethereum address of a public key: the last 20 bytes of its hash.
+  func address(ofPublicKey publicKey: String) async throws -> String {
+    try await "0x" + keccak(Data(hexText: publicKey)).hexText.suffix(40)
+  }
+
   /// The hash a wallet signs for this content.
   private func hash(of content: SignedContent) async throws -> Data {
     switch content {

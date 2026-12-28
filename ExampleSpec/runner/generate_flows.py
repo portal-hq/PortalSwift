@@ -69,10 +69,15 @@ def use_case_flow(use_case):
 
 def journey_flow(journey, spec):
     steps = "- runFlow: ../shared/sign-up.yaml\n"
+    # Home stays where it was left, so a group above the last one is found by scrolling up.
+    order = [group["id"] for section in spec.catalog["sections"] for group in section["groups"]]
+    last = 0
     for number, id in enumerate(journey["useCases"], 1):
         use_case = spec.use_cases[id]
+        group = use_case["group"]
         steps += f"\n# {number}. {use_case['title']}\n"
-        steps += find(f"group.{use_case['group']}") + tap(f"group.{use_case['group']}")
+        steps += find(f"group.{group}", "UP" if order.index(group) < last else "DOWN") + tap(f"group.{group}")
+        last = order.index(group)
         steps += find(f"usecase.{id}.row") + tap(f"usecase.{id}.row")
         steps += run(use_case, f"{number:02d}-{id}")
         steps += tap("nav.back") * 2

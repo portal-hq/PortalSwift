@@ -11,6 +11,8 @@ struct SuitePart {
   let isAccountAbstracted: Bool
   /// The prepared test user that runs it. `nil` when a new user does.
   var role: String?
+  /// The SDK options it runs with. `nil` for the ones that are set.
+  var settings: Journey.Settings?
   let entries: [CatalogEntry]
   /// In a journey each use case needs the one before it, so the first that doesn't pass ends it.
   let isJourney: Bool
@@ -25,8 +27,11 @@ extension Catalog {
   /// What a suite runs: its journeys, then the use cases it runs on their own. Some of those need
   /// a normal account, some a smart one and some a prepared user, so they are split between users.
   func parts(of suite: Suite) -> [SuitePart] {
-    let journeys = journeys.filter { $0.suites.contains(suite) }.map {
-      SuitePart(title: $0.title, isAccountAbstracted: $0.account == .smart, entries: $0.useCases.compactMap(entry), isJourney: true)
+    let journeys = journeys.filter { $0.suites.contains(suite) && $0.platforms?.contains("ios") != false }.map {
+      SuitePart(
+        title: $0.title, isAccountAbstracted: $0.account == .smart, settings: $0.settings,
+        entries: $0.useCases.compactMap(entry), isJourney: true
+      )
     }
     let all = useCases.filter { !suite.included.isDisjoint(with: $0.suites) && $0.platforms.ios == .available }
     let prepared = Dictionary(grouping: all.filter { $0.role != nil }) { $0.role ?? "" }

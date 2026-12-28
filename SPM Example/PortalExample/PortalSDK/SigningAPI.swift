@@ -148,4 +148,5 @@ protocol SigningCalls {
   func signer(of signature: String, over content: SignedContent) async throws -> String
   /// The address the wallet's signatures come from.
   func signingAddress(chainID: String) async throws -> String
+  func address(ofPublicKey publicKey: String) async throws -> String
 }

@@ -9,6 +9,7 @@ import SwiftUI
 
 struct UseCaseScreen: View {
   @StateObject private var model: UseCaseViewModel
+  @State private var isShowingKeys = false
   @EnvironmentObject private var visibility: LogVisibility
   @Environment(\.openURL) private var openURL
 
@@ -31,6 +32,11 @@ struct UseCaseScreen: View {
       if !model.steps.isEmpty { StepsCard(steps: model.steps, id: id) }
       if let record = model.record {
         ResultCard(record: record, log: model.log, id: id)
+        if !model.ejectedKeys.isEmpty {
+          Button("Show private keys") { isShowingKeys = true }
+            .buttonStyle(SecondaryButtonStyle())
+            .accessibilityIdentifier("\(id).keys")
+        }
         HStack(spacing: PortalSpace.m) {
           if let page = model.transactionPage {
             Button("Open in explorer") { openURL(page) }.accessibilityIdentifier("\(id).explorer")
@@ -47,6 +53,7 @@ struct UseCaseScreen: View {
       source
     }
     .sheet(item: $model.fileToShare) { ShareSheet(file: $0) }
+    .sheet(isPresented: $isShowingKeys) { PrivateKeySheet(keys: model.ejectedKeys) }
     .sheet(item: $model.missingSecret) { input in
       PasswordSheet { model.run(with: $0, for: input) }
     }

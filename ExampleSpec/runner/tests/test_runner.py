@@ -5,6 +5,7 @@
 """
 
 import copy
+import itertools
 import sys
 import tempfile
 import unittest
@@ -19,6 +20,7 @@ import maestro
 import report
 import samples
 import sanity
+from app_session import AppSession
 from spec import Spec
 
 
@@ -125,11 +127,47 @@ class SpecTests(unittest.TestCase):
             if use_case["risk"] == "mainnet":
                 self.assertLessEqual(set(use_case["suites"]) | set(journeys.get(use_case["id"], [])), {"mainnet"}, use_case["id"])
 
+    def test_a_journey_runs_only_where_its_cases_exist(self):
+        journeys = {platform: {part.journey for part in self.spec.parts("assisted", platform)} for platform in devices.DEVICES}
+        self.assertLessEqual({"B5", "B6"}, journeys["ios"] - journeys["android"], "iCloud")
+        self.assertLessEqual({"E1", "E2"}, journeys["android"] - journeys["ios"], "Eject with a passkey")
+
+    def test_the_backup_journeys_mix_every_pair_of_settings(self):
+        for platform in devices.DEVICES:
+            parts = self.spec.parts("full", platform) + self.spec.parts("assisted", platform)
+            mixes = [part.settings | {"smart": part.account == "smart"} for part in parts if part.settings]
+            for one, other in itertools.combinations(mixes[0], 2):
+                self.assertEqual(len({(mix[one], mix[other]) for mix in mixes}), 4, f"{one} and {other} on {platform}")
+
+    def test_a_journey_finds_the_next_group_in_the_right_direction(self):
+        """Home stays where it was left, and Backup is above the QA lab."""
+        flow = generate_flows.flows(self.spec)["journeys/B1.yaml"]
+        self.assertIn('{ id: "group.qa" }, direction: DOWN', flow)
+        self.assertIn('{ id: "group.backup" }, direction: UP', flow)
+
     def test_the_drills_need_no_user(self):
         for platform in devices.DEVICES:
             (part,) = self.spec.parts("selftest", platform)
             self.assertFalse(part.needs_user)
             self.assertEqual({use_case["id"] for use_case in part.use_cases}, set(sanity.DRILLS))
+
+
+class SettingsTests(unittest.TestCase):
+    def test_a_journey_wins_over_the_command_line(self):
+        options = mock.Mock(enclave=True, presignatures=True, pre_generated_wallet=True, only=[])
+        session = AppSession(mock.MagicMock(platform="ios"), options, "name", "pass", settings={"enclave": False})
+        with mock.patch.object(maestro, "run", return_value={}) as run:
+            session.run(["journeys/B1.yaml"])
+        values = run.call_args.args[2]
+        self.assertEqual((values["ENCLAVE"], values["PRESIGNATURES"]), ("off", "on"))
+
+    def test_the_report_shows_both_values_of_a_setting(self):
+        def case(enclave):
+            config = {"options": {"useEnclave": enclave, "usePresignatures": False}}
+            return mock.Mock(record={"config": config})
+
+        facts = dict(sanity.facts([case(True), case(False)], mock.Mock(), 1))
+        self.assertEqual((facts["Enclave"], facts["Presignatures"]), ("off and on", "off"))
 
 
 class SampleTests(unittest.TestCase):

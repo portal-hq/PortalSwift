@@ -7,18 +7,21 @@
 
 import PortalSwift
 
-/// Backing the wallet up with a password, and recovering it.
+/// Backing the wallet up, and recovering it. It is the same for every method.
 struct BackupAPI: BackupCalls {
   let connection: PortalConnection
 
-  /// Encrypts the backup share with the password. The backup isn't complete until `complete` runs.
-  func backUp(password: String) async throws -> PortalBackupWalletResult {
+  /// Encrypts the backup share. The key goes where the method says, like the user's iCloud. Only a
+  /// password backup takes a password. The backup isn't complete until `complete` runs.
+  func backUp(with method: BackupMethods, password: String?) async throws -> PortalBackupWalletResult {
     let portal = try await connection.portal()
 
-    // docs:start back-up-with-password
-    try portal.setPassword(password)
-    let backup = try await portal.backupWalletWithResult(.Password)
-    // docs:end back-up-with-password
+    // docs:start back-up
+    if let password {
+      try portal.setPassword(password)
+    }
+    let backup = try await portal.backupWalletWithResult(method)
+    // docs:end back-up
 
     return backup
   }
@@ -39,17 +42,37 @@ struct BackupAPI: BackupCalls {
   }
 
   /// Brings the wallet back to this device. `cipherText` is `nil` when Portal keeps it.
-  func recover(password: String, cipherText: String?) async throws -> RecoveredWallet {
+  func recover(with method: BackupMethods, password: String?, cipherText: String?) async throws -> RecoveredWallet {
     let portal = try await connection.portal()
 
-    // docs:start recover-with-password
-    try portal.setPassword(password)
-    let addresses = try await portal.recoverWallet(.Password, withCipherText: cipherText)
+    // docs:start recover
+    if let password {
+      try portal.setPassword(password)
+    }
+    let addresses = try await portal.recoverWallet(method, withCipherText: cipherText)
     let isOnDevice = try await portal.isWalletOnDevice()
-    // docs:end recover-with-password
+    // docs:end recover
 
     await connection.refreshWallet()
     return RecoveredWallet(ethereum: addresses.ethereum, solana: addresses.solana, onDevice: isOnDevice)
+  }
+
+  /// For a user from before Portal had Solana: adds the Solana wallet, and backs both wallets up.
+  func addSolanaAndBackUp(with method: BackupMethods, password: String?) async throws -> (solana: String, backup: PortalBackupWalletResult) {
+    let portal = try await connection.portal()
+
+    // docs:start add-solana-and-back-up
+    if let password {
+      try portal.setPassword(password)
+    }
+    let result = try await portal.generateSolanaWalletAndBackupShares(method)
+    // docs:end add-solana-and-back-up
+
+    // This call doesn't say which backup shares it made, so they are read from the client.
+    let shares = try await portal.api.getClient().wallets.flatMap(\.backupSharePairs).filter { $0.backupMethod == method }
+    return (result.solanaAddress, PortalBackupWalletResult(
+      cipherText: result.cipherText, backupSharePairIds: shares.map(\.id), storageCallback: result.storageCallback
+    ))
   }
 
   /// The user's client as Portal has it right now. It says which backup is the active one.
@@ -66,8 +89,9 @@ struct RecoveredWallet {
 
 /// The backup calls the use cases need.
 protocol BackupCalls {
-  func backUp(password: String) async throws -> PortalBackupWalletResult
+  func backUp(with method: BackupMethods, password: String?) async throws -> PortalBackupWalletResult
   func complete(_ backup: PortalBackupWalletResult) async throws -> Bool
-  func recover(password: String, cipherText: String?) async throws -> RecoveredWallet
+  func recover(with method: BackupMethods, password: String?, cipherText: String?) async throws -> RecoveredWallet
+  func addSolanaAndBackUp(with method: BackupMethods, password: String?) async throws -> (solana: String, backup: PortalBackupWalletResult)
   func client() async throws -> ClientResponse
 }

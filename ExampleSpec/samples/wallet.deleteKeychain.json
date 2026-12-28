@@ -5,5 +5,14 @@
   "recoverable": true,
   "recoveryMethods": [
     "Password"
-  ]
+  ],
+  "addresses": {
+    "bip122.mainnet": "bc1qjxrncaz57j6szv7fhyqffsk37nj4mxwywktc9e",
+    "bip122.testnet": "tb1qjxrncaz57j6szv7fhyqffsk37nj4mxwyysst72",
+    "eip155": "0x3da4599afccc71335681098cf7a8e9909100eb46",
+    "solana": "7ZwmwHDaLnhgrFkikdnB8rfiiw2sTTQqXmWe7ufKYcQ4",
+    "stellar": "GBQZNJBW42ABWSWWIH2E3WMGMBEI7JFGQWPF66H7KJVHKVSSRHL53X66",
+    "tron": "TFb96zyKqxC6JTorf4HBVoWATfbhPo5xVt",
+    "xrpl": "rNG7zBtvR4gSdKyfFa7woURcHhvuMdkrW2"
+  }
 }

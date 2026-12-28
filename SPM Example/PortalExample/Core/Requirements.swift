@@ -21,6 +21,8 @@ struct AppState: Equatable {
   var isWalletOnDevice = false
   /// The methods it can be recovered with, by name.
   var backupMethods: [String] = []
+  /// False when the build has no Firebase file.
+  var isFirebaseSetUp = true
   var osMajorVersion = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
 }
 
@@ -41,6 +43,7 @@ enum Requirement: Equatable {
   case abstractedAccount, normalAccount
   case osVersion(Int)
   case backup(method: String)
+  case firebase
   /// Needs that only a run can settle: funds, or a prepared test user.
   case funds(chainID: String), role(String)
 
@@ -61,10 +64,16 @@ enum Requirement: Equatable {
     case .abstractedAccount: return "Smart account"
     case .normalAccount: return "Normal account"
     case let .osVersion(version): return "iOS \(version)"
-    case let .backup(method): return "\(method.asLabel) backup"
+    case let .backup(method): return "\(Self.name(ofMethod: method)) backup"
+    case .firebase: return "Firebase"
     case .funds: return "Funds"
     case let .role(role): return "\(role.capitalized) user"
     }
+  }
+
+  /// The method as people know it. The catalog writes it in one word.
+  private static func name(ofMethod method: String) -> String {
+    ["icloud": "iCloud", "googleDrive": "Google Drive", "passkeyPrf": "Passkey PRF"][method] ?? method.asLabel
   }
 
   var isFunds: Bool {
@@ -89,7 +98,8 @@ enum Requirement: Equatable {
     case let .osVersion(version): return met(state.osMajorVersion >= version, else: "Needs iOS \(version)")
     case let .backup(method):
       let hasBackup = state.backupMethods.contains { $0.filter { $0 != " " }.caseInsensitiveCompare(method) == .orderedSame }
-      return met(hasBackup, else: state.hasWallet ? "Needs a \(method.asLabel.lowercased()) backup" : noWallet)
+      return met(hasBackup, else: state.hasWallet ? "Needs a backup with \(Self.name(ofMethod: method))" : noWallet)
+    case .firebase: return met(state.isFirebaseSetUp, else: "Firebase isn't set up")
     case .funds, .role: return .unknown
     }
   }
@@ -111,6 +121,7 @@ extension Requirement: Decodable {
     case ("walletOnDevice", nil): self = .walletOnDevice
     case ("aaClient", nil): self = .abstractedAccount
     case ("nonAaClient", nil): self = .normalAccount
+    case ("firebase", nil): self = .firebase
     case let ("backup", method?): self = .backup(method: method)
     case let ("funds", chainID?): self = .funds(chainID: chainID)
     case let ("role", role?): self = .role(role)

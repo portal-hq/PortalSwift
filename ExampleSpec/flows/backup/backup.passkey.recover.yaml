@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: backup.passkey.recover
+---
+- launchApp:
+    arguments:
+      pe.open: "backup.passkey.recover"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.backup.passkey.recover.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.backup.passkey.recover.run" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.passkey.recover.done" }, timeout: 260000 }
+- takeScreenshot: backup.passkey.recover
+- assertVisible: { id: "usecase.backup.passkey.recover.passed" }

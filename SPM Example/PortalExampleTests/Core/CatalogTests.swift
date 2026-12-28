@@ -26,7 +26,9 @@ final class CatalogTests: XCTestCase {
 
   func testEveryAvailableUseCaseHasCodeAndEveryCodeHasAnEntry() throws {
     let available = try spec.get().catalog.useCases.filter { $0.platforms.ios == .available }.map(\.id)
-    let withCode = AppDependencies.useCases(PortalConnection(), CipherTextStore { throw NotSignedIn() }).map(\.id)
+    let withCode = AppDependencies.useCases(
+      PortalConnection(), server: CipherTextStore { throw NotSignedIn() }, sdkOptions: SDKOptionsInUse(options: { AppOptions() }, lines: { [] })
+    ).map(\.id)
     XCTAssertEqual(Set(available), Set(withCode))
   }
 

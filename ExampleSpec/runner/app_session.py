@@ -10,6 +10,8 @@ from pathlib import Path
 import maestro
 from generate_flows import FLOWS
 
+# What the flows call the settings of a journey.
+SETTINGS = {"enclave": "ENCLAVE", "presignatures": "PRESIGNATURES", "preGeneratedWallet": "PRE_GENERATED_WALLET"}
 SIGN_UP, SIGN_IN = "shared/sign-up.yaml", "shared/sign-in.yaml"
 
 
@@ -70,12 +72,15 @@ class AppSession:
     account: str = "normal"
     # Where the pictures go. None keeps none.
     pictures: Path = None
+    # The SDK options of a journey, which win over the ones of the command line.
+    settings: dict = None
     started: str = field(default_factory=now)
 
     def run(self, flows, **more):
         """Runs flows in order. `more` adds values that they read. A failed sign-in stops them."""
         started = now()
-        values = flow_values(self.device, self.options, self.username, self.password, self.account) | more
+        values = flow_values(self.device, self.options, self.username, self.password, self.account)
+        values |= {SETTINGS[name]: on_or_off(value) for name, value in (self.settings or {}).items()} | more
         needed = Path(flows[0]).stem if flows[0] in (SIGN_UP, SIGN_IN) else None
         with tempfile.TemporaryDirectory() as output:
             errors = maestro.run(self.device, [FLOWS / flow for flow in flows], values, Path(output), needed)

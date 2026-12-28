@@ -56,6 +56,8 @@ final class PortalConnection: ObservableObject, WalletStatus {
   var onSessionInvalidated: () -> Void = {}
 
   private var current: Portal?
+  /// When the current `Portal` was created. It reads the SDK options only then.
+  private(set) var connectedAt = Date.distantFuture
   private var invalidation: PortalSessionInvalidationHandle?
   /// Where Google and passkey prompts appear. It doesn't exist yet when a saved session is
   /// restored at launch, so it is applied again once it does.
@@ -68,6 +70,7 @@ final class PortalConnection: ObservableObject, WalletStatus {
   }
 
   func connect(with credential: PortalCredentialSource, setup: PortalSetup) throws {
+    connectedAt = Date()
     let portal = try makePortal(credential, setup)
     try registerBackupMethods(on: portal, setup)
     approveEverySignature(on: portal)

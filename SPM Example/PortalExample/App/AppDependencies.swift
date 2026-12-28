@@ -75,7 +75,12 @@ final class AppDependencies {
     let spec = try ExampleSpec(bundle: bundle)
     self.spec = spec
     runner = UseCaseRunner(
-      useCases: Self.useCases(connection, cipherTexts),
+      useCases: Self.useCases(connection, server: cipherTexts, sdkOptions: SDKOptionsInUse(
+        options: { @MainActor in settings.options },
+        lines: { @MainActor [connection] in
+          await log.entries().filter { $0.source == .sdk && $0.date >= connection.connectedAt }.map(\.message.hidden)
+        }
+      )),
       journal: RunJournal(folder: .applicationSupportDirectory.appendingPathComponent("Runs")),
       masker: masker,
       log: log,
@@ -87,7 +92,7 @@ final class AppDependencies {
       runner: runner,
       session: session,
       appState: appState,
-      inputs: { try spec.defaultInputs(for: $0, environment: settings.options.environment) },
+      inputs: { try spec.defaultInputs(for: $0, environment: settings.options.environment, username: session.signIn?.user.username) },
       config: config,
       log: log
     )
@@ -106,9 +111,10 @@ final class AppDependencies {
   }
 
   /// Every use case that has code. The catalog says where each one appears.
-  static func useCases(_ connection: PortalConnection, _ cipherTexts: CipherTextStoring) -> [UseCase] {
+  static func useCases(
+    _ connection: PortalConnection, server: CipherTextStoring & EjectPermitting, sdkOptions: SDKOptionsInUse
+  ) -> [UseCase] {
     let wallet = WalletAPI(connection: connection)
-    let backups = BackupAPI(connection: connection)
     let signing = SigningAPI(connection: connection)
     let assets = AssetsAPI(connection: connection)
     let transactions = TransactionsAPI(connection: connection)
@@ -118,8 +124,6 @@ final class AppDependencies {
       CreateSolanaWallet(wallet: wallet),
       ReadWalletState(wallet: wallet),
       DeleteKeychain(wallet: wallet),
-      PasswordBackup(backups: backups, cipherTexts: cipherTexts),
-      PasswordRecover(backups: backups, cipherTexts: cipherTexts),
       ReceiveTestnet(assets: assets),
       FundWallet(assets: assets, transactions: transactions),
       SendAsset(id: "send.asset", assets: assets, transactions: transactions),
@@ -137,6 +141,8 @@ final class AppDependencies {
       SignUserOperation(signing: signing)
     ]
       + portalAPIUseCases(assets: assets, transactions: transactions, wallet: wallet)
+      + backupUseCases(connection, server: server, signing: signing)
+      + [sdkOptions]
       + Drill.all
   }
 
@@ -159,7 +165,8 @@ final class AppDependencies {
           isAccountAbstracted: wallet.isAccountAbstracted,
           hasWallet: !wallet.addresses.isEmpty,
           isWalletOnDevice: wallet.isOnDevice,
-          backupMethods: wallet.backupMethods
+          backupMethods: wallet.backupMethods,
+          isFirebaseSetUp: FirebaseAccount.isSetUp
         )
       }
       .assign(to: &appState.$state)
@@ -242,7 +249,9 @@ extension AppDependencies {
   /// `changes` replace the default inputs.
   func useCase(_ id: String, inputs changes: [String: String] = [:]) -> UseCaseViewModel? {
     guard let entry = spec.catalog.entry(id) else { return nil }
-    var defaults = (try? spec.defaultInputs(for: entry, environment: settings.options.environment)) ?? [:]
+    var defaults = (try? spec.defaultInputs(
+      for: entry, environment: settings.options.environment, username: session.signIn?.user.username
+    )) ?? [:]
     if id == launch.screenToOpen { defaults.merge(launch.inputs) { $1 } }
     return UseCaseViewModel(
       entry: entry,

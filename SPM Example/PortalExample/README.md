@@ -17,11 +17,12 @@ Everything that calls Portal is in `PortalSDK/`, one file for each feature. Thes
 | `PortalSDK/PortalConnection.swift` | Creating the `Portal` object, with its options |
 | `PortalSDK/WalletAPI.swift` | Creating a wallet, reading its state, removing it from the device |
 | `PortalSDK/SigningAPI.swift` | Signing messages, typed data, hashes, transactions and user operations |
-| `PortalSDK/BackupAPI.swift` | Backing up and recovering with a password |
+| `PortalSDK/BackupAPI.swift` | Backing up and recovering, with every backup method |
+| `PortalSDK/EjectAPI.swift` | Taking the private keys out of Portal |
 | `PortalSDK/AssetsAPI.swift` | Balances, tokens, NFTs and the testnet faucet |
 | `PortalSDK/SDKLogs.swift` | Receiving the SDK's log lines |
 
-`DemoBackend/DemoBackendClient.swift` stands in for your own server, which creates a Portal client for each user and gives your app its key.
+`DemoBackend/DemoBackendClient.swift` stands in for your own server, which creates a Portal client for each user and gives your app its key. `Auth/FirebaseAccount.swift` is the Firebase account that a Firebase backup needs.
 
 In the app, every use case names its SDK call and its source file at the bottom of the screen.
 
@@ -69,7 +70,7 @@ On the first screen, choose a name and tap **Sign up**, or tap **Skip for now** 
 
 1. Add an entry to `ExampleSpec/catalog.json`. The format is in `ExampleSpec/catalog.schema.json`.
 2. Add the SDK call to a file in `PortalSDK/`, and to the protocol at the end of that file.
-3. Add a type to `UseCases/` that calls it and returns the result. `UseCases/Wallet/CreateWallet.swift` is the shortest example. If it takes more than one step, wrap each in `run.step`, as in `UseCases/Backup/PasswordBackup.swift`.
+3. Add a type to `UseCases/` that calls it and returns the result. `UseCases/Wallet/CreateWallet.swift` is the shortest example. If it takes more than one step, wrap each in `run.step`, as in `UseCases/Backup/BackUpWallet.swift`.
 4. Add it to the list in `App/AppDependencies.swift`.
 5. Save a sample of its result in `ExampleSpec/samples/`, named after its ID. A test tries the checks on it, so a misspelled field is found before anyone runs the app.
 6. Run `python3 ExampleSpec/runner/generate_flows.py`, which writes its UI test.

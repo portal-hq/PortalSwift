@@ -13,10 +13,18 @@ import XCTest
 final class BackupTests: XCTestCase {
   private let password = ["password": "correct horse"]
 
+  private func backUp(_ backups: BackupCalls, _ cipherTexts: CipherTextStoring) -> UseCase {
+    BackUpWallet(id: "backup.password.backup", method: .Password, backups: backups, cipherTexts: cipherTexts)
+  }
+
+  private func recover(_ backups: BackupCalls, _ cipherTexts: CipherTextStoring) -> UseCase {
+    RecoverWallet(id: "backup.password.recover", method: .Password, backups: backups, cipherTexts: cipherTexts)
+  }
+
   func testYourServerStoresTheCipherTextBeforeTheBackupIsConfirmed() async throws {
     let calls = Calls()
     let record = try await run(
-      PasswordBackup(backups: FakeBackups(calls: calls), cipherTexts: FakeCipherTexts(calls: calls)), inputs: password
+      backUp(FakeBackups(calls: calls), FakeCipherTexts(calls: calls)), inputs: password
     )
     XCTAssertEqual(record.outcome, .passed)
     XCTAssertEqual(calls.names, ["back up", "store", "complete"])
@@ -26,7 +34,7 @@ final class BackupTests: XCTestCase {
   func testPortalKeepsTheCipherTextItself() async throws {
     let calls = Calls()
     let record = try await run(
-      PasswordBackup(backups: FakeBackups(calls: calls), cipherTexts: FakeCipherTexts(calls: calls, place: .portal)), inputs: password
+      backUp(FakeBackups(calls: calls), FakeCipherTexts(calls: calls, place: .portal)), inputs: password
     )
     XCTAssertEqual(record.outcome, .passed)
     XCTAssertEqual(calls.names, ["back up", "complete"])
@@ -36,7 +44,7 @@ final class BackupTests: XCTestCase {
   func testABackupThatIsNotActiveFails() async throws {
     let calls = Calls()
     let record = try await run(
-      PasswordBackup(backups: FakeBackups(calls: calls, isActive: false), cipherTexts: FakeCipherTexts(calls: calls)), inputs: password
+      backUp(FakeBackups(calls: calls, isActive: false), FakeCipherTexts(calls: calls)), inputs: password
     )
     XCTAssertEqual(record.outcome, .failed)
   }
@@ -44,7 +52,7 @@ final class BackupTests: XCTestCase {
   func testNothingIsBackedUpWhenThereIsNowhereToStoreIt() async throws {
     let calls = Calls()
     let record = try await run(
-      PasswordBackup(backups: FakeBackups(calls: calls), cipherTexts: FakeCipherTexts(calls: calls, place: nil)), inputs: password
+      backUp(FakeBackups(calls: calls), FakeCipherTexts(calls: calls, place: nil)), inputs: password
     )
     XCTAssertEqual(record.outcome, .failed)
     XCTAssertEqual(calls.names, [])
@@ -52,7 +60,7 @@ final class BackupTests: XCTestCase {
 
   func testRecoverBringsBackTheSameAddresses() async throws {
     let calls = Calls()
-    let recover = PasswordRecover(backups: FakeBackups(calls: calls), cipherTexts: FakeCipherTexts(calls: calls))
+    let recover = recover(FakeBackups(calls: calls), FakeCipherTexts(calls: calls))
     let record = try await run(recover, inputs: password, in: .backedUp)
     XCTAssertEqual(record.outcome, .passed, record.reason?.hidden ?? "")
     XCTAssertEqual(calls.names, ["read", "recover with cipher"])
@@ -61,63 +69,86 @@ final class BackupTests: XCTestCase {
   func testAnotherAddressAfterRecoverFails() async throws {
     let calls = Calls()
     let backups = FakeBackups(calls: calls, recovered: "0x0000000000000000000000000000000000000001")
-    let record = try await run(PasswordRecover(backups: backups, cipherTexts: FakeCipherTexts(calls: calls)), inputs: password, in: .backedUp)
+    let record = try await run(recover(backups, FakeCipherTexts(calls: calls)), inputs: password, in: .backedUp)
     XCTAssertEqual(record.outcome, .failed)
   }
 
   func testRecoverNeedsABackup() async throws {
     let calls = Calls()
-    let recover = PasswordRecover(backups: FakeBackups(calls: calls), cipherTexts: FakeCipherTexts(calls: calls))
+    let recover = recover(FakeBackups(calls: calls), FakeCipherTexts(calls: calls))
     let record = try await run(recover, inputs: password)
     XCTAssertEqual(record.outcome, .notRun)
-    XCTAssertEqual(record.reason?.hidden, "Needs a password backup")
+    XCTAssertEqual(record.reason?.hidden, "Needs a backup with Password")
+  }
+
+  /// The other methods show a prompt of their own.
+  func testOnlyAPasswordBackupAsksForAPassword() async throws {
+    let calls = Calls()
+    let backUp = BackUpWallet(
+      id: "backup.passkey.backup", method: .Passkey, backups: FakeBackups(calls: calls), cipherTexts: FakeCipherTexts(calls: calls)
+    )
+    let record = try await run(backUp)
+    XCTAssertEqual(record.outcome, .passed, record.reason?.hidden ?? "")
+    XCTAssertEqual(calls.names, ["back up without a password", "store", "complete"])
+  }
+
+  func testASolanaWalletIsBackedUpAsItIsCreated() async throws {
+    let calls = Calls()
+    let add = AddSolanaAndBackUp(backups: FakeBackups(calls: calls), cipherTexts: FakeCipherTexts(calls: calls))
+    let record = try await run(add, inputs: password)
+    XCTAssertEqual(record.outcome, .passed, record.reason?.hidden ?? "")
+    XCTAssertEqual(calls.names, ["add Solana with Password", "store", "complete"])
+  }
+
+  func testEveryMethodOfTheCatalogIsKnown() async throws {
+    let entry = try XCTUnwrap(ExampleSpec(bundle: .main).catalog.entry("backup.solanaAndBackup"))
+    let methods = try XCTUnwrap(entry.inputs.first { $0.name == "method" }?.choices)
+    for method in methods {
+      let calls = Calls()
+      let add = AddSolanaAndBackUp(backups: FakeBackups(calls: calls), cipherTexts: FakeCipherTexts(calls: calls))
+      let record = try await run(add, inputs: password.merging(["method": method]) { $1 })
+      XCTAssertEqual(record.outcome, .passed, "\(method): \(record.reason?.hidden ?? "")")
+    }
+  }
+
+  func testFirebaseSaysWhoIsSignedIn() async throws {
+    let account = FakeFirebase()
+    let signUp = try await run(FirebaseSignIn(id: "backup.firebase.signUp", action: .signUp, account: account), inputs: password)
+    XCTAssertEqual(signUp.outcome, .passed, signUp.reason?.hidden ?? "")
+    let signOut = try await run(FirebaseSignIn(id: "backup.firebase.signOut", action: .signOut, account: account))
+    XCTAssertEqual(signOut.outcome, .passed, signOut.reason?.hidden ?? "")
+    let signIn = try await run(FirebaseSignIn(id: "backup.firebase.signIn", action: .signIn, account: account), inputs: password)
+    XCTAssertEqual(signIn.outcome, .passed, signIn.reason?.hidden ?? "")
+    XCTAssertEqual(account.calls, ["sign up example@example.com", "sign out", "sign in example@example.com"])
+  }
+
+  func testFirebaseCasesNeedItsFile() async throws {
+    var state = AppState.ready
+    state.isFirebaseSetUp = false
+    let record = try await run(
+      FirebaseSignIn(id: "backup.firebase.signUp", action: .signUp, account: FakeFirebase()), inputs: password, in: state
+    )
+    XCTAssertEqual(record.outcome, .notRun)
+    XCTAssertEqual(record.reason?.hidden, "Firebase isn't set up")
   }
 }
 
-/// The order in which a use case called its fakes.
-private final class Calls: @unchecked Sendable {
-  var names: [String] = []
-}
+private final class FakeFirebase: FirebaseSigningIn, @unchecked Sendable {
+  var email: String?
+  private(set) var calls: [String] = []
 
-private struct FakeBackups: BackupCalls {
-  static let address = "0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be"
-
-  let calls: Calls
-  var isActive = true
-  var recovered = address
-
-  func backUp(password _: String) async throws -> PortalBackupWalletResult {
-    calls.names.append("back up")
-    return PortalBackupWalletResult(cipherText: "cipher", backupSharePairIds: ["pair"], storageCallback: {})
+  func signUp(email: String, password _: String) async throws {
+    calls.append("sign up \(email)")
+    self.email = email
   }
 
-  func complete(_: PortalBackupWalletResult) async throws -> Bool {
-    calls.names.append("complete")
-    return isActive
+  func signIn(email: String, password _: String) async throws {
+    calls.append("sign in \(email)")
+    self.email = email
   }
 
-  func recover(password _: String, cipherText: String?) async throws -> RecoveredWallet {
-    calls.names.append("recover with \(cipherText ?? "nothing")")
-    return RecoveredWallet(ethereum: recovered, solana: "sol", onDevice: true)
-  }
-
-  func client() async throws -> ClientResponse { try .sample(ethereum: Self.address, solana: "sol") }
-}
-
-private struct FakeCipherTexts: CipherTextStoring {
-  let calls: Calls
-  /// `nil` when there is nowhere to keep it.
-  var place: BackupShareStorage? = .custodian(exchangeUserId: "42")
-
-  func place(for _: ClientResponse) async throws -> BackupShareStorage {
-    guard let place else { throw NoBackupShareStorageError() }
-    return place
-  }
-
-  func store(_: PortalBackupWalletResult, of _: BackupMethods) async throws { calls.names.append("store") }
-
-  func cipherText(of _: BackupMethods, for _: ClientResponse) async throws -> String? {
-    calls.names.append("read")
-    return "cipher"
+  func signOut() async throws {
+    calls.append("sign out")
+    email = nil
   }
 }

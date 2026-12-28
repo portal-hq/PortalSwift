@@ -50,6 +50,63 @@ struct FakeSigning: SigningCalls {
 
   func signer(of _: String, over _: SignedContent) async throws -> String { signer }
   func signingAddress(chainID _: String) async throws -> String { expectedSigner }
+  func address(ofPublicKey _: String) async throws -> String { signer }
+}
+
+/// The order in which a use case called its fakes.
+final class Calls: @unchecked Sendable {
+  var names: [String] = []
+}
+
+struct FakeBackups: BackupCalls {
+  static let address = "0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be"
+
+
+  let calls: Calls
+  var solana = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"
+  var isActive = true
+  var recovered = address
+
+  func backUp(with _: BackupMethods, password: String?) async throws -> PortalBackupWalletResult {
+    calls.names.append(password == nil ? "back up without a password" : "back up")
+    return PortalBackupWalletResult(cipherText: "cipher", backupSharePairIds: ["pair"], storageCallback: {})
+  }
+
+  func complete(_: PortalBackupWalletResult) async throws -> Bool {
+    calls.names.append("complete")
+    return isActive
+  }
+
+  func addSolanaAndBackUp(with method: BackupMethods, password _: String?) async throws -> (solana: String, backup: PortalBackupWalletResult) {
+    calls.names.append("add Solana with \(method.title)")
+    let backup = PortalBackupWalletResult(cipherText: "cipher", backupSharePairIds: ["pair"], storageCallback: {})
+    return (solana, backup)
+  }
+
+  func recover(with _: BackupMethods, password _: String?, cipherText: String?) async throws -> RecoveredWallet {
+    calls.names.append("recover with \(cipherText ?? "nothing")")
+    return RecoveredWallet(ethereum: recovered, solana: solana, onDevice: true)
+  }
+
+  func client() async throws -> ClientResponse { try .sample(ethereum: Self.address, solana: solana) }
+}
+
+struct FakeCipherTexts: CipherTextStoring {
+  let calls: Calls
+  /// `nil` when there is nowhere to keep it.
+  var place: BackupShareStorage? = .custodian(exchangeUserId: "42")
+
+  func place(for _: ClientResponse) async throws -> BackupShareStorage {
+    guard let place else { throw NoBackupShareStorageError() }
+    return place
+  }
+
+  func store(_: PortalBackupWalletResult, of _: BackupMethods) async throws { calls.names.append("store") }
+
+  func cipherText(of _: BackupMethods, for _: ClientResponse) async throws -> String? {
+    calls.names.append("read")
+    return "cipher"
+  }
 }
 
 /// What a fake throws for the calls its test doesn't need.

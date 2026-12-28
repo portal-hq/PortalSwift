@@ -24,6 +24,8 @@ class Part:
     journey: str = None
     # The prepared test user that runs it. None when a new user does.
     role: str = None
+    # The SDK options it runs with. None for the ones of the command line.
+    settings: dict = None
 
     @property
     def needs_user(self):
@@ -45,9 +47,9 @@ class Spec:
     def parts(self, suite, platform, only=()):
         """The same split as the app's own `Catalog.parts(of:)`. `only` picks some use cases or groups of it."""
         journeys = [
-            Part(j["title"], j["account"], [self.use_cases[id] for id in j["useCases"]], j["id"])
+            Part(j["title"], j["account"], [self.use_cases[id] for id in j["useCases"]], j["id"], settings=j.get("settings"))
             for j in self.catalog["journeys"]
-            if suite in j["suites"] and (not only or j["id"] in only)
+            if suite in j["suites"] and platform in j.get("platforms", [platform]) and (not only or j["id"] in only)
         ]
         suites = INCLUDED.get(suite, {suite})
         every = [u for u in self.use_cases.values() if suites & set(u["suites"]) and u["platforms"][platform] == "available"]

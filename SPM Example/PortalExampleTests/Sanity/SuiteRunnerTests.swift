@@ -88,6 +88,17 @@ final class SuiteRunnerTests: XCTestCase {
     XCTAssertEqual(run.tone, .danger)
   }
 
+  /// The options of a journey belong to its user, and the person gets their own back at the end.
+  func testAJourneySetsItsOwnSDKOptions() async throws {
+    let suites = try suites()
+    _ = suites.start(.full)
+    await finish(suites)
+    let chosen = try ExampleSpec(bundle: .main).catalog.parts(of: .full).compactMap(\.settings)
+    XCTAssertFalse(chosen.isEmpty)
+    XCTAssertEqual(session.settings.compactMap { $0 }, chosen)
+    XCTAssertEqual(session.settings.last, .some(nil))
+  }
+
   func testUseCasesOnTheirOwnGoOnAfterAFailure() async throws {
     runner.outcomes = ["signing.ethSign": .failed]
     let suites = try suites()
@@ -176,6 +187,9 @@ final class FakeSuiteSession: SuiteSession {
   }
 
   func signOut() { appState?.state = AppState() }
+
+  private(set) var settings: [Journey.Settings?] = []
+  func useSDKOptions(_ settings: Journey.Settings?) { self.settings.append(settings) }
 }
 
 /// Ends every run at once, as `outcomes` says.

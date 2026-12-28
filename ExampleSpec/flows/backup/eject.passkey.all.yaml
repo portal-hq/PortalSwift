@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: eject.passkey.all
+---
+- launchApp:
+    arguments:
+      pe.open: "eject.passkey.all"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.eject.passkey.all.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.eject.passkey.all.run" }
+- extendedWaitUntil: { visible: { id: "usecase.eject.passkey.all.done" }, timeout: 260000 }
+- takeScreenshot: eject.passkey.all
+- assertVisible: { id: "usecase.eject.passkey.all.passed" }

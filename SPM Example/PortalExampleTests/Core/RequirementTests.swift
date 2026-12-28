@@ -33,7 +33,7 @@ final class RequirementTests: XCTestCase {
 
   func testABackupIsFoundByItsMethod() throws {
     let recover = try CatalogEntry.sample(requires: ["backup:passkeyPrf"])
-    XCTAssertEqual(recover.lockReason(in: .backedUp), "Needs a passkey prf backup")
+    XCTAssertEqual(recover.lockReason(in: .backedUp), "Needs a backup with Passkey PRF")
     XCTAssertNil(recover.lockReason(in: AppState(hasWallet: true, backupMethods: ["Password", "Passkey PRF"])))
   }
 

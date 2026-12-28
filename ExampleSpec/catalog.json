@@ -134,6 +134,25 @@
       "screen": "generic"
     },
     {
+      "id": "wallet.canUsePasskeys",
+      "group": "wallet",
+      "title": "Can use passkeys",
+      "summary": "Says if this device can make and use a passkey.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["canUsePasskeys"],
+      "checks": [
+        { "type": "notEmpty", "path": "canUsePasskeys" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.canUsePasskeys"],
+      "source": { "ios": "PortalSDK/WalletAPI.swift", "android": "portalsdk/WalletApi.kt" },
+      "screen": "generic"
+    },
+    {
       "id": "backup.password.backup",
       "group": "backup",
       "title": "Back up with password",
@@ -183,6 +202,392 @@
         "android": ["portal.recoverWallet"]
       },
       "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.icloud.backup",
+      "group": "backup",
+      "title": "Back up with iCloud",
+      "summary": "Encrypts the backup with a key that is kept in the user's iCloud.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [],
+      "highlights": ["method", "keptBy", "active", "backupSharePairIds"],
+      "checks": [
+        { "type": "equals", "path": "active", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "never" },
+      "sdkCalls": {
+        "ios": ["portal.backupWalletWithResult"],
+        "android": ["portal.backupWallet"]
+      },
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.icloud.recover",
+      "group": "backup",
+      "title": "Recover with iCloud",
+      "summary": "Brings the wallet back to this device.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "backup:icloud"],
+      "inputs": [],
+      "highlights": ["ethereum", "solana", "onDevice"],
+      "checks": [
+        { "type": "sameAddress", "path": "ethereum", "value": "expectedEthereum" },
+        { "type": "sameAddress", "path": "solana", "value": "expectedSolana" },
+        { "type": "equals", "path": "onDevice", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "never" },
+      "sdkCalls": ["portal.recoverWallet"],
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.gdrive.backup",
+      "group": "backup",
+      "title": "Back up with Google Drive",
+      "summary": "Encrypts the backup with a key that is kept in the user's Google Drive.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [],
+      "highlights": ["method", "keptBy", "active", "backupSharePairIds"],
+      "checks": [
+        { "type": "equals", "path": "active", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.backupWalletWithResult"],
+        "android": ["portal.backupWallet"]
+      },
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.gdrive.recover",
+      "group": "backup",
+      "title": "Recover with Google Drive",
+      "summary": "Brings the wallet back to this device.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "backup:googleDrive"],
+      "inputs": [],
+      "highlights": ["ethereum", "solana", "onDevice"],
+      "checks": [
+        { "type": "sameAddress", "path": "ethereum", "value": "expectedEthereum" },
+        { "type": "sameAddress", "path": "solana", "value": "expectedSolana" },
+        { "type": "equals", "path": "onDevice", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.recoverWallet"],
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.passkey.backup",
+      "group": "backup",
+      "title": "Back up with a passkey",
+      "summary": "Encrypts the backup with a key that only the user's passkey can fetch.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [],
+      "highlights": ["method", "keptBy", "active", "backupSharePairIds"],
+      "checks": [
+        { "type": "equals", "path": "active", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.backupWalletWithResult"],
+        "android": ["portal.backupWallet"]
+      },
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.passkey.recover",
+      "group": "backup",
+      "title": "Recover with a passkey",
+      "summary": "Brings the wallet back to this device.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "backup:passkey"],
+      "inputs": [],
+      "highlights": ["ethereum", "solana", "onDevice"],
+      "checks": [
+        { "type": "sameAddress", "path": "ethereum", "value": "expectedEthereum" },
+        { "type": "sameAddress", "path": "solana", "value": "expectedSolana" },
+        { "type": "equals", "path": "onDevice", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.recoverWallet"],
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.firebase.signUp",
+      "group": "backup",
+      "title": "Firebase: sign up",
+      "summary": "Makes a Firebase account and signs it in. A Firebase backup needs one.",
+      "shape": "single",
+      "risk": "testnet",
+      "requires": ["signedIn", "firebase"],
+      "inputs": [
+        { "name": "email", "title": "Email", "type": "text", "default": "$USER_EMAIL" },
+        { "name": "password", "title": "Password", "type": "secret" }
+      ],
+      "highlights": ["signedIn", "email"],
+      "checks": [
+        { "type": "equals", "path": "signedIn", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["Auth.auth().createUser"],
+        "android": ["FirebaseAuth.getInstance().createUserWithEmailAndPassword"]
+      },
+      "source": { "ios": "Auth/FirebaseAccount.swift", "android": "auth/FirebaseAccount.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.firebase.signOut",
+      "group": "backup",
+      "title": "Firebase: sign out",
+      "summary": "Signs the Firebase account out.",
+      "shape": "single",
+      "risk": "testnet",
+      "requires": ["signedIn", "firebase"],
+      "inputs": [],
+      "highlights": ["signedIn", "email"],
+      "checks": [
+        { "type": "equals", "path": "signedIn", "value": "false" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["Auth.auth().signOut"],
+        "android": ["FirebaseAuth.getInstance().signOut"]
+      },
+      "source": { "ios": "Auth/FirebaseAccount.swift", "android": "auth/FirebaseAccount.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.firebase.signIn",
+      "group": "backup",
+      "title": "Firebase: sign in",
+      "summary": "Signs a Firebase account in.",
+      "shape": "single",
+      "risk": "testnet",
+      "requires": ["signedIn", "firebase"],
+      "inputs": [
+        { "name": "email", "title": "Email", "type": "text", "default": "$USER_EMAIL" },
+        { "name": "password", "title": "Password", "type": "secret" }
+      ],
+      "highlights": ["signedIn", "email"],
+      "checks": [
+        { "type": "equals", "path": "signedIn", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["Auth.auth().signIn"],
+        "android": ["FirebaseAuth.getInstance().signInWithEmailAndPassword"]
+      },
+      "source": { "ios": "Auth/FirebaseAccount.swift", "android": "auth/FirebaseAccount.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.firebase.backup",
+      "group": "backup",
+      "title": "Back up with Firebase",
+      "summary": "Encrypts the backup with a key that only the user's Firebase account can fetch.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "walletOnDevice", "firebase"],
+      "inputs": [],
+      "highlights": ["method", "keptBy", "active", "backupSharePairIds"],
+      "checks": [
+        { "type": "equals", "path": "active", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.backupWalletWithResult"],
+        "android": ["portal.backupWallet"]
+      },
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.firebase.recover",
+      "group": "backup",
+      "title": "Recover with Firebase",
+      "summary": "Brings the wallet back to this device.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "backup:firebase", "firebase"],
+      "inputs": [],
+      "highlights": ["ethereum", "solana", "onDevice"],
+      "checks": [
+        { "type": "sameAddress", "path": "ethereum", "value": "expectedEthereum" },
+        { "type": "sameAddress", "path": "solana", "value": "expectedSolana" },
+        { "type": "equals", "path": "onDevice", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.recoverWallet"],
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "backup.solanaAndBackup",
+      "group": "backup",
+      "title": "Add Solana and back up",
+      "summary": "For a user with only an Ethereum wallet: adds the Solana one, then backs both up.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "method", "title": "Method", "type": "choice", "default": "Password", "choices": ["Password", "Google Drive", "Passkey", "Firebase"] },
+        { "name": "password", "title": "Password", "type": "secret" }
+      ],
+      "highlights": ["solana", "method", "active"],
+      "checks": [
+        { "type": "matches", "path": "solana", "value": "^[1-9A-HJ-NP-Za-km-z]{32,44}$" },
+        { "type": "equals", "path": "active", "value": "true" }
+      ],
+      "suites": ["onDemand"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.generateSolanaWalletAndBackupShares"],
+        "android": ["portal.generateSolanaAndBackup"]
+      },
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "eject.password.ethereum",
+      "group": "backup",
+      "title": "Eject Ethereum with password",
+      "summary": "Takes the Ethereum key out of Portal. It can't be undone.",
+      "shape": "flow",
+      "risk": "oneWay",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "demoUser", "backup:password"],
+      "inputs": [
+        { "name": "password", "title": "Password", "type": "secret" }
+      ],
+      "highlights": ["ethereumAddress"],
+      "checks": [
+        { "type": "sameAddress", "path": "ethereumAddress", "value": "expectedEthereum" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": { "ios": ["portal.eject"], "android": ["portal.ejectPrivateKey"] },
+      "source": { "ios": "PortalSDK/EjectAPI.swift", "android": "portalsdk/EjectApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "eject.password.all",
+      "group": "backup",
+      "title": "Eject all with password",
+      "summary": "Takes every private key out of Portal. It can't be undone.",
+      "shape": "flow",
+      "risk": "oneWay",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "demoUser", "backup:password"],
+      "inputs": [
+        { "name": "password", "title": "Password", "type": "secret" }
+      ],
+      "highlights": ["ethereumAddress", "solanaAddress"],
+      "checks": [
+        { "type": "sameAddress", "path": "ethereumAddress", "value": "expectedEthereum" },
+        { "type": "sameAddress", "path": "solanaAddress", "value": "expectedSolana" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": { "ios": ["portal.ejectPrivateKeys"], "android": ["portal.ejectPrivateKey"] },
+      "source": { "ios": "PortalSDK/EjectAPI.swift", "android": "portalsdk/EjectApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "eject.passkey.ethereum",
+      "group": "backup",
+      "title": "Eject Ethereum with a passkey",
+      "summary": "Takes the Ethereum key out of Portal. It can't be undone.",
+      "shape": "flow",
+      "risk": "oneWay",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "demoUser", "backup:passkey"],
+      "inputs": [],
+      "highlights": ["ethereumAddress"],
+      "checks": [
+        { "type": "sameAddress", "path": "ethereumAddress", "value": "expectedEthereum" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": { "ios": ["portal.eject"], "android": ["portal.ejectPrivateKey"] },
+      "source": { "ios": "PortalSDK/EjectAPI.swift", "android": "portalsdk/EjectApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "eject.passkey.all",
+      "group": "backup",
+      "title": "Eject all with a passkey",
+      "summary": "Takes every private key out of Portal. It can't be undone.",
+      "shape": "flow",
+      "risk": "oneWay",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "demoUser", "backup:passkey"],
+      "inputs": [],
+      "highlights": ["ethereumAddress", "solanaAddress"],
+      "checks": [
+        { "type": "sameAddress", "path": "ethereumAddress", "value": "expectedEthereum" },
+        { "type": "sameAddress", "path": "solanaAddress", "value": "expectedSolana" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": { "ios": ["portal.ejectPrivateKeys"], "android": ["portal.ejectPrivateKey"] },
+      "source": { "ios": "PortalSDK/EjectAPI.swift", "android": "portalsdk/EjectApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "eject.firebase",
+      "group": "backup",
+      "title": "Eject all with Firebase",
+      "summary": "Takes every private key out of Portal. It can't be undone.",
+      "shape": "flow",
+      "risk": "oneWay",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "demoUser", "backup:firebase", "firebase"],
+      "inputs": [],
+      "highlights": ["ethereumAddress", "solanaAddress"],
+      "checks": [
+        { "type": "sameAddress", "path": "ethereumAddress", "value": "expectedEthereum" },
+        { "type": "sameAddress", "path": "solanaAddress", "value": "expectedSolana" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": { "ios": ["portal.ejectPrivateKeys"], "android": ["portal.ejectPrivateKey"] },
+      "source": { "ios": "PortalSDK/EjectAPI.swift", "android": "portalsdk/EjectApi.kt" },
       "screen": "generic"
     },
     {
@@ -988,6 +1393,26 @@
       "sdkCalls": [],
       "source": { "ios": "UseCases/QA/Drills.swift", "android": "usecases/qa/Drills.kt" },
       "screen": "generic"
+    },
+    {
+      "id": "qa.sdkOptions",
+      "group": "qa",
+      "title": "SDK options in use",
+      "summary": "Reads in the SDK's log if its options took effect. Create a wallet and sign first.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["presignatures", "preGeneratedWallet", "enclave"],
+      "checks": [],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": [],
+      "source": {
+        "ios": "UseCases/QA/SDKOptionsInUse.swift",
+        "android": "usecases/qa/SdkOptionsInUse.kt"
+      },
+      "screen": "generic"
     }
   ],
   "journeys": [
@@ -1004,6 +1429,219 @@
         "wallet.deleteKeychain",
         "backup.password.recover",
         "signing.personalSign"
+      ]
+    },
+    {
+      "id": "B1",
+      "title": "B1 Password backup",
+      "suites": ["full"],
+      "account": "normal",
+      "settings": { "enclave": false, "presignatures": false, "preGeneratedWallet": true },
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "signing.personalSign",
+        "send.asset",
+        "backup.password.backup",
+        "wallet.deleteKeychain",
+        "backup.password.recover",
+        "signing.personalSign",
+        "qa.sdkOptions",
+        "eject.password.ethereum"
+      ]
+    },
+    {
+      "id": "B2",
+      "title": "B2 Password backup, smart account",
+      "suites": ["full"],
+      "account": "smart",
+      "settings": { "enclave": true, "presignatures": true, "preGeneratedWallet": false },
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "signing.personalSign",
+        "send.asset",
+        "backup.password.backup",
+        "wallet.deleteKeychain",
+        "backup.password.recover",
+        "signing.personalSign",
+        "qa.sdkOptions",
+        "eject.password.all"
+      ]
+    },
+    {
+      "id": "B3",
+      "title": "B3 Firebase backup",
+      "suites": ["full"],
+      "account": "normal",
+      "settings": { "enclave": true, "presignatures": false, "preGeneratedWallet": true },
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "signing.personalSign",
+        "send.asset",
+        "backup.firebase.signUp",
+        "backup.firebase.signOut",
+        "backup.firebase.signIn",
+        "backup.firebase.backup",
+        "wallet.deleteKeychain",
+        "backup.firebase.recover",
+        "signing.personalSign",
+        "qa.sdkOptions",
+        "eject.firebase"
+      ]
+    },
+    {
+      "id": "B4",
+      "title": "B4 Firebase backup, smart account",
+      "suites": ["full"],
+      "account": "smart",
+      "settings": { "enclave": false, "presignatures": true, "preGeneratedWallet": false },
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "signing.personalSign",
+        "send.asset",
+        "backup.firebase.signUp",
+        "backup.firebase.backup",
+        "wallet.deleteKeychain",
+        "backup.firebase.recover",
+        "signing.personalSign",
+        "qa.sdkOptions"
+      ]
+    },
+    {
+      "id": "B5",
+      "title": "B5 iCloud backup",
+      "suites": ["assisted"],
+      "account": "normal",
+      "settings": { "enclave": true, "presignatures": false, "preGeneratedWallet": false },
+      "platforms": ["ios"],
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "signing.personalSign",
+        "send.asset",
+        "backup.icloud.backup",
+        "wallet.deleteKeychain",
+        "backup.icloud.recover",
+        "signing.personalSign",
+        "qa.sdkOptions"
+      ]
+    },
+    {
+      "id": "B6",
+      "title": "B6 iCloud backup, smart account",
+      "suites": ["assisted"],
+      "account": "smart",
+      "settings": { "enclave": false, "presignatures": true, "preGeneratedWallet": true },
+      "platforms": ["ios"],
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "signing.personalSign",
+        "send.asset",
+        "backup.icloud.backup",
+        "wallet.deleteKeychain",
+        "backup.icloud.recover",
+        "signing.personalSign",
+        "qa.sdkOptions"
+      ]
+    },
+    {
+      "id": "B7",
+      "title": "B7 Google Drive backup",
+      "suites": ["assisted"],
+      "account": "normal",
+      "settings": { "enclave": false, "presignatures": true, "preGeneratedWallet": false },
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "signing.personalSign",
+        "send.asset",
+        "backup.gdrive.backup",
+        "wallet.deleteKeychain",
+        "backup.gdrive.recover",
+        "signing.personalSign",
+        "qa.sdkOptions"
+      ]
+    },
+    {
+      "id": "B8",
+      "title": "B8 Google Drive backup, smart account",
+      "suites": ["assisted"],
+      "account": "smart",
+      "settings": { "enclave": true, "presignatures": false, "preGeneratedWallet": true },
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "signing.personalSign",
+        "send.asset",
+        "backup.gdrive.backup",
+        "wallet.deleteKeychain",
+        "backup.gdrive.recover",
+        "signing.personalSign",
+        "qa.sdkOptions"
+      ]
+    },
+    {
+      "id": "B9",
+      "title": "B9 Passkey backup",
+      "suites": ["assisted"],
+      "account": "normal",
+      "settings": { "enclave": true, "presignatures": true, "preGeneratedWallet": true },
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "signing.personalSign",
+        "send.asset",
+        "backup.passkey.backup",
+        "wallet.deleteKeychain",
+        "backup.passkey.recover",
+        "signing.personalSign",
+        "qa.sdkOptions"
+      ]
+    },
+    {
+      "id": "B10",
+      "title": "B10 Passkey backup, smart account",
+      "suites": ["assisted"],
+      "account": "smart",
+      "settings": { "enclave": false, "presignatures": false, "preGeneratedWallet": false },
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "signing.personalSign",
+        "send.asset",
+        "backup.passkey.backup",
+        "wallet.deleteKeychain",
+        "backup.passkey.recover",
+        "signing.personalSign",
+        "qa.sdkOptions"
+      ]
+    },
+    {
+      "id": "E1",
+      "title": "E1 Eject Ethereum with a passkey",
+      "suites": ["assisted"],
+      "account": "normal",
+      "platforms": ["android"],
+      "useCases": [
+        "wallet.create",
+        "backup.passkey.backup",
+        "eject.passkey.ethereum"
+      ]
+    },
+    {
+      "id": "E2",
+      "title": "E2 Eject all with a passkey",
+      "suites": ["assisted"],
+      "account": "normal",
+      "platforms": ["android"],
+      "useCases": [
+        "wallet.create",
+        "backup.passkey.backup",
+        "eject.passkey.all"
       ]
     }
   ]

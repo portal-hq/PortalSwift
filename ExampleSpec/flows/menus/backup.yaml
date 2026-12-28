@@ -11,6 +11,23 @@ name: menu-backup
 - tapOn: { id: "group.backup" }
 - scrollUntilVisible: { element: { id: "usecase.backup.password.backup.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.backup.password.recover.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.icloud.backup.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.icloud.recover.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.gdrive.backup.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.gdrive.recover.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.passkey.backup.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.passkey.recover.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.firebase.signUp.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.firebase.signOut.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.firebase.signIn.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.firebase.backup.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.firebase.recover.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.backup.solanaAndBackup.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.eject.password.ethereum.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.eject.password.all.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.eject.passkey.ethereum.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.eject.passkey.all.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.eject.firebase.row" }, direction: DOWN }
 - takeScreenshot: menu-backup
 - scrollUntilVisible: { element: { id: "usecase.backup.password.backup.row" }, direction: UP }
 - tapOn: { id: "usecase.backup.password.backup.row" }

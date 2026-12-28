@@ -13,6 +13,7 @@ name: menu-qa
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.wrongResult.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.hang.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.partnerDown.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.sdkOptions.row" }, direction: DOWN }
 - takeScreenshot: menu-qa
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.brokenCall.row" }, direction: UP }
 - tapOn: { id: "usecase.qa.drill.brokenCall.row" }

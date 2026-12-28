@@ -1,27 +1,31 @@
 //
-//  PasswordRecover.swift
+//  RecoverWallet.swift
 //  PortalExample
 //
 //  Created by Ahmed Ragab
 //
 
-struct PasswordRecover: UseCase {
-  let id = "backup.password.recover"
+import PortalSwift
+
+/// Brings the wallet back to this device from a backup made with one method.
+struct RecoverWallet: UseCase {
+  let id: String
+  let method: BackupMethods
   let backups: BackupCalls
   let cipherTexts: CipherTextStoring
 
   func run(_ run: RunContext) async throws -> UseCaseOutput {
-    let password = try run.input("password")
+    let password = try run.password(for: method)
     let client = try await backups.client()
 
     var cipherText: String?
     if try await cipherTexts.place(for: client) != .portal {
       cipherText = try await run.step("Get the cipher text") {
-        try await cipherTexts.cipherText(of: .Password, for: client)
+        try await cipherTexts.cipherText(of: method, for: client)
       }
     }
     let wallet = try await run.step("Recover the wallet") {
-      try await backups.recover(password: password, cipherText: cipherText)
+      try await backups.recover(with: method, password: password, cipherText: cipherText)
     }
     return UseCaseOutput(Report(
       ethereum: wallet.ethereum,

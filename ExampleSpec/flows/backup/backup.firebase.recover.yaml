@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: backup.firebase.recover
+---
+- launchApp:
+    arguments:
+      pe.open: "backup.firebase.recover"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.recover.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.backup.firebase.recover.run" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.recover.done" }, timeout: 260000 }
+- takeScreenshot: backup.firebase.recover
+- assertVisible: { id: "usecase.backup.firebase.recover.passed" }

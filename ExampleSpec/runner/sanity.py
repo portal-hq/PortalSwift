@@ -78,7 +78,7 @@ def run_part(part, spec, device, options, password, folder):
         name = username = new_user(device) if part.needs_user else ""
     print(f"{part.title}{f', as {name}' if name and not part.role else ''}")
     pictures = folder / "screenshots" / part.title.replace(" ", "-").replace(",", "").lower()
-    session = AppSession(device, options, username, password, part.account, pictures)
+    session = AppSession(device, options, username, password, part.account, pictures, part.settings)
 
     if part.journey:
         result = session.run([f"journeys/{part.journey}.yaml"])
@@ -133,17 +133,22 @@ def fund_from_treasury(use_cases, sends, start, spec, session):
 def facts(cases, device, seconds):
     """What was tested. All of it comes from the app, which saves its config with each run, so a
     setting that didn't take effect shows here."""
-    config = next((case.record["config"] for case in cases if case.record), {})
-    options = config.get("options", {})
+    configs = [case.record["config"] for case in cases if case.record] or [{}]
+    config, options = configs[0], configs[0].get("options", {})
+
+    def values_of(name):
+        """`off`, or `off and on` when journeys set it for themselves."""
+        return " and ".join(sorted({on_or_off(config.get("options", {}).get(name)) for config in configs}))
+
     build = config.get("build", {})
     phone = config.get("device", {})
     commit = build.get("sdkCommit", "") + (", changed" if build.get("sdkHasUncommittedChanges") else "")
     return [
         ("Environment", options.get("environment", "?")),
         ("Backups", {"portal": "Portal-managed", "self": "Self-managed"}.get(options.get("backupMode"), "?")),
-        ("Enclave", on_or_off(options.get("useEnclave"))),
-        ("Presignatures", on_or_off(options.get("usePresignatures"))),
-        ("Pre-generated wallet", on_or_off(options.get("usePreGeneratedWallet"))),
+        ("Enclave", values_of("useEnclave")),
+        ("Presignatures", values_of("usePresignatures")),
+        ("Pre-generated wallet", values_of("usePreGeneratedWallet")),
         ("SDK", f"{build.get('sdkVersion', '?')} ({commit}), branch {build.get('sdkBranch', '?')}"),
         ("App build", f"{build.get('appBuild', '?')}, {build.get('buildType', '?')}"),
         ("Device", f"{device.name}, {phone.get('model', '?')}, {device.system} {phone.get('osVersion', '?')}"),

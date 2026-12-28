@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: backup.icloud.backup
+---
+- launchApp:
+    arguments:
+      pe.open: "backup.icloud.backup"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.backup.icloud.backup.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.backup.icloud.backup.run" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.icloud.backup.done" }, timeout: 260000 }
+- takeScreenshot: backup.icloud.backup
+- assertVisible: { id: "usecase.backup.icloud.backup.passed" }

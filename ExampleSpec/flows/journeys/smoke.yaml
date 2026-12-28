@@ -44,7 +44,7 @@ name: journey-smoke
 - tapOn: { id: "nav.back" }
 
 # 4. Back up with password
-- scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "group.backup" }, direction: UP }
 - tapOn: { id: "group.backup" }
 - scrollUntilVisible: { element: { id: "usecase.backup.password.backup.row" }, direction: DOWN }
 - tapOn: { id: "usecase.backup.password.backup.row" }
@@ -61,7 +61,7 @@ name: journey-smoke
 - tapOn: { id: "nav.back" }
 
 # 5. Delete keychain
-- scrollUntilVisible: { element: { id: "group.wallet" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "group.wallet" }, direction: UP }
 - tapOn: { id: "group.wallet" }
 - scrollUntilVisible: { element: { id: "usecase.wallet.deleteKeychain.row" }, direction: DOWN }
 - tapOn: { id: "usecase.wallet.deleteKeychain.row" }

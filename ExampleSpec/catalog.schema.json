@@ -50,7 +50,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(signedIn|demoUser|clientAuthSession|wallet|walletOnDevice|aaClient|nonAaClient|backup:.+|funds:.+|role:.+|os:[0-9]+)$"
+              "pattern": "^(signedIn|demoUser|clientAuthSession|wallet|walletOnDevice|aaClient|nonAaClient|firebase|backup:.+|funds:.+|role:.+|os:[0-9]+)$"
             }
           },
           "inputs": {
@@ -112,6 +112,17 @@
           "title": { "type": "string" },
           "suites": { "type": "array", "items": { "$ref": "#/definitions/suite" } },
           "account": { "enum": ["normal", "smart"] },
+          "platforms": { "type": "array", "items": { "enum": ["ios", "android"] } },
+          "settings": {
+            "type": "object",
+            "required": ["enclave", "presignatures", "preGeneratedWallet"],
+            "additionalProperties": false,
+            "properties": {
+              "enclave": { "enum": [true, false] },
+              "presignatures": { "enum": [true, false] },
+              "preGeneratedWallet": { "enum": [true, false] }
+            }
+          },
           "useCases": { "type": "array", "items": { "type": "string" } }
         }
       }

@@ -1,0 +1,7 @@
+{
+  "ethereum": "0x6d8bac198199ec5a83c2f8c387cab73d767f8934",
+  "solana": "AQ8dL6XtV8FfueCwBfQsDAe3Bym8uK3e2ikypToe2s2e",
+  "onDevice": true,
+  "expectedEthereum": "0x6d8bac198199ec5a83c2f8c387cab73d767f8934",
+  "expectedSolana": "AQ8dL6XtV8FfueCwBfQsDAe3Bym8uK3e2ikypToe2s2e"
+}

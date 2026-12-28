@@ -64,6 +64,16 @@ final class SessionStore: ObservableObject {
     if let signIn { try connect(signIn) }
   }
 
+  /// The debug lines are part of it: they are the only proof that an option took effect.
+  func useSDKOptions(_ choice: Journey.Settings?) {
+    settings.useForNow(choice.map { choice in { options in
+      options.useEnclave = choice.enclave
+      options.usePresignatures = choice.presignatures
+      options.usePreGeneratedWallet = choice.preGeneratedWallet
+      options.logLevel = .debug
+    } })
+  }
+
   /// Signs the last user back in. The account belongs to its own environment and backup mode, so
   /// those win over the current choice.
   func restore() throws {

@@ -13,6 +13,7 @@ name: menu-wallet
 - scrollUntilVisible: { element: { id: "usecase.wallet.createSolana.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.wallet.state.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.wallet.deleteKeychain.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.wallet.canUsePasskeys.row" }, direction: DOWN }
 - takeScreenshot: menu-wallet
 - scrollUntilVisible: { element: { id: "usecase.wallet.create.row" }, direction: UP }
 - tapOn: { id: "usecase.wallet.create.row" }

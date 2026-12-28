@@ -12,6 +12,8 @@ import Foundation
 protocol SuiteSession {
   func signUp(username: String, isAccountAbstracted: Bool) async throws
   func signOut()
+  /// The SDK options of the next user. `nil` for the ones the person has set.
+  func useSDKOptions(_ settings: Journey.Settings?)
 }
 
 extension SessionStore: SuiteSession {}
@@ -62,6 +64,7 @@ final class SuiteRunner: ObservableObject {
       for part in parts {
         await perform(part, of: run, password: password)
       }
+      session.useSDKOptions(nil)
       run.endedAt = Date()
       isRunning = false
       log.write(.info, .app, "Suite \(suite.rawValue) ended: \(run.summary)")
@@ -103,6 +106,7 @@ final class SuiteRunner: ObservableObject {
     // The names of the prepared users are never in the app.
     if let role = part.role { return "Not run on a phone: needs the \(role) user" }
     session.signOut()
+    session.useSDKOptions(part.settings)
     let day = Date().formatted(.verbatim("\(month: .twoDigits)\(day: .twoDigits)", timeZone: .current, calendar: .current))
     let username = "sanity-ios-\(day)-\(UUID().uuidString.prefix(6).lowercased())"
     do {

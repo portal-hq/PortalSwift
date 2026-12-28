@@ -58,10 +58,21 @@ enum Suite: String, Decodable {
 struct Journey: Decodable, Identifiable {
   enum Account: String, Decodable { case normal, smart }
 
+  /// The SDK options it runs with.
+  struct Settings: Decodable, Equatable {
+    let enclave: Bool
+    let presignatures: Bool
+    let preGeneratedWallet: Bool
+  }
+
   let id: String
   let title: String
   let suites: [Suite]
   let account: Account
+  /// `nil` when it runs with the options that are set.
+  let settings: Settings?
+  /// `nil` when both apps have it.
+  let platforms: [String]?
   let useCases: [String]
 }
 
@@ -151,9 +162,12 @@ struct ExampleSpec {
 
   /// The inputs a use case starts with. A default written as `$NAME` comes from the data file of
   /// the environment, where a value can be a text or any JSON.
-  func defaultInputs(for entry: CatalogEntry, environment: PortalEnvironment) throws -> [String: String] {
+  ///
+  /// `$USER_EMAIL` is different for each user, because an email can have one Firebase account only.
+  func defaultInputs(for entry: CatalogEntry, environment: PortalEnvironment, username: String? = nil) throws -> [String: String] {
     let dataFile = environment == .production ? "production" : "staging"
-    let data = try JSONSerialization.jsonObject(with: Self.contents(of: dataFile, in: bundle, folder: "data")) as? [String: Any] ?? [:]
+    var data = try JSONSerialization.jsonObject(with: Self.contents(of: dataFile, in: bundle, folder: "data")) as? [String: Any] ?? [:]
+    data["USER_EMAIL"] = "\(username ?? "example")@example.com"
     return entry.inputs.reduce(into: [:]) { result, input in
       let value = input.default ?? ""
       result[input.name] = value.hasPrefix("$") ? data[String(value.dropFirst())].map(Self.text) ?? "" : value
