@@ -1,0 +1,6 @@
+{
+  "chainId": "eip155:10143",
+  "different": "IDEMPOTENCY_KEY_REUSED",
+  "repeated": "IDEMPOTENT_REQUEST_ALREADY_COMPLETED",
+  "txHash": "0x2a500da765bd94749483a0c6e45f951366436a2674912d47eb3ea9ee9b22eee8"
+}

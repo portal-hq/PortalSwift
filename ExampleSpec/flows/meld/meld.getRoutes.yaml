@@ -10,6 +10,7 @@ name: meld.getRoutes
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.meld.getRoutes.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.meld.getRoutes.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getRoutes.done" }, timeout: 50000 }

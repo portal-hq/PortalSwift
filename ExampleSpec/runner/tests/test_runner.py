@@ -159,6 +159,18 @@ class SpecTests(unittest.TestCase):
         self.assertIn('{ id: "group.qa" }, direction: DOWN', flow)
         self.assertIn('{ id: "group.backup" }, direction: UP', flow)
 
+    def test_a_use_case_that_waits_for_a_person_gets_its_tap(self):
+        flow = generate_flows.flows(self.spec)["qa/qa.approval.reject.yaml"]
+        run, answer, done = (flow.index(id) for id in ("qa.approval.reject.run", 'tapOn: { id: "sheet.sign.reject" }', ".done"))
+        self.assertLess(run, answer)
+        self.assertLess(answer, done)
+
+    def test_a_flow_never_waits_for_an_approval_that_was_saved_on_the_device(self):
+        flows = generate_flows.flows(self.spec)
+        written = {path: (generate_flows.FLOWS / path).read_text() for path in ("shared/sign-up.yaml", "shared/sign-in.yaml", "tour.yaml")}
+        for path, flow in (flows | written).items():
+            self.assertEqual(flow.count("launchApp:"), flow.count('pe.askBeforeSigning: "off"'), path)
+
     def test_a_use_case_that_signs_in_starts_signed_out(self):
         (part,) = self.spec.parts("full", "ios", ["clientAuth.cancelSignIn"])
         self.assertEqual((part.account, part.needs_user, [u["id"] for u in part.use_cases]), ("none", False, ["clientAuth.cancelSignIn"]))

@@ -10,6 +10,7 @@ name: qa.drill.wrongResult
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.qa.drill.wrongResult.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.done" }, timeout: 50000 }

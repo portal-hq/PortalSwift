@@ -1,0 +1,4 @@
+{
+  "error": "UnknownHostException",
+  "message": "Unable to resolve host \"offline.invalid\": No address associated with hostname"
+}

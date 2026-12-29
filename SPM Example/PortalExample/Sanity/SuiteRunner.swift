@@ -81,6 +81,11 @@ final class SuiteRunner: ObservableObject {
         run.cases[index].state = .skipped(reason)
         continue
       }
+      // Only some suites have a person at the phone.
+      if entry.answer != nil, run.suite != .assisted {
+        run.cases[index].state = .skipped("Not run on a phone: a person has to tap something")
+        continue
+      }
       run.cases[index].state = .running
       do {
         let record = try await perform(entry, password: password)

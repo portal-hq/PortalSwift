@@ -10,6 +10,7 @@ name: meld.getTransaction
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.meld.getTransaction.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.meld.getTransaction.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getTransaction.done" }, timeout: 50000 }

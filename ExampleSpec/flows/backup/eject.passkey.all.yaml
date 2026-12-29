@@ -10,6 +10,7 @@ name: eject.passkey.all
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.eject.passkey.all.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.eject.passkey.all.run" }
 - extendedWaitUntil: { visible: { id: "usecase.eject.passkey.all.done" }, timeout: 260000 }

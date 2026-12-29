@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: qa.failures.promptCancelled
+---
+- launchApp:
+    arguments:
+      pe.open: "qa.failures.promptCancelled"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.promptCancelled.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.failures.promptCancelled.run" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.promptCancelled.done" }, timeout: 140000 }
+- takeScreenshot: qa.failures.promptCancelled
+- assertVisible: { id: "usecase.qa.failures.promptCancelled.passed" }

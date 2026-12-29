@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {
+      "error": "PortalException.Api.HttpBadRequest",
+      "message": "chain must be a eip155 namespace.",
+      "name": "The status on Solana"
+    }
+  ]
+}

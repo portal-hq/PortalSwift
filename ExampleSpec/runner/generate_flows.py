@@ -23,11 +23,12 @@ WRITTEN_BY_HAND = ("shared/", "tour.yaml")
 MARGIN = 20
 
 
-# Every launch says which SDK options it tests, so one saved on the device can't change a run.
+# Every launch says which options it tests, so one saved on the device can't change a run.
 SDK_OPTIONS = """\
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 """
 
 
@@ -57,6 +58,8 @@ def run(use_case, screenshot):
     if any(field["type"] == "secret" for field in fields_of(use_case)):
         steps += wait_for("sheet.password.input", 10)
         steps += tap("sheet.password.input") + '- inputText: "${PASSWORD}"\n' + tap("sheet.password.continue")
+    if answer := use_case.get("answer"):
+        steps += wait_for(answer["after"], 60) + tap(answer["tap"])
     steps += wait_for(f"{id}.done", time_limit(use_case) + MARGIN)
     return steps + f"- takeScreenshot: {screenshot}\n" + f'- assertVisible: {{ id: "{id}.passed" }}\n'
 

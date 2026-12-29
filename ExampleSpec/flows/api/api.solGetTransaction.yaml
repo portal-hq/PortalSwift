@@ -10,6 +10,7 @@ name: api.solGetTransaction
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.api.solGetTransaction.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.api.solGetTransaction.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.solGetTransaction.done" }, timeout: 50000 }

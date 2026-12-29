@@ -13,6 +13,7 @@ name: skip-sign-in
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "signin.skip" }, timeout: 30000 }
 - tapOn: { id: "signin.skip" }
 - extendedWaitUntil: { visible: { id: "home.signIn" }, timeout: 10000 }

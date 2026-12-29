@@ -10,6 +10,7 @@ name: clientAuth.cancelSignIn
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.cancelSignIn.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.clientAuth.cancelSignIn.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.cancelSignIn.done" }, timeout: 50000 }

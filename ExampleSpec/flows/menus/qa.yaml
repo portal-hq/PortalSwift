@@ -7,19 +7,41 @@ name: menu-qa
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.qa" }, direction: DOWN }
 - tapOn: { id: "group.qa" }
-- scrollUntilVisible: { element: { id: "usecase.qa.drill.brokenCall.row" }, direction: DOWN }
-- tapOn: { id: "usecase.qa.drill.brokenCall.row" }
-- extendedWaitUntil: { visible: { id: "usecase.qa.drill.brokenCall.idle" }, timeout: 60000 }
-- assertVisible: { id: "usecase.qa.drill.brokenCall.run" }
+- scrollUntilVisible: { element: { id: "usecase.qa.approval.approve.row" }, direction: DOWN }
+- tapOn: { id: "usecase.qa.approval.approve.row" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.approval.approve.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.qa.approval.approve.run" }
 - tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.qa.approval.approve.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.approval.reject.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.failures.badApiKey.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.sdkOptions.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.failures.offline.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.failures.wrongPassword.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.failures.walletChangeInProgress.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.failures.promptCancelled.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.idempotencyRejection.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.errors.exceptions.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.errors.transactionDetails.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.errors.delegations.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.errors.accountType.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.errors.blockaid.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.errors.hypernative.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.errors.yield.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.errors.lifi.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.errors.zeroX.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.benchmark.personalSign.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.benchmark.sendAsset.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.benchmark.createWallet.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.qa.benchmark.passwordBackup.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.brokenCall.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.wrongResult.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.hang.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.partnerDown.row" }, direction: DOWN }
-- scrollUntilVisible: { element: { id: "usecase.qa.sdkOptions.row" }, direction: DOWN }
 - takeScreenshot: menu-qa
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "group.qa" }, direction: DOWN }

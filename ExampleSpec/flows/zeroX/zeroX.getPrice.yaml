@@ -10,6 +10,7 @@ name: zeroX.getPrice
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.zeroX.getPrice.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.zeroX.getPrice.run" }
 - extendedWaitUntil: { visible: { id: "usecase.zeroX.getPrice.done" }, timeout: 50000 }

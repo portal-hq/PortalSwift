@@ -124,6 +124,7 @@ extension TransactionCalls {
   func buildEVM(_: String, of _: String, to _: String, chainID _: String) async throws -> BuildEip115TransactionResponse { throw NotFaked() }
   func buildSolana(_: String, of _: String, to _: String, chainID _: String) async throws -> BuildSolanaTransactionResponse { throw NotFaked() }
   func send(_: Eip115Transaction, chainID _: String) async throws -> String { throw NotFaked() }
+  func send(_: Eip115Transaction, chainID _: String, idempotencyKey _: String) async throws -> String { throw NotFaked() }
   func simulate(value _: String, to _: String, chainID _: String) async throws -> SimulatedTransaction { throw NotFaked() }
   func evaluate(value _: String, to _: String, operation _: String, chainID _: String) async throws -> BlockaidValidateTrxRes { throw NotFaked() }
   func history(on _: String, limit _: Int) async throws -> [FetchedTransaction] { throw NotFaked() }

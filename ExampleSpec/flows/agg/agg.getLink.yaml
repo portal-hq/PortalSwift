@@ -10,6 +10,7 @@ name: agg.getLink
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.agg.getLink.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.agg.getLink.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.getLink.done" }, timeout: 50000 }

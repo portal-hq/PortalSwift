@@ -64,6 +64,20 @@ final class SuiteRunnerTests: XCTestCase {
     XCTAssertEqual(Set(prepared.map { $0.reason?.hidden }), ["Not run on a phone: needs the read user"])
   }
 
+  /// Nobody is there to tap Approve, and the run would wait until its time is up.
+  func testACaseThatWaitsForAPersonIsNotRun() async throws {
+    let suites = try suites()
+    let run = suites.start(.quick)
+    await finish(suites)
+    let waiting = run.cases.filter { $0.entry.answer != nil }
+    XCTAssertFalse(waiting.isEmpty)
+    XCTAssertEqual(Set(waiting.map { $0.reason?.hidden }), ["Not run on a phone: a person has to tap something"])
+    XCTAssertFalse(runner.started.contains { id in waiting.contains { $0.entry.id == id } })
+  }
+
+  /// The others need a prepared user, or a person who taps something.
+  private func isRunnable(_ entry: CatalogEntry) -> Bool { entry.role == nil && entry.answer == nil }
+
   func testADelegationNeedsTheMac() async throws {
     let suites = try suites()
     let run = suites.start(.full)
@@ -78,7 +92,7 @@ final class SuiteRunnerTests: XCTestCase {
     let run = suites.start(.quick)
     await finish(suites)
     XCTAssertEqual(run.finished, run.cases.count)
-    XCTAssertTrue(run.cases.allSatisfy { $0.outcome == ($0.entry.role == nil ? .passed : .notRun) })
+    XCTAssertTrue(run.cases.allSatisfy { $0.outcome == (isRunnable($0.entry) ? .passed : .notRun) })
     XCTAssertEqual(session.signUps.map(\.isAccountAbstracted), [false, true])
     XCTAssertEqual(Set(session.signUps.map(\.username)).count, 2)
     XCTAssertTrue(session.signUps.allSatisfy { $0.username.hasPrefix("sanity-ios-") })
@@ -121,7 +135,7 @@ final class SuiteRunnerTests: XCTestCase {
     let run = suites.start(.quick)
     await finish(suites)
     XCTAssertEqual(run.cases.filter { $0.outcome == .failed }.map(\.entry.id), ["signing.ethSign"])
-    XCTAssertFalse(run.cases.contains { $0.outcome == .notRun && $0.entry.role == nil })
+    XCTAssertFalse(run.cases.contains { $0.outcome == .notRun && isRunnable($0.entry) })
   }
 
   func testAFailedSignUpSkipsThatUsersCases() async throws {

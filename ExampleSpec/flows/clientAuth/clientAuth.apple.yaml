@@ -10,6 +10,7 @@ name: clientAuth.apple
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.apple.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.clientAuth.apple.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.apple.done" }, timeout: 620000 }

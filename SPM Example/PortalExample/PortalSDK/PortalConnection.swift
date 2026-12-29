@@ -54,6 +54,8 @@ final class PortalConnection: ObservableObject, WalletStatus {
 
   /// Called when the backend no longer accepts the session, so the user has to sign in again.
   var onSessionInvalidated: () -> Void = {}
+  /// Asked before every signature. `false` rejects it.
+  var onSigningRequest: (SigningRequest) async -> Bool = { _ in true }
 
   private var current: Portal?
   /// When the current `Portal` was created. It reads the SDK options only then.
@@ -73,7 +75,7 @@ final class PortalConnection: ObservableObject, WalletStatus {
     connectedAt = Date()
     let portal = try makePortal(credential, setup)
     try registerBackupMethods(on: portal, setup)
-    approveEverySignature(on: portal)
+    answerSigningRequests(of: portal)
 
     invalidation?.cancel()
     invalidation = portal.onSessionInvalidated { [weak self, weak portal] in
@@ -173,11 +175,23 @@ final class PortalConnection: ObservableObject, WalletStatus {
     }
   }
 
-  /// A real app would ask the user here. The SDK waits for the answer before it signs.
-  private func approveEverySignature(on portal: Portal) {
-    portal.on(event: Events.PortalSigningRequested) { [weak portal] request in
-      portal?.emit(Events.PortalSigningApproved, data: request)
+  /// The SDK asks before each signature, and waits until one of the two answers is sent.
+  private func answerSigningRequests(of portal: Portal) {
+    // docs:start approve-signing
+    portal.on(event: Events.PortalSigningRequested) { [weak self, weak portal] data in
+      guard let request = data as? PortalProviderRequestWithId else { return }
+      Task { @MainActor in
+        guard let self, let portal else { return }
+        if await self.onSigningRequest(SigningRequest(request)) {
+          portal.emit(Events.PortalSigningApproved, data: request)
+        } else {
+          // A rejection has another type than the request. The request itself would never end the call.
+          let rejection = ETHRequestPayload(method: request.method.rawValue, params: [], id: request.id)
+          portal.emit(Events.PortalSigningRejected, data: rejection)
+        }
+      }
     }
+    // docs:end approve-signing
   }
 }
 

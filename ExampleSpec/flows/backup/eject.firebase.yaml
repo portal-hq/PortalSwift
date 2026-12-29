@@ -10,6 +10,7 @@ name: eject.firebase
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.eject.firebase.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.eject.firebase.run" }
 - extendedWaitUntil: { visible: { id: "usecase.eject.firebase.done" }, timeout: 260000 }

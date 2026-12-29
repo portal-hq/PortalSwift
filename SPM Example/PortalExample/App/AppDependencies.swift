@@ -17,6 +17,10 @@ final class AppDependencies {
   let router = AppRouter()
   let portalSignIn = ClientAuthFlow()
   let visibility = LogVisibility()
+  /// The signatures that wait for the user's OK.
+  let approvals: SigningApprovals
+  /// The dApp on top of the app.
+  let web: WebFlowViewModel
   /// The Perps and Borrow actions that wait for the user's OK.
   let reviews: ActionReviews
 
@@ -78,6 +82,31 @@ final class AppDependencies {
       )
     }
     reviews = ActionReviews { settings.options.confirmRealFunds }
+    let approvals = SigningApprovals { settings.options.askBeforeSigning }
+    connection.onSigningRequest = { await approvals.isApproved($0) }
+    self.approvals = approvals
+    let browser = DappBrowserAPI(connection: connection)
+    web = WebFlowViewModel(browser: browser) { UIApplication.shared.open($0) }
+    let qa = QATools(
+      cipherTexts: cipherTexts,
+      approvals: approvals,
+      portals: SeparatePortalAPI { @MainActor in configuration(settings.options.environment, settings.options.backupMode).hosts },
+      history: BenchmarkHistory(store: defaults),
+      settings: { @MainActor [appState] in
+        let options = settings.options
+        return [
+          options.environment.title, "\(options.backupMode.title) backups",
+          appState.state.isAccountAbstracted ? "smart account" : "normal account", "SDK options: \(options.enabledSDKOptions)"
+        ].joined(separator: ", ")
+      },
+      signUp: { @MainActor in
+        let config = configuration(settings.options.environment, settings.options.backupMode)
+        let backend = DemoBackendClient(baseURL: config.demoBackendURL, apiKey: config.demoBackendKey)
+        let user = try await backend.signUp(username: "benchmark-ios-\(UUID().uuidString.prefix(8).lowercased())", isAccountAbstracted: false)
+        masker.add(secret: user.clientApiKey)
+        return user
+      }
+    )
     self.settings = settings
     self.session = session
     self.portalAuth = portalAuth
@@ -99,7 +128,7 @@ final class AppDependencies {
         auth: clientAuth, flow: portalSignIn, accounts: session, wallet: WalletAPI(connection: connection),
         redirectURL: { configuration(settings.options.environment, settings.options.backupMode).clientAuth.redirectUrl },
         openBrowser: { await UIApplication.shared.open($0) }
-      ),
+      ) + qaUseCases(connection, qa) + [BrowseDapp(browser: browser, pages: web)],
       journal: RunJournal(folder: .applicationSupportDirectory.appendingPathComponent("Runs")),
       masker: masker,
       log: log,
@@ -213,7 +242,10 @@ final class AppDependencies {
       .assign(to: &appState.$state)
 
     session.$signIn.map { $0?.name }.removeDuplicates()
-      .sink { [balances] _ in balances.clear() }
+      .sink { [balances, approvals] _ in
+        balances.clear()
+        approvals.rejectAll()
+      }
       .store(in: &subscriptions)
 
     connection.onSessionInvalidated = { [session, router] in
@@ -291,6 +323,10 @@ extension AppDependencies {
     WalletViewModel(
       networks: spec.networks, appState: appState, wallet: connection, balances: balances, session: session, router: router
     )
+  }
+
+  func networkName(_ id: String) -> String {
+    spec.networks.first { $0.id == id }?.name ?? id
   }
 
   func settingsScreen() -> SettingsViewModel {

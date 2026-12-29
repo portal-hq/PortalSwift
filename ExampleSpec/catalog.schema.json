@@ -83,7 +83,14 @@
           },
           "sdkCalls": { "$ref": "#/definitions/textsPerPlatform" },
           "source": { "$ref": "#/definitions/textPerPlatform" },
-          "screen": { "enum": ["generic", "clientAuth", "builder", "web"] }
+          "screen": { "enum": ["generic", "clientAuth", "builder", "web"] },
+          "answer": {
+            "$comment": "For a use case that waits for a person: the control to tap, after which other one is there.",
+            "type": "object",
+            "required": ["after", "tap"],
+            "additionalProperties": false,
+            "properties": { "after": { "type": "string" }, "tap": { "type": "string" } }
+          }
         }
       }
     },

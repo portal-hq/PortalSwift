@@ -10,6 +10,7 @@ name: provider.ethHelpers
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.provider.ethHelpers.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.provider.ethHelpers.run" }
 - extendedWaitUntil: { visible: { id: "usecase.provider.ethHelpers.done" }, timeout: 200000 }

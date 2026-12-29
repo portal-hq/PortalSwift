@@ -10,6 +10,7 @@ name: meld.getCountryDefaults
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.meld.getCountryDefaults.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.meld.getCountryDefaults.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getCountryDefaults.done" }, timeout: 50000 }

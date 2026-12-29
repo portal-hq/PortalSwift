@@ -10,6 +10,7 @@ name: api.evaluateTransaction
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.api.evaluateTransaction.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.api.evaluateTransaction.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.evaluateTransaction.done" }, timeout: 50000 }

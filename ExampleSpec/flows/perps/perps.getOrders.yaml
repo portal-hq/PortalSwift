@@ -10,6 +10,7 @@ name: perps.getOrders
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.perps.getOrders.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.perps.getOrders.run" }
 - extendedWaitUntil: { visible: { id: "usecase.perps.getOrders.done" }, timeout: 50000 }

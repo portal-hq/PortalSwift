@@ -10,6 +10,7 @@ name: meld.buyFlow
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.meld.buyFlow.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.meld.buyFlow.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.buyFlow.done" }, timeout: 920000 }

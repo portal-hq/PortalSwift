@@ -10,6 +10,7 @@ name: yield.getPositions
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.yield.getPositions.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.yield.getPositions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.getPositions.done" }, timeout: 80000 }

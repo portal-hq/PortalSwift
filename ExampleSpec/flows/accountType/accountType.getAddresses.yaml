@@ -10,6 +10,7 @@ name: accountType.getAddresses
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.accountType.getAddresses.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.accountType.getAddresses.run" }
 - extendedWaitUntil: { visible: { id: "usecase.accountType.getAddresses.done" }, timeout: 50000 }

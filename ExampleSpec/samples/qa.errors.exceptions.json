@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {
+      "error": "PortalException.Blockchain.InvalidChainId",
+      "message": "Invalid chainId: invalid",
+      "name": "A chain ID without a network"
+    }
+  ]
+}

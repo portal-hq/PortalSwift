@@ -7,6 +7,7 @@ name: menu-gas
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.gas" }, direction: DOWN }
 - tapOn: { id: "group.gas" }

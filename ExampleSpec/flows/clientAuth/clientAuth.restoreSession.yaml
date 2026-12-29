@@ -10,6 +10,7 @@ name: clientAuth.restoreSession
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.restoreSession.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.clientAuth.restoreSession.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.restoreSession.done" }, timeout: 50000 }

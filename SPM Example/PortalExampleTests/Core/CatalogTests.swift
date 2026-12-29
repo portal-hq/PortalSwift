@@ -32,7 +32,7 @@ final class CatalogTests: XCTestCase {
     ) + clientAuthUseCases(
       auth: FakeClientAuth(), flow: ClientAuthFlow(), accounts: FakeSignIns(calls: Calls()), wallet: FakeWalletCalls(),
       redirectURL: { "" }, openBrowser: { _ in false }
-    )
+    ) + qaUseCases(PortalConnection(), .fake()) + [BrowseDapp(browser: FakeDappBrowser(), pages: FakeDappPages())]
     XCTAssertEqual(Set(available), Set(withCode.map(\.id)))
   }
 

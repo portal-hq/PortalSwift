@@ -10,6 +10,7 @@ name: gas.sponsorMatrix
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.gas.sponsorMatrix.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.gas.sponsorMatrix.run" }
 - extendedWaitUntil: { visible: { id: "usecase.gas.sponsorMatrix.done" }, timeout: 620000 }

@@ -25,7 +25,7 @@ struct PortalExampleApp: App {
     WindowGroup {
       switch launch {
       case let .success(dependencies):
-        RootView(dependencies: dependencies, router: dependencies.router, flow: dependencies.portalSignIn)
+        RootView(dependencies: dependencies, router: dependencies.router, flow: dependencies.portalSignIn, approvals: dependencies.approvals, web: dependencies.web)
           .environmentObject(dependencies.settings)
           .environmentObject(dependencies.router)
           .environmentObject(dependencies.visibility)
@@ -44,17 +44,30 @@ private struct RootView: View {
   let dependencies: AppDependencies
   @ObservedObject var router: AppRouter
   @ObservedObject var flow: ClientAuthFlow
+  @ObservedObject var approvals: SigningApprovals
+  @ObservedObject var web: WebFlowViewModel
 
   var body: some View {
     ZStack {
-      screens.accessibilityHidden(router.isShowingLogs)
+      screens.accessibilityHidden(router.isShowingLogs || web.page != nil)
+      if web.page != nil {
+        WebFlowScreen(model: web).accessibilityHidden(router.isShowingLogs).transition(.move(edge: .bottom))
+      }
       if router.isShowingLogs {
         LogsScreen(model: dependencies.logs()).transition(.move(edge: .bottom))
       }
     }
     .animation(.default, value: router.isShowingLogs)
+    .animation(.default, value: web.page == nil)
     .background(WindowReader { dependencies.connection.showPrompts(in: $0) })
     .onOpenURL { dependencies.open($0) }
+    // Any screen can start a signature, and so can a dApp.
+    .sheet(item: Binding { approvals.pending } set: { _ in }) { request in
+      SigningSheet(
+        request: request, networkName: dependencies.networkName(request.chainID),
+        onApprove: approvals.approve, onReject: approvals.reject
+      )
+    }
     // Here and not on a screen, because a link can open the app anywhere.
     .alert(flow.question?.title ?? "", isPresented: Binding { flow.question != nil } set: { _ in }, presenting: flow.question) { question in
       Button(question.yes) { flow.answer(true) }.accessibilityIdentifier("alert.yes")

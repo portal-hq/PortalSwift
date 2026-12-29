@@ -10,6 +10,7 @@ name: lifi.getStatus
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.lifi.getStatus.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.lifi.getStatus.run" }
 - extendedWaitUntil: { visible: { id: "usecase.lifi.getStatus.done" }, timeout: 50000 }

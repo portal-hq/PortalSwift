@@ -50,6 +50,21 @@ struct TransactionsAPI: TransactionCalls {
     return hash
   }
 
+  /// The same, with a key that makes sure the network gets this transaction only once.
+  func send(_ transaction: Eip115Transaction, chainID: String, idempotencyKey: String) async throws -> String {
+    let portal = try await connection.portal()
+
+    // docs:start send-transaction-once
+    // Every retry uses the same key. Portal then refuses to send the transaction a second time.
+    let response = try await portal.request(
+      chainId: chainID, method: .eth_sendTransaction, params: [transaction], options: RequestOptions(idempotencyKey: idempotencyKey)
+    )
+    guard let hash = response.result as? String else { throw TransactionError.noHash }
+    // docs:end send-transaction-once
+
+    return hash
+  }
+
   /// What would change in the wallet if the transaction were sent. Nothing is sent. New code uses
   /// `evaluateTransaction`, as below.
   @available(*, deprecated)
@@ -192,6 +207,7 @@ protocol TransactionCalls {
   func buildEVM(_ amount: String, of token: String, to recipient: String, chainID: String) async throws -> BuildEip115TransactionResponse
   func buildSolana(_ amount: String, of token: String, to recipient: String, chainID: String) async throws -> BuildSolanaTransactionResponse
   func send(_ transaction: Eip115Transaction, chainID: String) async throws -> String
+  func send(_ transaction: Eip115Transaction, chainID: String, idempotencyKey: String) async throws -> String
   func simulate(value: String, to recipient: String, chainID: String) async throws -> SimulatedTransaction
   func evaluate(value: String, to recipient: String, operation: String, chainID: String) async throws -> BlockaidValidateTrxRes
   func history(on chainID: String, limit: Int) async throws -> [FetchedTransaction]

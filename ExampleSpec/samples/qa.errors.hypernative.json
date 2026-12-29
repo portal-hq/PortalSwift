@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {
+      "error": "PortalException.Api.HttpBadRequest",
+      "message": "Invalid chain ID format: unsupported-chain. Expected CAIP-2 format (e.g., eip155:1) or numeric",
+      "name": "Scan a transaction on an unknown chain"
+    }
+  ]
+}

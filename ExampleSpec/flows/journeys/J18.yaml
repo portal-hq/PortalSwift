@@ -1,0 +1,78 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: journey-J18
+---
+- runFlow: ../shared/sign-up.yaml
+
+# 1. Create wallet
+- scrollUntilVisible: { element: { id: "group.wallet" }, direction: DOWN }
+- tapOn: { id: "group.wallet" }
+- scrollUntilVisible: { element: { id: "usecase.wallet.create.row" }, direction: DOWN }
+- tapOn: { id: "usecase.wallet.create.row" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.wallet.create.run" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
+- takeScreenshot: 01-wallet.create
+- assertVisible: { id: "usecase.wallet.create.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 2. Back up with password
+- scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }
+- tapOn: { id: "group.backup" }
+- scrollUntilVisible: { element: { id: "usecase.backup.password.backup.row" }, direction: DOWN }
+- tapOn: { id: "usecase.backup.password.backup.row" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.password.backup.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.backup.password.backup.run" }
+- extendedWaitUntil: { visible: { id: "sheet.password.input" }, timeout: 10000 }
+- tapOn: { id: "sheet.password.input" }
+- inputText: "${PASSWORD}"
+- tapOn: { id: "sheet.password.continue" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.password.backup.done" }, timeout: 260000 }
+- takeScreenshot: 02-backup.password.backup
+- assertVisible: { id: "usecase.backup.password.backup.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 3. Wrong backup password
+- scrollUntilVisible: { element: { id: "group.qa" }, direction: DOWN }
+- tapOn: { id: "group.qa" }
+- scrollUntilVisible: { element: { id: "usecase.qa.failures.wrongPassword.row" }, direction: DOWN }
+- tapOn: { id: "usecase.qa.failures.wrongPassword.row" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.wrongPassword.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.failures.wrongPassword.run" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.wrongPassword.done" }, timeout: 260000 }
+- takeScreenshot: 03-qa.failures.wrongPassword
+- assertVisible: { id: "usecase.qa.failures.wrongPassword.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 4. Two backups at once
+- scrollUntilVisible: { element: { id: "group.qa" }, direction: DOWN }
+- tapOn: { id: "group.qa" }
+- scrollUntilVisible: { element: { id: "usecase.qa.failures.walletChangeInProgress.row" }, direction: DOWN }
+- tapOn: { id: "usecase.qa.failures.walletChangeInProgress.row" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.walletChangeInProgress.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.failures.walletChangeInProgress.run" }
+- extendedWaitUntil: { visible: { id: "sheet.password.input" }, timeout: 10000 }
+- tapOn: { id: "sheet.password.input" }
+- inputText: "${PASSWORD}"
+- tapOn: { id: "sheet.password.continue" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.walletChangeInProgress.done" }, timeout: 260000 }
+- takeScreenshot: 04-qa.failures.walletChangeInProgress
+- assertVisible: { id: "usecase.qa.failures.walletChangeInProgress.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 5. Personal sign
+- scrollUntilVisible: { element: { id: "group.signing" }, direction: UP }
+- tapOn: { id: "group.signing" }
+- scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
+- tapOn: { id: "usecase.signing.personalSign.row" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.signing.personalSign.run" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.done" }, timeout: 80000 }
+- takeScreenshot: 05-signing.personalSign
+- assertVisible: { id: "usecase.signing.personalSign.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

@@ -38,7 +38,7 @@ final class HomeViewModelTests: XCTestCase {
 
   func testSearchFindsAGroupByWhatIsInIt() throws {
     let model = try model()
-    model.search = "personal"
+    model.search = "typed data"
     XCTAssertEqual(model.sections.flatMap(\.rows).map(\.id), ["signing"])
     model.search = "nothing like this"
     XCTAssertTrue(model.sections.isEmpty)

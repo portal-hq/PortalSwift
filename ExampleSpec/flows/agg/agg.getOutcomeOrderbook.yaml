@@ -10,6 +10,7 @@ name: agg.getOutcomeOrderbook
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.agg.getOutcomeOrderbook.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.agg.getOutcomeOrderbook.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.getOutcomeOrderbook.done" }, timeout: 50000 }

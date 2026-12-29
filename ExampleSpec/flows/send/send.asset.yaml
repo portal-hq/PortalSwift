@@ -10,6 +10,7 @@ name: send.asset
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.send.asset.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.send.asset.run" }
 - extendedWaitUntil: { visible: { id: "usecase.send.asset.done" }, timeout: 140000 }

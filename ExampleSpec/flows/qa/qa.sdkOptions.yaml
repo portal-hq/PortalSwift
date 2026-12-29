@@ -10,6 +10,7 @@ name: qa.sdkOptions
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.qa.sdkOptions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.done" }, timeout: 50000 }

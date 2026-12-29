@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: qa.benchmark.sendAsset
+---
+- launchApp:
+    arguments:
+      pe.open: "qa.benchmark.sendAsset"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.qa.benchmark.sendAsset.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.benchmark.sendAsset.run" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.benchmark.sendAsset.done" }, timeout: 620000 }
+- takeScreenshot: qa.benchmark.sendAsset
+- assertVisible: { id: "usecase.qa.benchmark.sendAsset.passed" }

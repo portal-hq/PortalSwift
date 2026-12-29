@@ -10,6 +10,7 @@ name: hypernative.scanUrl
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.hypernative.scanUrl.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.hypernative.scanUrl.run" }
 - extendedWaitUntil: { visible: { id: "usecase.hypernative.scanUrl.done" }, timeout: 50000 }

@@ -10,6 +10,7 @@ name: yield.fundWallet
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.yield.fundWallet.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.yield.fundWallet.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.fundWallet.done" }, timeout: 260000 }

@@ -35,6 +35,9 @@ struct SettingsScreen: View {
       }
       SectionTitle(text: "Signing and real funds")
       Card {
+        ToggleRow(title: "Ask before signing", isOn: settings.binding(\.askBeforeSigning))
+          .accessibilityIdentifier("settings.askBeforeSigning")
+        RowDivider()
         ToggleRow(title: "Confirm before mainnet actions", isOn: settings.binding(\.confirmRealFunds))
           .accessibilityIdentifier("settings.confirmRealFunds")
       }

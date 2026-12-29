@@ -10,6 +10,7 @@ name: meld.getPartners
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.meld.getPartners.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.meld.getPartners.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getPartners.done" }, timeout: 50000 }

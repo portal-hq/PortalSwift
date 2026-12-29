@@ -10,6 +10,7 @@ name: noah.getPayoutCountries
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutCountries.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.noah.getPayoutCountries.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutCountries.done" }, timeout: 50000 }

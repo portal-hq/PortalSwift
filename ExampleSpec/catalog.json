@@ -4552,6 +4552,559 @@
       "screen": "generic"
     },
     {
+      "id": "dapp.browser",
+      "group": "dapp",
+      "title": "Browse a dApp",
+      "summary": "Opens a dApp that can use the wallet. Connect and sign there, then tap Done.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 600,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "url", "title": "Address", "type": "text", "default": "https://app.uniswap.org/" }
+      ],
+      "highlights": ["title", "account", "address"],
+      "checks": [
+        { "type": "equals", "path": "loaded", "value": "true" },
+        { "type": "sameAddress", "path": "account", "value": "expectedAccount" }
+      ],
+      "suites": ["assisted"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": { "ios": ["PortalWebView"], "android": ["portal.createWebView"] },
+      "source": {
+        "ios": "PortalSDK/DappBrowserAPI.swift",
+        "android": "portalsdk/DappBrowserApi.kt"
+      },
+      "screen": "web",
+      "answer": { "after": "web.loaded", "tap": "web.done" }
+    },
+    {
+      "id": "qa.approval.approve",
+      "group": "qa",
+      "title": "Approve a signature",
+      "summary": "Asks before it signs, whatever Settings say. Approve the request.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "message", "title": "Message", "type": "text", "default": "Hello from Portal" },
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }
+      ],
+      "highlights": ["signature", "signer"],
+      "checks": [
+        { "type": "matches", "path": "signature", "value": "^0x[0-9a-fA-F]{130}$" },
+        { "type": "sameAddress", "path": "signer", "value": "expectedSigner" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.emit"],
+      "source": {
+        "ios": "PortalSDK/PortalConnection.swift",
+        "android": "portalsdk/PortalConnection.kt"
+      },
+      "screen": "generic",
+      "answer": { "after": "sheet.sign.approve", "tap": "sheet.sign.approve" }
+    },
+    {
+      "id": "qa.approval.reject",
+      "group": "qa",
+      "title": "Reject a signature",
+      "summary": "Asks before it signs, whatever Settings say. Reject the request, and nothing may be signed.",
+      "shape": "single",
+      "risk": "read",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "message", "title": "Message", "type": "text", "default": "Hello from Portal" },
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }
+      ],
+      "highlights": ["error", "message"],
+      "checks": [
+        { "type": "notEmpty", "path": "error" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.emit"],
+      "source": {
+        "ios": "PortalSDK/PortalConnection.swift",
+        "android": "portalsdk/PortalConnection.kt"
+      },
+      "screen": "generic",
+      "answer": { "after": "sheet.sign.reject", "tap": "sheet.sign.reject" }
+    },
+    {
+      "id": "qa.failures.badApiKey",
+      "group": "qa",
+      "title": "Made-up API key",
+      "summary": "Portal must refuse a client API key that it doesn't know.",
+      "shape": "single",
+      "risk": "read",
+      "requires": [],
+      "inputs": [],
+      "highlights": ["error", "message"],
+      "checks": [
+        { "type": "notEmpty", "path": "error" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.api.getClient"],
+      "source": {
+        "ios": "PortalSDK/SeparatePortalAPI.swift",
+        "android": "portalsdk/SeparatePortalApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.sdkOptions",
+      "group": "qa",
+      "title": "SDK options in use",
+      "summary": "Reads in the SDK's log if its options took effect. Create a wallet and sign first.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["presignatures", "preGeneratedWallet", "enclave"],
+      "checks": [],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": [],
+      "source": {
+        "ios": "UseCases/QA/SDKOptionsInUse.swift",
+        "android": "usecases/qa/SdkOptionsInUse.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.failures.offline",
+      "group": "qa",
+      "title": "No network",
+      "summary": "Without a network, a call must end with a network error and not wait forever.",
+      "shape": "single",
+      "risk": "read",
+      "timeoutSeconds": 60,
+      "requires": [],
+      "inputs": [],
+      "highlights": ["error", "message"],
+      "checks": [
+        { "type": "notEmpty", "path": "error" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.api.getClient"],
+      "source": {
+        "ios": "PortalSDK/SeparatePortalAPI.swift",
+        "android": "portalsdk/SeparatePortalApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.failures.wrongPassword",
+      "group": "qa",
+      "title": "Wrong backup password",
+      "summary": "Recovers a password backup with another password. It must fail, and the wallet must stay as it was.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "walletOnDevice", "backup:password"],
+      "inputs": [],
+      "highlights": ["error", "message", "ethereum"],
+      "checks": [
+        { "type": "notEmpty", "path": "error" },
+        { "type": "equals", "path": "onDevice", "value": "true" },
+        { "type": "sameAddress", "path": "ethereum", "value": "expectedEthereum" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.setPassword", "portal.recoverWallet"],
+        "android": ["portal.recoverWallet"]
+      },
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.failures.walletChangeInProgress",
+      "group": "qa",
+      "title": "Two backups at once",
+      "summary": "Starts two backups at the same moment. One must be refused, and the other must finish.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "password", "title": "Password", "type": "secret" }
+      ],
+      "highlights": ["error", "message", "active"],
+      "checks": [
+        { "type": "notEmpty", "path": "error" },
+        { "type": "equals", "path": "active", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.backupWalletWithResult"],
+        "android": ["portal.backupWallet"]
+      },
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.failures.promptCancelled",
+      "group": "qa",
+      "title": "Cancelled passkey prompt",
+      "summary": "Starts a passkey backup. Close the prompt, and the error must say that you cancelled.",
+      "shape": "single",
+      "risk": "assisted",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [],
+      "highlights": ["error", "message"],
+      "checks": [
+        { "type": "notEmpty", "path": "error" }
+      ],
+      "suites": ["assisted"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.backupWalletWithResult"],
+        "android": ["portal.backupWallet"]
+      },
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.idempotencyRejection",
+      "group": "qa",
+      "title": "Send only once",
+      "summary": "Sends a transaction with an idempotency key, then uses the key two more times. Portal must refuse both.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.0001" },
+        { "name": "otherAmount", "title": "Amount of the other transaction", "type": "amount", "default": "0.0002" }
+      ],
+      "highlights": ["txHash", "repeated", "different"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "matches", "path": "repeated", "value": "^IDEMPOTENT_REQUEST_(ALREADY_COMPLETED|IN_PROGRESS)$" },
+        { "type": "equals", "path": "different", "value": "IDEMPOTENCY_KEY_REUSED" }
+      ],
+      "suites": ["full"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.request"],
+      "source": {
+        "ios": "PortalSDK/TransactionsAPI.swift",
+        "android": "portalsdk/TransactionsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.errors.exceptions",
+      "group": "qa",
+      "title": "Wrong use of the SDK",
+      "summary": "Calls the SDK in ways it can't work. Each call has to end with the right exception.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [],
+      "highlights": ["cases.0.name", "cases.0.message"],
+      "checks": [
+        { "type": "hasData", "path": "cases" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.sendAsset", "portal.request"],
+      "source": {
+        "ios": "PortalSDK/ProviderAPI.swift",
+        "android": "portalsdk/WrongRequestsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.errors.transactionDetails",
+      "group": "qa",
+      "title": "Wrong transaction details requests",
+      "summary": "Sends requests that Portal must refuse. Each error has to be the right one, with a message.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["cases.0.name", "cases.0.message"],
+      "checks": [
+        { "type": "hasData", "path": "cases" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.getTransactionDetails"],
+      "source": {
+        "ios": "PortalSDK/TransactionsAPI.swift",
+        "android": "portalsdk/WrongRequestsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.errors.delegations",
+      "group": "qa",
+      "title": "Wrong delegation requests",
+      "summary": "Sends requests that Portal must refuse. Each error has to be the right one, with a message.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["cases.0.name", "cases.0.message"],
+      "checks": [
+        { "type": "hasData", "path": "cases" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.delegations.approve", "portal.delegations.revoke", "portal.delegations.getStatus", "portal.delegations.transferFrom"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/WrongRequestsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.errors.accountType",
+      "group": "qa",
+      "title": "Wrong account type requests",
+      "summary": "Sends requests that Portal must refuse. Each error has to be the right one, with a message.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["cases.0.name", "cases.0.message"],
+      "checks": [
+        { "type": "hasData", "path": "cases" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.evmAccountType.getStatus"],
+      "source": {
+        "ios": "PortalSDK/AccountTypeAPI.swift",
+        "android": "portalsdk/WrongRequestsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.errors.blockaid",
+      "group": "qa",
+      "title": "Wrong Blockaid requests",
+      "summary": "Sends requests that Portal must refuse. Each error has to be the right one, with a message.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["cases.0.name", "cases.0.message"],
+      "checks": [
+        { "type": "hasData", "path": "cases" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.security.blockaid.scanEVMTx", "portal.security.blockaid.scanSolanaTx", "portal.security.blockaid.scanAddress", "portal.security.blockaid.scanTokens"],
+      "source": {
+        "ios": "PortalSDK/BlockaidAPI.swift",
+        "android": "portalsdk/WrongRequestsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.errors.hypernative",
+      "group": "qa",
+      "title": "Wrong Hypernative requests",
+      "summary": "Sends requests that Portal must refuse. Each error has to be the right one, with a message.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["cases.0.name", "cases.0.message"],
+      "checks": [
+        { "type": "hasData", "path": "cases" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.security.hypernative.scanEVMTx", "portal.security.hypernative.scanEip712Tx", "portal.security.hypernative.scanSolanaTx", "portal.security.hypernative.scanTokens", "portal.security.hypernative.scanURL"],
+      "source": {
+        "ios": "PortalSDK/HypernativeAPI.swift",
+        "android": "portalsdk/WrongRequestsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.errors.yield",
+      "group": "qa",
+      "title": "Wrong Yield.xyz requests",
+      "summary": "Sends requests that Portal must refuse. Each error has to be the right one, with a message.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["cases.0.name", "cases.0.message"],
+      "checks": [
+        { "type": "hasData", "path": "cases" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.yield.yieldxyz.enter", "portal.yield.yieldxyz.discover"],
+      "source": { "ios": "PortalSDK/YieldAPI.swift", "android": "portalsdk/WrongRequestsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.errors.lifi",
+      "group": "qa",
+      "title": "Wrong LiFi requests",
+      "summary": "Sends requests that Portal must refuse. Each error has to be the right one, with a message.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["cases.0.name", "cases.0.message"],
+      "checks": [
+        { "type": "hasData", "path": "cases" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.trading.lifi.getRoutes", "portal.trading.lifi.getQuote", "portal.trading.lifi.getStatus", "portal.trading.lifi.getRouteStep"],
+      "source": { "ios": "PortalSDK/LifiAPI.swift", "android": "portalsdk/WrongRequestsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.errors.zeroX",
+      "group": "qa",
+      "title": "Wrong 0x requests",
+      "summary": "Sends requests that Portal must refuse. Each error has to be the right one, with a message.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["cases.0.name", "cases.0.message"],
+      "checks": [
+        { "type": "hasData", "path": "cases" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "later", "android": "available" },
+      "sdkCalls": ["portal.trading.zeroX.getSources", "portal.trading.zeroX.getQuote", "portal.trading.zeroX.getPrice"],
+      "source": { "ios": "PortalSDK/ZeroXAPI.swift", "android": "portalsdk/WrongRequestsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.benchmark.personalSign",
+      "group": "qa",
+      "title": "Benchmark: personal sign",
+      "summary": "How long a signature takes.",
+      "shape": "flow",
+      "risk": "read",
+      "timeoutSeconds": 600,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "repeats", "title": "Repeats", "type": "text", "default": "10" },
+        { "name": "message", "title": "Message", "type": "text", "default": "Hello from Portal" },
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }
+      ],
+      "highlights": ["averageMs", "medianMs", "p90Ms", "previousMedianMs"],
+      "checks": [
+        { "type": "matches", "path": "averageMs", "value": "^[0-9]+$" },
+        { "type": "equals", "path": "failures", "value": "0" }
+      ],
+      "suites": ["onDemand"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.request"],
+      "source": { "ios": "PortalSDK/SigningAPI.swift", "android": "portalsdk/SigningApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.benchmark.sendAsset",
+      "group": "qa",
+      "title": "Benchmark: send asset",
+      "summary": "How long a transfer takes, until its hash is there.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 600,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "repeats", "title": "Repeats", "type": "text", "default": "10" },
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.00001" }
+      ],
+      "highlights": ["averageMs", "medianMs", "p90Ms", "previousMedianMs"],
+      "checks": [
+        { "type": "matches", "path": "averageMs", "value": "^[0-9]+$" },
+        { "type": "equals", "path": "failures", "value": "0" }
+      ],
+      "suites": ["onDemand"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.sendAsset"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.benchmark.createWallet",
+      "group": "qa",
+      "title": "Benchmark: create wallet",
+      "summary": "How long a new wallet takes. Each repeat signs up a new user, and yours stays signed in.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 600,
+      "requires": ["demoUser"],
+      "inputs": [
+        { "name": "repeats", "title": "Repeats", "type": "text", "default": "3" }
+      ],
+      "highlights": ["averageMs", "medianMs", "p90Ms", "previousMedianMs"],
+      "checks": [
+        { "type": "matches", "path": "averageMs", "value": "^[0-9]+$" },
+        { "type": "equals", "path": "failures", "value": "0" }
+      ],
+      "suites": ["onDemand"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["portal.createWallet"],
+      "source": {
+        "ios": "PortalSDK/SeparatePortalAPI.swift",
+        "android": "portalsdk/WalletApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "qa.benchmark.passwordBackup",
+      "group": "qa",
+      "title": "Benchmark: password backup",
+      "summary": "How long a password backup takes, until Portal has confirmed it.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 600,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "repeats", "title": "Repeats", "type": "text", "default": "10" },
+        { "name": "password", "title": "Password", "type": "secret" }
+      ],
+      "highlights": ["averageMs", "medianMs", "p90Ms", "previousMedianMs"],
+      "checks": [
+        { "type": "matches", "path": "averageMs", "value": "^[0-9]+$" },
+        { "type": "equals", "path": "failures", "value": "0" }
+      ],
+      "suites": ["onDemand"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": {
+        "ios": ["portal.backupWalletWithResult"],
+        "android": ["portal.backupWallet"]
+      },
+      "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "screen": "generic"
+    },
+    {
       "id": "qa.drill.brokenCall",
       "group": "qa",
       "title": "Drill: broken call",
@@ -4621,26 +5174,6 @@
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": [],
       "source": { "ios": "UseCases/QA/Drills.swift", "android": "usecases/qa/Drills.kt" },
-      "screen": "generic"
-    },
-    {
-      "id": "qa.sdkOptions",
-      "group": "qa",
-      "title": "SDK options in use",
-      "summary": "Reads in the SDK's log if its options took effect. Create a wallet and sign first.",
-      "shape": "single",
-      "risk": "read",
-      "requires": ["signedIn"],
-      "inputs": [],
-      "highlights": ["presignatures", "preGeneratedWallet", "enclave"],
-      "checks": [],
-      "suites": [],
-      "platforms": { "ios": "available", "android": "available" },
-      "sdkCalls": [],
-      "source": {
-        "ios": "UseCases/QA/SDKOptionsInUse.swift",
-        "android": "usecases/qa/SdkOptionsInUse.kt"
-      },
       "screen": "generic"
     }
   ],
@@ -5071,6 +5604,19 @@
         "agg.getBalances",
         "agg.previewWithdrawal",
         "agg.deleteLink"
+      ]
+    },
+    {
+      "id": "J18",
+      "title": "J18 Backups that go wrong",
+      "suites": ["full"],
+      "account": "normal",
+      "useCases": [
+        "wallet.create",
+        "backup.password.backup",
+        "qa.failures.wrongPassword",
+        "qa.failures.walletChangeInProgress",
+        "signing.personalSign"
       ]
     }
   ]

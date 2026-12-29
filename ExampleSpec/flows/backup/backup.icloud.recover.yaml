@@ -10,6 +10,7 @@ name: backup.icloud.recover
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.backup.icloud.recover.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.backup.icloud.recover.run" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.icloud.recover.done" }, timeout: 260000 }

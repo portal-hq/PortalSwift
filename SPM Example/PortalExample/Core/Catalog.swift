@@ -107,6 +107,12 @@ struct CatalogEntry: Decodable, Identifiable {
     var id: String { name }
   }
 
+  /// What a person has to do while it runs: tap a control, once another one is there.
+  struct Answer: Decodable {
+    let after: String
+    let tap: String
+  }
+
   let id: String
   let group: String
   let title: String
@@ -127,6 +133,8 @@ struct CatalogEntry: Decodable, Identifiable {
   /// The outside company it depends on. `nil` for Portal's own features.
   let partner: String?
   let screen: Screen
+  /// `nil` for a use case that needs nobody.
+  let answer: Answer?
 
   /// How long a run may take before it is reported as failed.
   var timeLimit: TimeInterval {

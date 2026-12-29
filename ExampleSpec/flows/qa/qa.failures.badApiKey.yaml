@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: qa.failures.badApiKey
+---
+- launchApp:
+    arguments:
+      pe.open: "qa.failures.badApiKey"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.badApiKey.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.failures.badApiKey.run" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.badApiKey.done" }, timeout: 50000 }
+- takeScreenshot: qa.failures.badApiKey
+- assertVisible: { id: "usecase.qa.failures.badApiKey.passed" }

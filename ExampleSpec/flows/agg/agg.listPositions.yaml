@@ -10,6 +10,7 @@ name: agg.listPositions
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.agg.listPositions.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.agg.listPositions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.listPositions.done" }, timeout: 50000 }

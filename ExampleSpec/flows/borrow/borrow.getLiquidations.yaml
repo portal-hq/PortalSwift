@@ -10,6 +10,7 @@ name: borrow.getLiquidations
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.borrow.getLiquidations.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.borrow.getLiquidations.run" }
 - extendedWaitUntil: { visible: { id: "usecase.borrow.getLiquidations.done" }, timeout: 50000 }

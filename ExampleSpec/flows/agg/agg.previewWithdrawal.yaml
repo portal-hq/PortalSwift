@@ -10,6 +10,7 @@ name: agg.previewWithdrawal
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.agg.previewWithdrawal.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.agg.previewWithdrawal.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.previewWithdrawal.done" }, timeout: 50000 }

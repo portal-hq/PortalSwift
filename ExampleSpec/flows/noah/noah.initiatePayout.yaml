@@ -10,6 +10,7 @@ name: noah.initiatePayout
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayout.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.noah.initiatePayout.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayout.done" }, timeout: 80000 }

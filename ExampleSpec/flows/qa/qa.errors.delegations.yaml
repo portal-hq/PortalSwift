@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: qa.errors.delegations
+---
+- launchApp:
+    arguments:
+      pe.open: "qa.errors.delegations"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.delegations.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.errors.delegations.run" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.delegations.done" }, timeout: 140000 }
+- takeScreenshot: qa.errors.delegations
+- assertVisible: { id: "usecase.qa.errors.delegations.passed" }

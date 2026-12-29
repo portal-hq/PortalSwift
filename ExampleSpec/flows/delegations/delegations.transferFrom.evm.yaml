@@ -10,6 +10,7 @@ name: delegations.transferFrom.evm
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.delegations.transferFrom.evm.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.delegations.transferFrom.evm.run" }
 - extendedWaitUntil: { visible: { id: "usecase.delegations.transferFrom.evm.done" }, timeout: 200000 }

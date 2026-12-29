@@ -10,6 +10,7 @@ name: api.buildEip155Transaction
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.api.buildEip155Transaction.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.api.buildEip155Transaction.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.buildEip155Transaction.done" }, timeout: 50000 }

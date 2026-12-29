@@ -10,6 +10,7 @@ name: hypernative.scanTransactions
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.hypernative.scanTransactions.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.hypernative.scanTransactions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.hypernative.scanTransactions.done" }, timeout: 140000 }

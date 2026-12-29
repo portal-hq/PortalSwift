@@ -10,6 +10,7 @@ name: wallet.state
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
 - extendedWaitUntil: { visible: { id: "usecase.wallet.state.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.wallet.state.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.state.done" }, timeout: 50000 }
