@@ -107,7 +107,48 @@ name: journey-smoke
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
-# 8. Scan an EVM transaction
+# 8. Receive testnet asset
+- scrollUntilVisible: { element: { id: "group.send" }, direction: DOWN }
+- tapOn: { id: "group.send" }
+- scrollUntilVisible: { element: { id: "usecase.send.receiveTestnet.row" }, direction: DOWN }
+- tapOn: { id: "usecase.send.receiveTestnet.row" }
+- extendedWaitUntil: { visible: { id: "usecase.send.receiveTestnet.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.send.receiveTestnet.run" }
+- extendedWaitUntil: { visible: { id: "usecase.send.receiveTestnet.done" }, timeout: 80000 }
+- takeScreenshot: 08-send.receiveTestnet
+- extendedWaitUntil: { visible: { id: "usecase.send.receiveTestnet.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 9. Get assets, EVM
+- scrollUntilVisible: { element: { id: "group.api" }, direction: DOWN }
+- tapOn: { id: "group.api" }
+- scrollUntilVisible: { element: { id: "usecase.api.getAssets.evm.row" }, direction: DOWN }
+- tapOn: { id: "usecase.api.getAssets.evm.row" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getAssets.evm.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.api.getAssets.evm.run" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getAssets.evm.done" }, timeout: 50000 }
+- takeScreenshot: 09-api.getAssets.evm
+- extendedWaitUntil: { visible: { id: "usecase.api.getAssets.evm.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 10. Send asset
+- scrollUntilVisible: { element: { id: "home.search" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
+- scrollUntilVisible: { element: { id: "group.send" }, direction: DOWN }
+- tapOn: { id: "group.send" }
+- scrollUntilVisible: { element: { id: "usecase.send.asset.row" }, direction: DOWN }
+- tapOn: { id: "usecase.send.asset.row" }
+- extendedWaitUntil: { visible: { id: "usecase.send.asset.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.send.asset.run" }
+- extendedWaitUntil: { visible: { id: "usecase.send.asset.done" }, timeout: 140000 }
+- takeScreenshot: 10-send.asset
+- extendedWaitUntil: { visible: { id: "usecase.send.asset.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 11. Scan an EVM transaction
 - scrollUntilVisible: { element: { id: "group.blockaid" }, direction: DOWN }
 - tapOn: { id: "group.blockaid" }
 - scrollUntilVisible: { element: { id: "usecase.blockaid.scanEvmTx.row" }, direction: DOWN }
@@ -115,12 +156,12 @@ name: journey-smoke
 - extendedWaitUntil: { visible: { id: "usecase.blockaid.scanEvmTx.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.blockaid.scanEvmTx.run" }
 - extendedWaitUntil: { visible: { id: "usecase.blockaid.scanEvmTx.done" }, timeout: 50000 }
-- takeScreenshot: 08-blockaid.scanEvmTx
+- takeScreenshot: 11-blockaid.scanEvmTx
 - extendedWaitUntil: { visible: { id: "usecase.blockaid.scanEvmTx.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
-# 9. Get a quote
+# 12. Get a quote
 - scrollUntilVisible: { element: { id: "home.search" }, direction: UP }
 - waitForAnimationToEnd: { timeout: 3000 }
 - scrollUntilVisible: { element: { id: "group.lifi" }, direction: DOWN }
@@ -130,7 +171,7 @@ name: journey-smoke
 - extendedWaitUntil: { visible: { id: "usecase.lifi.getQuote.idle" }, timeout: 60000 }
 - tapOn: { id: "usecase.lifi.getQuote.run" }
 - extendedWaitUntil: { visible: { id: "usecase.lifi.getQuote.done" }, timeout: 50000 }
-- takeScreenshot: 09-lifi.getQuote
+- takeScreenshot: 12-lifi.getQuote
 - extendedWaitUntil: { visible: { id: "usecase.lifi.getQuote.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }

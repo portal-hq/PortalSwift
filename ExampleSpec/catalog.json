@@ -5198,7 +5198,7 @@
   "journeys": [
     {
       "id": "smoke",
-      "title": "Create, back up and recover a wallet",
+      "title": "Create, back up, recover and send",
       "suites": ["smoke"],
       "account": "normal",
       "useCases": [
@@ -5209,6 +5209,9 @@
         "wallet.deleteKeychain",
         "backup.password.recover",
         "signing.personalSign",
+        "send.receiveTestnet",
+        "api.getAssets.evm",
+        "send.asset",
         "blockaid.scanEvmTx",
         "lifi.getQuote"
       ]
