@@ -52,18 +52,19 @@ struct LogsScreen: View {
       if let problem = model.problem {
         Notice(tone: .danger, title: "Couldn't write the file", message: problem)
       }
-      LogList(entries: model.rows)
-      Button("Save all") { model.saveAll() }
-        .buttonStyle(SecondaryButtonStyle())
-        .accessibilityIdentifier("logs.saveAll")
+      // Above the list, because that one can have thousands of lines.
       HStack(spacing: PortalSpace.m) {
+        Button("Save all") { model.saveAll() }
+          .buttonStyle(SecondaryButtonStyle())
+          .accessibilityIdentifier("logs.saveAll")
         Button("Clear logs") { model.clear() }
           .buttonStyle(SecondaryButtonStyle(isDestructive: true))
           .accessibilityIdentifier("logs.clear")
-        Button("Network console") { isShowingNetwork = true }
-          .buttonStyle(SecondaryButtonStyle())
-          .accessibilityIdentifier("logs.networkConsole")
       }
+      Button("Network console") { isShowingNetwork = true }
+        .buttonStyle(SecondaryButtonStyle())
+        .accessibilityIdentifier("logs.networkConsole")
+      LogList(entries: model.rows)
     }
     .sheet(isPresented: $isShowingNetwork) { NetworkConsole() }
   }
