@@ -22,6 +22,7 @@ struct SanityScreen: View {
         ForEach(SanityViewModel.suites, id: \.suite) { suite, summary in
           if suite != SanityViewModel.suites.first?.suite { RowDivider() }
           SelectRow(title: suite.title, subtitle: summary, isSelected: model.suite == suite) { model.suite = suite }
+            .disabled(suite == .mainnet)
             .accessibilityIdentifier("sanity.suite.\(suite.rawValue)")
         }
       }
@@ -42,7 +43,7 @@ struct SanityScreen: View {
         .disabled(model.isRunning)
         .accessibilityIdentifier("sanity.start")
       if !model.runs.isEmpty {
-        SectionTitle(text: "Runs since the app was opened")
+        SectionTitle(text: "Past runs")
         pastRuns
       }
     }
@@ -66,8 +67,13 @@ private struct PastRunRow: View {
   @ObservedObject var run: SuiteRun
 
   var body: some View {
-    NavigationRow(title: run.suite.title, subtitle: run.startedAt.formatted(date: .abbreviated, time: .shortened)) {
-      if run.endedAt == nil {
+    NavigationRow(
+      title: run.suite.title,
+      subtitle: "\(run.startedAt.formatted(date: .abbreviated, time: .shortened)), \(run.cases.count) cases"
+    ) {
+      if run.isInterrupted {
+        StatusBadge(tone: .attention, text: "Interrupted")
+      } else if run.isRunning {
         StatusBadge(tone: .running, text: "Running")
       } else {
         StatusBadge(tone: run.tone, text: run.summary)

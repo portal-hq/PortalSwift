@@ -22,7 +22,7 @@ extension SessionStore: SuiteSession {}
 /// Like a single run, a suite goes on when its screen is closed.
 @MainActor
 final class SuiteRunner: ObservableObject {
-  /// The suites that ran since the app was opened, the newest first.
+  /// The newest first, with those of earlier launches.
   @Published private(set) var runs: [SuiteRun] = []
   @Published private(set) var isRunning = false
 
@@ -30,6 +30,7 @@ final class SuiteRunner: ObservableObject {
   private let runner: UseCaseRunning
   private let session: SuiteSession
   private let appState: AppStateStore
+  private let history: SuiteHistory
   private let inputs: (CatalogEntry) throws -> [String: String]
   private let config: () -> ConfigSnapshot
   private let log: AppLog
@@ -39,6 +40,7 @@ final class SuiteRunner: ObservableObject {
     runner: UseCaseRunning,
     session: SuiteSession,
     appState: AppStateStore,
+    history: SuiteHistory,
     inputs: @escaping (CatalogEntry) throws -> [String: String],
     config: @escaping () -> ConfigSnapshot,
     log: AppLog
@@ -47,17 +49,59 @@ final class SuiteRunner: ObservableObject {
     self.runner = runner
     self.session = session
     self.appState = appState
+    self.history = history
     self.inputs = inputs
     self.config = config
     self.log = log
+    runs = history.load().compactMap { SuiteRun($0, catalog: catalog, lastRecord: runner.lastRecord) }
   }
 
-  func start(_ suite: Suite) -> SuiteRun {
-    let parts = catalog.parts(of: suite)
-    let run = SuiteRun(suite: suite, parts: parts, config: config())
+  func start(_ suite: Suite) -> SuiteRun { start(suite, catalog.parts(of: suite)) }
+
+  /// Runs what didn't pass again, with new users. A journey runs from its start.
+  func runFailuresAgain(of run: SuiteRun) -> SuiteRun {
+    start(run.suite, catalog.parts(of: run.suite).compactMap { part in
+      let failed = Set(run.failures.filter { $0.part == part.title }.map(\.entry.id))
+      // Without its wallet, nothing in the part ran.
+      if failed.isEmpty || failed.contains(CatalogEntry.createWallet) { return failed.isEmpty ? nil : part }
+      return part.limited(to: failed.union(CatalogEntry.setUp))
+    })
+  }
+
+  /// Goes on with a suite that was interrupted.
+  func goOn(_ run: SuiteRun) {
+    guard canGoOn(run) else { return }
+    perform(parts(of: run), of: run)
+  }
+
+  /// Another environment or backup mode would mix two results, and a new version of the app can have
+  /// other use cases.
+  func canGoOn(_ run: SuiteRun) -> Bool {
+    let now = config().options
+    return run.isInterrupted && !isRunning && run.config.options.environment == now.environment && run.config.options.backupMode == now.backupMode
+      && SuiteRun(suite: run.suite, parts: parts(of: run), config: run.config).cases.map(\.key) == run.cases.map(\.key)
+  }
+
+  /// The parts that a run has cases of.
+  private func parts(of run: SuiteRun) -> [SuitePart] {
+    catalog.parts(of: run.suite).compactMap { part in
+      part.limited(to: Set(run.cases.filter { $0.part == part.title }.map(\.entry.id)))
+    }
+  }
+
+  private func start(_ suite: Suite, _ parts: [SuitePart]) -> SuiteRun {
+    let before = runs.first { $0.suite == suite && $0.hasEnded }
+    let run = SuiteRun(suite: suite, parts: parts, config: config(), failedBefore: before.map { Set($0.failures.map(\.key)) })
     runs.insert(run, at: 0)
+    perform(parts, of: run)
+    return run
+  }
+
+  private func perform(_ parts: [SuitePart], of run: SuiteRun) {
     isRunning = true
-    log.write(.info, .app, "Suite \(suite.rawValue) started with \(run.cases.count) cases")
+    run.begin()
+    save(run)
+    log.write(.info, .app, "Suite \(run.suite.rawValue) started with \(run.cases.count - run.finished) cases")
     Task {
       // Every backup of this run uses the same password, and no other run knows it.
       let password = UUID().uuidString
@@ -65,41 +109,85 @@ final class SuiteRunner: ObservableObject {
         await perform(part, of: run, password: password)
       }
       session.useSDKOptions(nil)
-      run.endedAt = Date()
+      run.end()
       isRunning = false
-      log.write(.info, .app, "Suite \(suite.rawValue) ended: \(run.summary)")
+      save(run)
+      log.write(.info, .app, "Suite \(run.suite.rawValue) ended: \(run.summary)")
     }
-    return run
+  }
+
+  private func save(_ run: SuiteRun) {
+    do { try history.save(run) } catch { log.write(.error, .app, "Couldn't save the suite. \(error.displayMessage)") }
   }
 
   private func perform(_ part: SuitePart, of run: SuiteRun, password: String) async {
     let cases = run.cases.indices.filter { run.cases[$0].part == part.title }
-    var blocker = run.isStopping ? nil : await start(part)
-    for index in cases {
+    guard cases.contains(where: { run.cases[$0].ending == nil }) else { return }
+    var blocker = blockerOfTheRest(part, cases, run)
+    if blocker == nil, !run.isStopping {
+      startOver(part, cases, run)
+      blocker = await start(part)
+    }
+    for index in cases where run.cases[index].ending == nil {
       let entry = run.cases[index].entry
-      if let reason = run.isStopping ? "You stopped the suite" : blocker {
-        run.cases[index].state = .skipped(reason)
-        continue
+      let ending: SuiteCase.Ending
+      if run.isStopping {
+        ending = .init(skipped: "You stopped the suite")
+      } else if let blocker {
+        ending = .init(skipped: blocker)
+      } else {
+        ending = await perform(index, of: run, isJourney: part.isJourney, password: password)
       }
-      // Only some suites have a person at the phone.
-      if entry.answer != nil, run.suite != .assisted {
-        run.cases[index].state = .skipped("Not run on a phone: a person has to tap something")
-        continue
-      }
-      run.cases[index].state = .running
-      do {
-        let record = try await perform(entry, password: password)
-        run.cases[index].state = .ended(record)
-        let isNeededByTheRest = part.isJourney || entry.id == CatalogEntry.createWallet
-        if record.outcome != .passed, isNeededByTheRest { blocker = "\(entry.title) didn't pass" }
-      } catch {
-        run.cases[index].state = .skipped(error.displayMessage)
-      }
+      run.cases[index].isRunning = false
+      run.cases[index].ending = ending
+      if ending.outcome != .passed, blocker == nil, part.isNeededByTheRest(entry) { blocker = "\(entry.title) didn't pass" }
+      save(run)
     }
   }
 
-  private func perform(_ entry: CatalogEntry, password: String) async throws -> RunRecord {
-    var inputs = try inputs(entry)
+  /// A part that was interrupted can already have a use case that didn't pass.
+  private func blockerOfTheRest(_ part: SuitePart, _ cases: [Int], _ run: SuiteRun) -> String? {
+    cases.map { run.cases[$0] }.first { $0.ending != nil && $0.outcome != .passed && part.isNeededByTheRest($0.entry) }
+      .map { "\($0.entry.title) didn't pass" }
+  }
+
+  /// A part that was interrupted goes on with a new user, who needs a wallet too. A journey can't go
+  /// on in the middle.
+  private func startOver(_ part: SuitePart, _ cases: [Int], _ run: SuiteRun) {
+    for index in cases where part.isJourney || CatalogEntry.setUp.contains(run.cases[index].entry.id) {
+      run.cases[index].ending = nil
+    }
+  }
+
+  private func perform(_ index: Int, of run: SuiteRun, isJourney: Bool, password: String) async -> SuiteCase.Ending {
+    let entry = run.cases[index].entry
+    // Only some suites have a person at the phone.
+    if entry.answer != nil, run.suite != .assisted { return .init(skipped: "Not run on a phone: a person has to tap something") }
+    var typed: [String: String] = [:]
+    if let person = entry.person {
+      switch await run.ask(person, about: entry) {
+      case .skip: return .init(skipped: run.isStopping ? "You stopped the suite" : "You skipped it")
+      case let .goOn(text): if let name = person.types { typed[name] = text }
+      }
+    }
+    run.cases[index].isRunning = true
+    save(run)
+    do {
+      var ending = try await SuiteCase.Ending(perform(entry, password: password, typed: typed))
+      // A read costs nothing and changes nothing, so one bad answer of a server gets a second chance.
+      if !isJourney, entry.risk == .read, ending.outcome == .failed || ending.outcome == .blocked, !run.isStopping,
+         try await perform(entry, password: password, typed: typed).outcome == .passed
+      {
+        ending.outcome = .flaky
+      }
+      return ending
+    } catch {
+      return .init(skipped: error.displayMessage)
+    }
+  }
+
+  private func perform(_ entry: CatalogEntry, password: String, typed: [String: String]) async throws -> RunRecord {
+    var inputs = try inputs(entry).merging(typed) { $1 }
     for input in entry.inputs where input.type == .secret {
       inputs[input.name] = password
     }

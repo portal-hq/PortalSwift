@@ -234,6 +234,16 @@ final class UseCaseRunnerTests: XCTestCase {
 
   // MARK: - The journal
 
+  func testRunsOfEarlierLaunchesAreStillKnown() async throws {
+    let first = try await record(runner { _ in UseCaseOutput([:]) }, .sample())
+    let afterRestart = runner { _ in UseCaseOutput([:]) }
+    let second = try await record(afterRestart, .sample())
+    XCTAssertEqual(afterRestart.history.map(\.id), [first.id, second.id])
+    XCTAssertEqual(afterRestart.record(first.id)?.outcome, .passed)
+    XCTAssertEqual(afterRestart.lastRecord(of: "test.case")?.id, second.id)
+    XCTAssertNil(runner { _ in UseCaseOutput([:]) }.lastRecord(of: "test.case"), "The use-case screen shows no result of an earlier launch")
+  }
+
   func testARunTheAppDidNotSurviveIsReportedAsCrashed() async throws {
     let entry = try CatalogEntry.sample()
     _ = runner { _ in try await Task.sleep(nanoseconds: 60_000_000_000); return UseCaseOutput([:]) }.start(entry, inputs: [:])

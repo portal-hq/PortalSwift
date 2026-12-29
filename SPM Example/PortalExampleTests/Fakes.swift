@@ -319,7 +319,8 @@ final class FakeRunner: UseCaseRunning {
 
   func activeRun(of _: String) -> RunProgress? { active }
   func lastRecord(of _: String) -> RunRecord? { record }
-  func record(_ id: UUID) -> RunRecord? { record?.id == id ? record : nil }
+  func record(_ id: UUID) -> RunRecord? { history.first { $0.id == id } }
+  var history: [RunRecord] { record.map { [$0] } ?? [] }
   var isBusy = false
 }
 
@@ -369,9 +370,9 @@ extension AppState {
 extension ConfigSnapshot {
   static let sample = sample(user: MaskedText(parts: [.init(text: "ada-lovelace", isSensitive: true)]))
 
-  static func sample(user: MaskedText) -> ConfigSnapshot {
+  static func sample(user: MaskedText? = nil, options: AppOptions = AppOptions()) -> ConfigSnapshot {
     ConfigSnapshot(
-      options: AppOptions(),
+      options: options,
       signIn: "demoUser",
       isAccountAbstracted: false,
       user: user,
@@ -385,10 +386,14 @@ extension ConfigSnapshot {
 }
 
 extension RunRecord {
-  static func sample(_ outcome: RunOutcome, json: String? = nil) -> RunRecord {
+  static func sample(_ outcome: RunOutcome, json: String) -> RunRecord {
+    sample(outcome, json: MaskedText(parts: [.init(text: json, isSensitive: false)]))
+  }
+
+  static func sample(_ outcome: RunOutcome, json: MaskedText? = nil) -> RunRecord {
     RunRecord(
       id: UUID(), useCaseID: "test.case", startedAt: Date(), duration: 1, outcome: outcome, reason: nil, steps: [],
-      checks: [], inputs: [:], summary: [], json: json.map { MaskedText(parts: [.init(text: $0, isSensitive: false)]) }, error: nil, warnings: [], config: .sample
+      checks: [], inputs: [:], summary: [], json: json, error: nil, warnings: [], config: .sample
     )
   }
 }

@@ -140,6 +140,7 @@ final class AppDependencies {
       runner: runner,
       session: session,
       appState: appState,
+      history: SuiteHistory(folder: .applicationSupportDirectory.appendingPathComponent("Suites")),
       inputs: { [runner] in
         try spec.defaultInputs(
           for: $0, environment: settings.options.environment, username: session.signIn?.name, earlier: runner.earlierResult
@@ -309,7 +310,8 @@ extension AppDependencies {
   }
 
   func logs() -> LogsViewModel {
-    LogsViewModel(store: log, visibility: visibility, config: config, runner: runner, router: router)
+    let title = { [spec] (run: RunRecord) in spec.catalog.entry(run.useCaseID)?.title ?? run.useCaseID }
+    return LogsViewModel(store: log, visibility: visibility, config: config, runner: runner, title: title, router: router)
   }
 
   func home() -> HomeViewModel {
@@ -353,7 +355,7 @@ extension AppDependencies {
   }
 
   func suiteRun(_ id: UUID) -> SuiteRunViewModel? {
-    suites.runs.first { $0.id == id }.map { SuiteRunViewModel(run: $0, router: router) }
+    suites.runs.first { $0.id == id }.map { SuiteRunViewModel(run: $0, suites: suites, runner: runner, router: router) }
   }
 
   /// `changes` replace the default inputs.

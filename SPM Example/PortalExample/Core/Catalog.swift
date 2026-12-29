@@ -44,7 +44,7 @@ struct Catalog: Decodable {
 }
 
 /// A named set of tests.
-enum Suite: String, Decodable {
+enum Suite: String, Codable {
   case smoke, quick, full, assisted, mainnet
   /// Use cases that go wrong on purpose, to prove that a report shows it.
   case selftest
@@ -113,6 +113,13 @@ struct CatalogEntry: Decodable, Identifiable {
     let tap: String
   }
 
+  /// The part of the work that no test can do, like approving a passkey prompt.
+  struct Person: Decodable {
+    let does: String
+    /// The input that only the person can fill in.
+    let types: String?
+  }
+
   let id: String
   let group: String
   let title: String
@@ -135,6 +142,7 @@ struct CatalogEntry: Decodable, Identifiable {
   let screen: Screen
   /// `nil` for a use case that needs nobody.
   let answer: Answer?
+  let person: Person?
 
   /// How long a run may take before it is reported as failed.
   var timeLimit: TimeInterval {

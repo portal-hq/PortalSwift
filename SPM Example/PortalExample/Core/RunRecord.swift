@@ -9,6 +9,8 @@ import Foundation
 
 enum RunOutcome: String, Codable {
   case passed, failed, crashed, blocked, stopped, notRun
+  /// Failed first and passed on the second try. Only a suite tries again.
+  case flaky
 
   var title: String {
     switch self {
@@ -18,6 +20,7 @@ enum RunOutcome: String, Codable {
     case .blocked: return "Blocked"
     case .stopped: return "Stopped"
     case .notRun: return "Not run"
+    case .flaky: return "Flaky"
     }
   }
 

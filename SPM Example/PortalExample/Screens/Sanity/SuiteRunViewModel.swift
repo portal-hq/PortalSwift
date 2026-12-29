@@ -15,11 +15,18 @@ final class SuiteRunViewModel: ObservableObject {
   @Published var fileToShare: SharedFile?
   @Published private(set) var problem: String?
 
+  /// What only the person knows, like the email address of a magic link.
+  @Published var typed = ""
+
+  private let suites: SuiteRunner
+  private let runner: UseCaseRunning
   private let router: AppRouter
   private var change: AnyCancellable?
 
-  init(run: SuiteRun, router: AppRouter) {
+  init(run: SuiteRun, suites: SuiteRunner, runner: UseCaseRunning, router: AppRouter) {
     self.run = run
+    self.suites = suites
+    self.runner = runner
     self.router = router
     change = run.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
   }
@@ -35,8 +42,22 @@ final class SuiteRunViewModel: ObservableObject {
     }
   }
 
+  var canGoOn: Bool { suites.canGoOn(run) }
+  func goOn() { suites.goOn(run) }
+
+  var canRunFailuresAgain: Bool { !run.failures.isEmpty && !suites.isRunning }
+  func runFailuresAgain() { router.open(.suiteRun(suites.runFailuresAgain(of: run).id)) }
+
+  func continuePaused(_ pause: SuiteRun.Pause) {
+    pause.answer(.goOn(typed: typed.trimmingCharacters(in: .whitespaces)))
+    typed = ""
+  }
+
+  /// Old runs are gone, while the suite is still there.
+  func canOpen(_ test: SuiteCase) -> Bool { test.ending?.runID.flatMap(runner.record) != nil }
+
   func open(_ test: SuiteCase) {
-    if let record = test.record { router.open(.run(record.id)) }
+    if let id = test.ending?.runID { router.open(.run(id)) }
   }
 
   func share(_ visibility: LogVisibility.Choice) {

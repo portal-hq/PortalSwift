@@ -69,7 +69,7 @@ extension RunOutcome {
     switch self {
     case .passed: return .success
     case .failed, .crashed: return .danger
-    case .blocked: return .attention
+    case .blocked, .flaky: return .attention
     case .stopped, .notRun: return .neutral
     }
   }

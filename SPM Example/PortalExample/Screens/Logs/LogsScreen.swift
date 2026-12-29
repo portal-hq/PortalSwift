@@ -53,6 +53,9 @@ struct LogsScreen: View {
         Notice(tone: .danger, title: "Couldn't write the file", message: problem)
       }
       LogList(entries: model.rows)
+      Button("Save all") { model.saveAll() }
+        .buttonStyle(SecondaryButtonStyle())
+        .accessibilityIdentifier("logs.saveAll")
       HStack(spacing: PortalSpace.m) {
         Button("Clear logs") { model.clear() }
           .buttonStyle(SecondaryButtonStyle(isDestructive: true))

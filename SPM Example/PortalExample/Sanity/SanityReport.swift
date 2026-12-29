@@ -14,7 +14,7 @@ struct SanityReport: TextExport {
   let startedAt: Date
   let duration: TimeInterval
   let config: ConfigSnapshot
-  let results: [(outcome: RunOutcome, cases: [SuiteCase])]
+  let results: [SuiteRun.Result]
   let visibility: LogVisibility.Choice
 
   @MainActor
@@ -40,13 +40,13 @@ struct SanityReport: TextExport {
       "\(summary), in \(duration.asSeconds), started \(startedAt.formatted(Date.logStyle))"
     ]
     let settings = config.rows(showingSensitive: visibility.showsSensitive).filter { $0.label != "User" && $0.label != "Account" }
-    let sections = [header, settings.map { "\($0.label): \($0.value)" }] + results.map { [$0.outcome.title] + $0.cases.map(line) }
+    let sections = [header, settings.map { "\($0.label): \($0.value)" }] + results.map { [$0.title] + $0.cases.map(line) }
     return sections.map { $0.joined(separator: "\n") }.joined(separator: "\n\n") + "\n"
   }
 
   private func line(_ test: SuiteCase) -> String {
-    let user = test.record?.config.user.map { "user \(shown($0))" }
-    let details = [test.part, test.record?.duration.asSeconds, user, test.reason.map(shown)]
+    let user = test.ending?.user.map { "user \(shown($0))" }
+    let details = [test.part, test.ending?.duration?.asSeconds, user, test.ending?.reason.map(shown)]
     return "- \(test.entry.id): \(details.compactMap { $0 }.joined(separator: " · "))"
   }
 

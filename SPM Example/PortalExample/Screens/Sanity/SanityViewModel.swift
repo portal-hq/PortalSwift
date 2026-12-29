@@ -10,10 +10,12 @@ import Foundation
 /// Picks a suite and starts it.
 @MainActor
 final class SanityViewModel: ObservableObject {
-  /// The suites a phone can run on its own. The others need the runner on a Mac.
   static let suites: [(suite: Suite, summary: String)] = [
     (.smoke, "Creates, backs up and recovers a wallet"),
-    (.quick, "Every use case that costs nothing")
+    (.quick, "Every use case that costs nothing"),
+    (.full, "Adds sends, backup, recover and eject"),
+    (.assisted, "Pauses for Apple, Google and passkeys"),
+    (.mainnet, "Real funds. Runs from the Mac only")
   ]
 
   @Published var suite = Suite.smoke

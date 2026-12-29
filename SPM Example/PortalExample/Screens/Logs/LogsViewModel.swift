@@ -25,15 +25,20 @@ final class LogsViewModel: ObservableObject {
   private let store: LogStore
   private let config: () -> ConfigSnapshot
   private let runner: UseCaseRunning
+  private let title: (RunRecord) -> String
   private let router: AppRouter
   @Published private var entries: [LogEntry] = []
   private var updates: Task<Void, Never>?
 
-  init(store: LogStore, visibility: LogVisibility, config: @escaping () -> ConfigSnapshot, runner: UseCaseRunning, router: AppRouter) {
+  init(
+    store: LogStore, visibility: LogVisibility, config: @escaping () -> ConfigSnapshot, runner: UseCaseRunning,
+    title: @escaping (RunRecord) -> String, router: AppRouter
+  ) {
     self.store = store
     self.visibility = visibility
     self.config = config
     self.runner = runner
+    self.title = title
     self.router = router
 
     $entries
@@ -60,7 +65,7 @@ final class LogsViewModel: ObservableObject {
   func clear() { store.clear() }
   func done() { router.isShowingLogs = false }
 
-  /// The runs of an earlier launch are gone, while their lines are still in the log.
+  /// Old runs are gone, while their lines can still be in the log.
   func canOpen(_ run: RunTag) -> Bool { runner.record(run.id) != nil }
 
   func open(_ run: RunTag) {
@@ -71,9 +76,18 @@ final class LogsViewModel: ObservableObject {
   /// Shares the whole log. The search and the filters only change what the screen shows.
   func share() { share(entries) }
 
-  func share(_ entries: [LogEntry]) {
+  func share(_ entries: [LogEntry]) { share(export(entries)) }
+
+  /// The log and every run in one file.
+  func saveAll() { share(HistoryExport(runs: runner.history, log: export(entries), title: title)) }
+
+  private func export(_ entries: [LogEntry]) -> LogExport {
+    LogExport(entries: entries, visibility: visibility.choice, config: config())
+  }
+
+  private func share(_ export: TextExport) {
     do {
-      fileToShare = try LogExport(entries: entries, visibility: visibility.choice, config: config()).write()
+      fileToShare = try export.write()
       problem = nil
     } catch {
       problem = error.displayMessage

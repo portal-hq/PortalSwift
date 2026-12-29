@@ -15,7 +15,7 @@ final class LogsViewModelTests: XCTestCase {
   private let runner = FakeRunner()
   private let router = AppRouter()
   private lazy var store = LogStore(folder: folder, masker: Masker())
-  private lazy var model = LogsViewModel(store: store, visibility: visibility, config: { .sample }, runner: runner, router: router)
+  private lazy var model = LogsViewModel(store: store, visibility: visibility, config: { .sample }, runner: runner, title: { $0.useCaseID }, router: router)
 
   override func setUp() async throws {
     store.write(.info, .app, "Signed in. username: ada-lovelace")
@@ -75,7 +75,28 @@ final class LogsViewModelTests: XCTestCase {
     XCTAssertFalse(try String(contentsOf: file.url, encoding: .utf8).contains("ada-lovelace"))
   }
 
-  func testOnlyARunOfThisLaunchCanBeOpened() {
+  func testSaveAllPutsTheRunsAndTheLogInOneFile() async throws {
+    try await waitForRows(["it failed", "Signed in. username: ••••••••"])
+    let result = MaskedText(parts: [.init(text: "share: ", isSensitive: false), .init(text: "0xsecret", isSensitive: true)])
+    runner.record = .sample(.passed, json: result)
+    model.saveAll()
+    let file = try XCTUnwrap(model.fileToShare)
+    XCTAssertEqual(file.contents.map(\.label), ["Runs", "Lines", "Sensitive data", "SDK debug lines"])
+    let text = try String(contentsOf: file.url, encoding: .utf8)
+    XCTAssertTrue(text.contains("it failed"))
+    XCTAssertTrue(text.contains("test.case (test.case)\nPassed after 1.0 s"))
+    XCTAssertTrue(text.contains("Environment: "))
+    for secret in ["0xsecret", "ada-lovelace"] {
+      XCTAssertFalse(text.contains(secret))
+    }
+    visibility.choice.showsSensitive = true
+    model.saveAll()
+    let all = try String(contentsOf: XCTUnwrap(model.fileToShare).url, encoding: .utf8)
+    XCTAssertTrue(all.contains("0xsecret"))
+    XCTAssertTrue(all.contains("Runs from before the app was opened have no sensitive values."))
+  }
+
+  func testOnlyAKnownRunCanBeOpened() {
     let record = RunRecord.sample(.passed)
     router.isShowingLogs = true
     XCTAssertFalse(model.canOpen(RunTag(id: record.id, useCaseID: "test.case")))

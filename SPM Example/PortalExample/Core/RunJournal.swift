@@ -31,15 +31,17 @@ struct RunJournal {
     try started.remove()
   }
 
-  /// The run that was going on when the app closed. Call it once, at launch.
-  func recoverCrashedRun() throws -> RunRecord? {
+  /// The runs of earlier launches, the newest last, and the one that was going on when the app
+  /// closed. Call it once, at launch.
+  func load() throws -> (ended: [RunRecord], crashed: RunRecord?) {
     let all = ended.read()
+    let newest = Array(all.suffix(longest))
     if all.count > longest {
       try ended.remove()
-      try ended.append(all.suffix(longest))
+      try ended.append(newest)
     }
-    guard let crashed = started.read().last else { return nil }
+    guard let crashed = started.read().last else { return (newest, nil) }
     try end(crashed)
-    return crashed
+    return (newest, crashed)
   }
 }

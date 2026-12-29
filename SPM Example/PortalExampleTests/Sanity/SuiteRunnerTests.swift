@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import Combine
 @testable import PortalExample
 import XCTest
 
@@ -13,13 +14,16 @@ final class SuiteRunnerTests: XCTestCase {
   private let appState = AppStateStore()
   private let runner = SuiteFakeRunner()
   private let session = FakeSuiteSession()
+  private let history = SuiteHistory(folder: .temporaryDirectory.appendingPathComponent(UUID().uuidString))
+  private var config = ConfigSnapshot.sample
 
+  /// Each one is a new launch of the app.
   private func suites() throws -> SuiteRunner {
     let spec = try ExampleSpec(bundle: .main)
     session.appState = appState
     return SuiteRunner(
-      catalog: spec.catalog, runner: runner, session: session, appState: appState,
-      inputs: { try spec.defaultInputs(for: $0, environment: .staging) }, config: { .sample }, log: FakeLog()
+      catalog: spec.catalog, runner: runner, session: session, appState: appState, history: history,
+      inputs: { try spec.defaultInputs(for: $0, environment: .staging) }, config: { [unowned self] in config }, log: FakeLog()
     )
   }
 
@@ -61,7 +65,7 @@ final class SuiteRunnerTests: XCTestCase {
     await finish(suites)
     let prepared = run.cases.filter { $0.entry.role != nil }
     XCTAssertFalse(prepared.isEmpty)
-    XCTAssertEqual(Set(prepared.map { $0.reason?.hidden }), ["Not run on a phone: needs the read user"])
+    XCTAssertEqual(Set(prepared.map { $0.ending?.reason?.hidden }), ["Not run on a phone: needs the read user"])
   }
 
   /// Nobody is there to tap Approve, and the run would wait until its time is up.
@@ -71,7 +75,7 @@ final class SuiteRunnerTests: XCTestCase {
     await finish(suites)
     let waiting = run.cases.filter { $0.entry.answer != nil }
     XCTAssertFalse(waiting.isEmpty)
-    XCTAssertEqual(Set(waiting.map { $0.reason?.hidden }), ["Not run on a phone: a person has to tap something"])
+    XCTAssertEqual(Set(waiting.map { $0.ending?.reason?.hidden }), ["Not run on a phone: a person has to tap something"])
     XCTAssertFalse(runner.started.contains { id in waiting.contains { $0.entry.id == id } })
   }
 
@@ -84,7 +88,7 @@ final class SuiteRunnerTests: XCTestCase {
     await finish(suites)
     let delegations = run.cases.filter { $0.part == "J3 Delegation on EVM" }
     XCTAssertFalse(delegations.isEmpty)
-    XCTAssertEqual(Set(delegations.map { $0.reason?.hidden }), ["Not run on a phone: needs two users"])
+    XCTAssertEqual(Set(delegations.map { $0.ending?.reason?.hidden }), ["Not run on a phone: needs two users"])
   }
 
   func testRunsEveryCaseWithANewUserForEachPart() async throws {
@@ -113,7 +117,7 @@ final class SuiteRunnerTests: XCTestCase {
     let run = suites.start(.smoke)
     await finish(suites)
     XCTAssertEqual(run.cases.map(\.outcome), [.passed, .passed, .passed, .failed, .notRun, .notRun, .notRun, .notRun, .notRun])
-    XCTAssertEqual(run.cases.last?.reason?.hidden, "Back up with password didn't pass")
+    XCTAssertEqual(run.cases.last?.ending?.reason?.hidden, "Back up with password didn't pass")
     XCTAssertEqual(run.summary, "3 passed, 5 not run, 1 failed")
     XCTAssertEqual(run.tone, .danger)
   }
@@ -145,7 +149,7 @@ final class SuiteRunnerTests: XCTestCase {
     await finish(suites)
     XCTAssertEqual(run.results.map(\.outcome), [.notRun])
     XCTAssertTrue(runner.started.isEmpty)
-    XCTAssertTrue(run.cases[0].reason?.hidden.hasPrefix("Sign-up failed") == true)
+    XCTAssertTrue(run.cases[0].ending?.reason?.hidden.hasPrefix("Sign-up failed") == true)
   }
 
   func testStoppingLeavesTheOtherCasesOut() async throws {
@@ -182,6 +186,174 @@ final class SuiteRunnerTests: XCTestCase {
     XCTAssertLessThan(failed.lowerBound, passed.lowerBound)
     XCTAssertTrue(text.contains("1 failed"))
     XCTAssertFalse(text.contains("ada-lovelace"))
+  }
+
+  // MARK: - A second try
+
+  func testAReadThatPassesOnTheSecondTryIsFlaky() async throws {
+    runner.failsOnce = ["blockaid.scanUrl", "backup.password.backup"]
+    let suites = try suites()
+    let quick = suites.start(.quick)
+    await finish(suites)
+    XCTAssertEqual(quick.results.map(\.title), ["Flaky", "Not run", "Passed"])
+    XCTAssertEqual(quick.cases.first { $0.outcome == .flaky }?.entry.id, "blockaid.scanUrl")
+    XCTAssertEqual(quick.tone, .attention, "Only a suite where every case passed counts as passed")
+
+    let smoke = suites.start(.smoke)
+    await finish(suites)
+    XCTAssertEqual(smoke.cases.first { $0.entry.id == "backup.password.backup" }?.outcome, .failed, "A journey gets no second try")
+  }
+
+  func testRunsOnlyWhatFailedAgain() async throws {
+    runner.outcomes = ["signing.ethSign": .failed]
+    let suites = try suites()
+    let first = suites.start(.quick)
+    await finish(suites)
+    XCTAssertEqual(first.results.map(\.title), ["Failed", "Not run", "Passed"], "There is no earlier run to compare it with")
+
+    let second = suites.runFailuresAgain(of: first)
+    await finish(suites)
+    XCTAssertEqual(second.cases.map(\.entry.id), ["wallet.create", "signing.ethSign"])
+    XCTAssertEqual(second.results.map(\.title), ["Failed last time too", "Passed"])
+
+    runner.outcomes = ["signing.rawSign": .failed]
+    let third = suites.start(.quick)
+    await finish(suites)
+    XCTAssertEqual(third.results.first?.title, "Failed, new since the last run")
+  }
+
+  func testAFailedJourneyRunsAgainFromItsStart() async throws {
+    runner.outcomes = ["backup.password.recover": .failed]
+    let suites = try suites()
+    let first = suites.start(.smoke)
+    await finish(suites)
+    runner.outcomes = [:]
+    let second = suites.runFailuresAgain(of: first)
+    await finish(suites)
+    XCTAssertEqual(second.cases.map(\.entry.id), first.cases.map(\.entry.id))
+    XCTAssertEqual(second.results.map(\.title), ["Passed"])
+  }
+
+  // MARK: - A person at the phone
+
+  /// Answers every pause of a run.
+  private func answer(_ run: SuiteRun, _ choose: @escaping (SuiteRun.Pause) -> SuiteRun.Answer) -> AnyCancellable {
+    run.$pause.receive(on: DispatchQueue.main).sink { pause in
+      guard let pause else { return }
+      pause.answer(choose(pause))
+      pause.answer(.skip)
+    }
+  }
+
+  func testTheAssistedSuiteWaitsForThePerson() async throws {
+    let suites = try suites()
+    let run = suites.start(.assisted)
+    var asked: [String] = []
+    let answers = answer(run) {
+      asked.append($0.entry.id)
+      return .goOn(typed: $0.person.types == nil ? "" : "me@example.com")
+    }
+    await finish(suites)
+    answers.cancel()
+    XCTAssertTrue(asked.contains("backup.passkey.backup"))
+    XCTAssertFalse(asked.contains("wallet.create"))
+    XCTAssertEqual(runner.inputs.compactMap { $0["email"] }.filter { !$0.isEmpty }, ["me@example.com"])
+    XCTAssertTrue(runner.started.contains("dapp.browser"))
+    XCTAssertEqual(run.results.map(\.title), ["Passed"])
+  }
+
+  func testThePersonCanSkipACase() async throws {
+    let suites = try suites()
+    let run = suites.start(.assisted)
+    let answers = answer(run) { $0.entry.id == "backup.passkey.backup" ? .skip : .goOn(typed: "x") }
+    await finish(suites)
+    answers.cancel()
+    let journey = run.cases.filter { $0.part.hasPrefix("B9") }
+    XCTAssertEqual(journey.first { $0.entry.id == "backup.passkey.backup" }?.ending?.reason?.hidden, "You skipped it")
+    XCTAssertEqual(journey.last?.ending?.reason?.hidden, "Back up with a passkey didn't pass")
+  }
+
+  func testStoppingEndsThePause() async throws {
+    let suites = try suites()
+    let run = suites.start(.assisted)
+    for await pause in run.$pause.values where pause != nil {
+      break
+    }
+    run.stop()
+    await finish(suites)
+    XCTAssertNil(run.pause)
+    XCTAssertEqual(run.cases.last?.ending?.reason?.hidden, "You stopped the suite")
+  }
+
+  // MARK: - The next launch
+
+  /// A suite that the app closed on, after `count` cases passed.
+  private func interrupted(_ suite: Suite, after count: Int, isRunning: Bool = false) throws -> SuiteRun {
+    let run = try SuiteRun(suite: suite, parts: ExampleSpec(bundle: .main).catalog.parts(of: suite), config: config)
+    for index in 0 ..< count {
+      run.cases[index].ending = .init(.sample(.passed))
+    }
+    run.cases[count].isRunning = isRunning
+    try history.save(run)
+    return run
+  }
+
+  func testAReportOutlivesTheAppWithoutItsSensitiveValues() async throws {
+    config = .sample(user: MaskedText(parts: [.init(text: "ada-lovelace", isSensitive: true)]))
+    runner.outcomes = ["signing.ethSign": .failed]
+    let before = try suites()
+    let run = before.start(.quick)
+    await finish(before)
+    let after = try XCTUnwrap(suites().runs.first)
+    XCTAssertEqual(after.id, run.id)
+    XCTAssertEqual(after.summary, run.summary)
+    XCTAssertFalse(after.isInterrupted)
+    let text = SanityReport(run: after, visibility: .init(showsSensitive: true, showsSDKDebug: false)).text
+    XCTAssertFalse(text.contains("ada-lovelace"))
+  }
+
+  func testAnInterruptedSuiteGoesOnWithANewUser() async throws {
+    let done = try interrupted(.quick, after: 3)
+    let suites = try suites()
+    let run = try XCTUnwrap(suites.runs.first)
+    XCTAssertTrue(run.isInterrupted)
+    XCTAssertTrue(suites.canGoOn(run))
+    suites.goOn(run)
+    await finish(suites)
+    XCTAssertEqual(run.finished, run.cases.count)
+    XCTAssertEqual(runner.started.first, "wallet.create", "The new user needs a wallet too")
+    XCTAssertFalse(runner.started.contains(done.cases[2].entry.id))
+    XCTAssertFalse(suites.canGoOn(run))
+  }
+
+  func testAJourneyThatWasInTheMiddleStartsAgain() async throws {
+    _ = try interrupted(.smoke, after: 4)
+    let suites = try suites()
+    suites.goOn(suites.runs[0])
+    await finish(suites)
+    XCTAssertEqual(runner.started, suites.runs[0].cases.map(\.entry.id))
+  }
+
+  func testTheCaseThatTheAppDidNotSurviveIsACrash() async throws {
+    let done = try interrupted(.smoke, after: 4, isRunning: true)
+    runner.last = .sample(.crashed)
+    let suites = try suites()
+    let run = suites.runs[0]
+    XCTAssertEqual(run.cases[4].outcome, .crashed)
+    suites.goOn(run)
+    await finish(suites)
+    XCTAssertTrue(runner.started.isEmpty)
+    XCTAssertEqual(run.cases.last?.ending?.reason?.hidden, "\(done.cases[4].entry.title) didn't pass")
+    XCTAssertEqual(run.results.first?.title, "Crashed")
+  }
+
+  func testASuiteDoesNotGoOnWithOtherSettings() throws {
+    _ = try interrupted(.smoke, after: 2)
+    var options = AppOptions()
+    options.backupMode = options.backupMode == .portalManaged ? .selfManaged : .portalManaged
+    config = .sample(options: options)
+    let suites = try suites()
+    XCTAssertFalse(suites.canGoOn(suites.runs[0]))
   }
 
   // MARK: - The drills
@@ -226,6 +398,8 @@ final class FakeSuiteSession: SuiteSession {
 @MainActor
 final class SuiteFakeRunner: UseCaseRunning {
   var outcomes: [String: RunOutcome] = [:]
+  var failsOnce: Set<String> = []
+  var last: RunRecord?
   var onStart: () -> Void = {}
   private(set) var started: [String] = []
   private(set) var inputs: [[String: String]] = []
@@ -236,11 +410,14 @@ final class SuiteFakeRunner: UseCaseRunning {
     self.inputs.append(inputs)
     onStart()
     let progress = RunProgress(useCaseID: entry.id)
-    progress.finish(.sample(outcomes[entry.id] ?? .passed))
+    let record = RunRecord.sample(failsOnce.remove(entry.id) == nil ? outcomes[entry.id] ?? .passed : .failed)
+    history.append(record)
+    progress.finish(record)
     return progress
   }
 
   func activeRun(of _: String) -> RunProgress? { nil }
-  func lastRecord(of _: String) -> RunRecord? { nil }
-  func record(_: UUID) -> RunRecord? { nil }
+  func lastRecord(of _: String) -> RunRecord? { last }
+  func record(_ id: UUID) -> RunRecord? { history.first { $0.id == id } }
+  private(set) var history: [RunRecord] = []
 }

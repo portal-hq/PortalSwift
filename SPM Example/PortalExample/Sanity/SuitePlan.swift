@@ -17,9 +17,20 @@ struct SuitePart {
   var needsTwoUsers = false
   /// The SDK options it runs with. `nil` for the ones that are set.
   var settings: Journey.Settings?
-  let entries: [CatalogEntry]
+  var entries: [CatalogEntry]
   /// In a journey each use case needs the one before it, so the first that doesn't pass ends it.
   let isJourney: Bool
+
+  func isNeededByTheRest(_ entry: CatalogEntry) -> Bool { isJourney || entry.id == CatalogEntry.createWallet }
+
+  /// The part with only these use cases, or `nil` if it has none of them. A journey stays whole.
+  func limited(to ids: Set<String>) -> SuitePart? {
+    let kept = entries.filter { ids.contains($0.id) }
+    guard !kept.isEmpty else { return nil }
+    var part = self
+    if !isJourney { part.entries = kept }
+    return part
+  }
 }
 
 private extension Suite {
@@ -63,6 +74,8 @@ extension Catalog {
 extension CatalogEntry {
   static let createWallet = "wallet.create"
   static let fundWallet = "send.fundWallet"
+  /// What every new user does first.
+  static let setUp: Set = [createWallet, fundWallet]
 
   /// The prepared test user it needs.
   var role: String? {

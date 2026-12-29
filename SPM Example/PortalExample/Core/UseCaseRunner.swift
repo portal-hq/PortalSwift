@@ -15,8 +15,9 @@ protocol UseCaseRunning {
   /// The run of this use case that is still going, if there is one.
   func activeRun(of useCaseID: String) -> RunProgress?
   func lastRecord(of useCaseID: String) -> RunRecord?
-  /// A run since the app was opened.
   func record(_ id: UUID) -> RunRecord?
+  /// Every run this device still knows, the newest last.
+  var history: [RunRecord] { get }
   var isBusy: Bool { get }
 }
 
@@ -26,6 +27,8 @@ protocol UseCaseRunning {
 final class UseCaseRunner: UseCaseRunning {
   /// Every run since the app was opened, the newest last.
   private var records: [RunRecord] = []
+  /// The runs of earlier launches. Saving left their sensitive values out.
+  private var earlier: [RunRecord] = []
   private var active: RunProgress?
   /// Work that passed its time limit and hasn't returned yet. The next run waits for it, because
   /// two wallet operations at once would break each other.
@@ -53,7 +56,9 @@ final class UseCaseRunner: UseCaseRunning {
     self.appState = appState
     self.config = config
     save {
-      guard let crashed = try journal.recoverCrashedRun() else { return }
+      let saved = try journal.load()
+      earlier = saved.ended
+      guard let crashed = saved.crashed else { return }
       records.append(crashed)
       log.follow(RunTag(id: crashed.id, useCaseID: crashed.useCaseID))
       log.write(.error, .useCase, "\(crashed.useCaseID) crashed. The app closed during this run")
@@ -66,7 +71,8 @@ final class UseCaseRunner: UseCaseRunning {
   }
 
   func lastRecord(of useCaseID: String) -> RunRecord? { records.last { $0.useCaseID == useCaseID } }
-  func record(_ id: UUID) -> RunRecord? { records.first { $0.id == id } }
+  func record(_ id: UUID) -> RunRecord? { history.first { $0.id == id } }
+  var history: [RunRecord] { earlier + records }
 
   var isBusy: Bool { active != nil }
 
@@ -133,7 +139,7 @@ final class UseCaseRunner: UseCaseRunning {
     let level: LogLevel
     switch ending.outcome {
     case .passed, .stopped, .notRun: level = .info
-    case .blocked: level = .warn
+    case .blocked, .flaky: level = .warn
     case .failed, .crashed: level = .error
     }
     let reason = [ending.error?.type, ending.reason].compactMap { $0 }.joined(separator: ": ")
