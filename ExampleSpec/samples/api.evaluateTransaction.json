@@ -11,69 +11,61 @@
   "simulation": {
     "accountAddress": null,
     "accountSummary": {
-      "assetsDiffs": {
-        "value": [
-          {
-            "asset": {
-              "chainId": 10143,
-              "chainName": "Monad Testnet",
-              "decimals": 18,
-              "logoUrl": "https://dm8wquhbuh2eq.cloudfront.net/chain/monad-testnet/sec/d326b940-9563-42af-bc42-0b355fba3817",
-              "name": "Monad",
-              "symbol": "MON",
-              "type": "NATIVE"
+      "assetsDiffs": [
+        {
+          "asset": {
+            "chainId": 10143,
+            "chainName": "Monad Testnet",
+            "decimals": 18,
+            "logoUrl": "https://dm8wquhbuh2eq.cloudfront.net/chain/monad-testnet/sec/d326b940-9563-42af-bc42-0b355fba3817",
+            "name": "Monad",
+            "symbol": "MON",
+            "type": "NATIVE"
+          },
+          "assetType": "NATIVE",
+          "balanceChanges": {
+            "after": {
+              "rawValue": "0xdcfd130c10510b7",
+              "value": "0.995244049999138958"
             },
-            "assetType": "NATIVE",
-            "balanceChanges": {
-              "after": {
-                "rawValue": "0xdcfd130c10510b7",
-                "value": "0.995244049999138958"
-              },
-              "before": {
-                "rawValue": "0xdcfd130c10510b8",
-                "value": "0.995244049999138958"
-              }
-            },
-            "in": [],
-            "out": [
-              {
-                "rawValue": "0x1",
-                "summary": "Sending less than 0.001 MON",
-                "value": "0.000000000000000001"
-              }
-            ]
-          }
-        ]
-      },
-      "exposures": {
-        "value": []
-      },
-      "totalUsdExposure": {
-        "value": {}
-      },
-      "traces": {
-        "value": [
-          {
-            "asset": {
-              "chainId": 10143,
-              "chainName": "Monad Testnet",
-              "decimals": 18,
-              "logoUrl": "https://dm8wquhbuh2eq.cloudfront.net/chain/monad-testnet/sec/d326b940-9563-42af-bc42-0b355fba3817",
-              "name": "Monad",
-              "symbol": "MON",
-              "type": "NATIVE"
-            },
-            "diff": {
+            "before": {
+              "rawValue": "0xdcfd130c10510b8",
+              "value": "0.995244049999138958"
+            }
+          },
+          "in": [],
+          "out": [
+            {
               "rawValue": "0x1",
+              "summary": "Sending less than 0.001 MON",
               "value": "0.000000000000000001"
-            },
-            "fromAddress": "0xfA565a5A53D21D5994f842bB4B2eDbf83489F132",
-            "toAddress": "0x4CD042BbA0dA4B3F37eA36E8a2737dCE2eD70DB7",
-            "traceType": "AssetTrace",
-            "type": "NativeAssetTrace"
-          }
-        ]
-      }
+            }
+          ]
+        }
+      ],
+      "exposures": [],
+      "totalUsdExposure": {},
+      "traces": [
+        {
+          "asset": {
+            "chainId": 10143,
+            "chainName": "Monad Testnet",
+            "decimals": 18,
+            "logoUrl": "https://dm8wquhbuh2eq.cloudfront.net/chain/monad-testnet/sec/d326b940-9563-42af-bc42-0b355fba3817",
+            "name": "Monad",
+            "symbol": "MON",
+            "type": "NATIVE"
+          },
+          "diff": {
+            "rawValue": "0x1",
+            "value": "0.000000000000000001"
+          },
+          "fromAddress": "0xfA565a5A53D21D5994f842bB4B2eDbf83489F132",
+          "toAddress": "0x4CD042BbA0dA4B3F37eA36E8a2737dCE2eD70DB7",
+          "traceType": "AssetTrace",
+          "type": "NativeAssetTrace"
+        }
+      ]
     },
     "addressDetails": {
       "0x4CD042BbA0dA4B3F37eA36E8a2737dCE2eD70DB7": {
@@ -83,56 +75,32 @@
         "isEoa": true
       },
       "0xfA565a5A53D21D5994f842bB4B2eDbf83489F132": {
-        "value": {
-          "isEoa": true
-        }
+        "isEoa": true
       },
       "0x3cCCCCF26738fe0c6647c0a7281E4c5B381D8cb0": {
         "isEoa": true
       },
       "0x0a8087fF4CC20f279AB0B0ECeC0736D77eB96FDB": {
-        "value": {
-          "isEoa": true
-        }
+        "isEoa": true
       }
     },
     "assetsDiffs": {
       "0x4CD042BbA0dA4B3F37eA36E8a2737dCE2eD70DB7": [
         {
           "asset": {
-            "chainId": {
-              "value": 10143
-            },
-            "chainName": {
-              "value": "Monad Testnet"
-            },
-            "decimals": {
-              "value": 18
-            },
-            "logoUrl": {
-              "value": "https://dm8wquhbuh2eq.cloudfront.net/chain/monad-testnet/sec/d326b940-9563-42af-bc42-0b355fba3817"
-            },
-            "name": {
-              "value": "Monad"
-            },
-            "symbol": {
-              "value": "MON"
-            },
-            "type": {
-              "value": "NATIVE"
-            }
+            "chainId": 10143,
+            "chainName": "Monad Testnet",
+            "decimals": 18,
+            "logoUrl": "https://dm8wquhbuh2eq.cloudfront.net/chain/monad-testnet/sec/d326b940-9563-42af-bc42-0b355fba3817",
+            "name": "Monad",
+            "symbol": "MON",
+            "type": "NATIVE"
           },
           "in": [
             {
-              "rawValue": {
-                "value": "0x1"
-              },
-              "summary": {
-                "value": "Receiving less than 0.001 MON"
-              },
-              "value": {
-                "value": "0.000000000000000001"
-              }
+              "rawValue": "0x1",
+              "summary": "Receiving less than 0.001 MON",
+              "value": "0.000000000000000001"
             }
           ],
           "out": []
@@ -141,40 +109,20 @@
       "0xfA565a5A53D21D5994f842bB4B2eDbf83489F132": [
         {
           "asset": {
-            "chainId": {
-              "value": 10143
-            },
-            "chainName": {
-              "value": "Monad Testnet"
-            },
-            "decimals": {
-              "value": 18
-            },
-            "logoUrl": {
-              "value": "https://dm8wquhbuh2eq.cloudfront.net/chain/monad-testnet/sec/d326b940-9563-42af-bc42-0b355fba3817"
-            },
-            "name": {
-              "value": "Monad"
-            },
-            "symbol": {
-              "value": "MON"
-            },
-            "type": {
-              "value": "NATIVE"
-            }
+            "chainId": 10143,
+            "chainName": "Monad Testnet",
+            "decimals": 18,
+            "logoUrl": "https://dm8wquhbuh2eq.cloudfront.net/chain/monad-testnet/sec/d326b940-9563-42af-bc42-0b355fba3817",
+            "name": "Monad",
+            "symbol": "MON",
+            "type": "NATIVE"
           },
           "in": [],
           "out": [
             {
-              "rawValue": {
-                "value": "0x1"
-              },
-              "summary": {
-                "value": "Sending less than 0.001 MON"
-              },
-              "value": {
-                "value": "0.000000000000000001"
-              }
+              "rawValue": "0x1",
+              "summary": "Sending less than 0.001 MON",
+              "value": "0.000000000000000001"
             }
           ]
         }
@@ -203,40 +151,20 @@
       "0x0a8087fF4CC20f279AB0B0ECeC0736D77eB96FDB": [
         {
           "asset": {
-            "chainId": {
-              "value": 10143
-            },
-            "chainName": {
-              "value": "Monad Testnet"
-            },
-            "decimals": {
-              "value": 18
-            },
-            "logoUrl": {
-              "value": "https://dm8wquhbuh2eq.cloudfront.net/chain/monad-testnet/sec/b0180303-d9bd-47c8-a33d-9157182e0c94"
-            },
-            "name": {
-              "value": "Monad"
-            },
-            "symbol": {
-              "value": "MON"
-            },
-            "type": {
-              "value": "NATIVE"
-            }
+            "chainId": 10143,
+            "chainName": "Monad Testnet",
+            "decimals": 18,
+            "logoUrl": "https://dm8wquhbuh2eq.cloudfront.net/chain/monad-testnet/sec/b0180303-d9bd-47c8-a33d-9157182e0c94",
+            "name": "Monad",
+            "symbol": "MON",
+            "type": "NATIVE"
           },
           "in": [],
           "out": [
             {
-              "rawValue": {
-                "value": "0x1"
-              },
-              "summary": {
-                "value": "Sending less than 0.001 MON"
-              },
-              "value": {
-                "value": "0.000000000000000001"
-              }
+              "rawValue": "0x1",
+              "summary": "Sending less than 0.001 MON",
+              "value": "0.000000000000000001"
             }
           ]
         }

@@ -32,6 +32,11 @@ indirect enum ResultTree: Equatable {
       self = mirror.children.first.map { ResultTree($0.value, depth: depth) } ?? .null
       return
     }
+    // The SDK's box for JSON of any shape. Only what is in it matters.
+    if "\(type(of: value))" == "AnyCodable", let content = mirror.children.first {
+      self = ResultTree(content.value, depth: depth)
+      return
+    }
     // Objects can point back at each other, so the tree has a floor.
     guard depth < 12 else {
       self = .text("…")

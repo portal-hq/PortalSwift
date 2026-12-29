@@ -23,6 +23,15 @@ final class ResultTreeTests: XCTestCase {
     XCTAssertNil(tree["nativeBalance.nothing"])
   }
 
+  func testReadsJSONOfAnyShape() throws {
+    let token = #"{ "address": "0x1", "symbol": "MON", "decimals": 18, "chainId": "eip155:143", "name": "Monad" }"#
+    let action = #"{ "fromChainId": "1", "fromAmount": "1", "fromToken": \#(token), "toChainId": "1", "toToken": \#(token) }"#
+    let json = #"{ "id": "1", "type": "swap", "tool": "x", "action": \#(action), "transactionRequest": { "to": "0x2", "list": [1, null] } }"#
+    let tree = try ResultTree(JSONDecoder().decode(LifiStep.self, from: Data(json.utf8)))
+    XCTAssertEqual(tree["transactionRequest.to"], .text("0x2"))
+    XCTAssertEqual(tree["transactionRequest.list"], .list([.number("1"), .null]))
+  }
+
   func testReadsPlainValues() {
     XCTAssertEqual(ResultTree(true), .bool(true))
     XCTAssertEqual(ResultTree(1), .number("1"))
