@@ -71,8 +71,8 @@ def run(device, flows, values, output, needed=None):
 
 
 def without_names(text, values):
-    """The name of a long-lived user is as private as its password."""
-    for name in ("PASSWORD", "USERNAME"):
-        if values[name]:
+    """The name of a long-lived user is as private as its password, and so is an email address."""
+    for name in ("PASSWORD", "USERNAME", "EMAIL"):
+        if values.get(name):
             text = text.replace(values[name], HIDDEN)
     return text

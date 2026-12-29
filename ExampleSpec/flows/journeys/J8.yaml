@@ -10,6 +10,8 @@ name: journey-J8
 - scrollUntilVisible: { element: { id: "usecase.clientAuth.sendMagicLink.row" }, direction: DOWN }
 - tapOn: { id: "usecase.clientAuth.sendMagicLink.row" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.sendMagicLink.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.sendMagicLink.input.email" }
+- inputText: "${EMAIL}"
 - tapOn: { id: "usecase.clientAuth.sendMagicLink.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.sendMagicLink.done" }, timeout: 80000 }
 - takeScreenshot: 01-clientAuth.sendMagicLink

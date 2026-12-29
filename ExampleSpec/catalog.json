@@ -226,6 +226,7 @@
         "android": ["portal.backupWallet"]
       },
       "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "person": { "does": "This device has to be signed in to an Apple account with iCloud Drive turned on." },
       "screen": "generic"
     },
     {
@@ -271,6 +272,7 @@
         "android": ["portal.backupWallet"]
       },
       "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "person": { "does": "Pick the test Google account, and allow access to Google Drive if Google asks." },
       "screen": "generic"
     },
     {
@@ -293,6 +295,7 @@
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.recoverWallet"],
       "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "person": { "does": "Pick the same Google account if Google asks." },
       "screen": "generic"
     },
     {
@@ -316,6 +319,7 @@
         "android": ["portal.backupWallet"]
       },
       "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "person": { "does": "Approve the passkey prompts. The first one creates the passkey, the next one uses it." },
       "screen": "generic"
     },
     {
@@ -338,6 +342,7 @@
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.recoverWallet"],
       "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "person": { "does": "Approve the passkey prompt." },
       "screen": "generic"
     },
     {
@@ -547,6 +552,7 @@
       "platforms": { "ios": "later", "android": "available" },
       "sdkCalls": { "ios": ["portal.eject"], "android": ["portal.ejectPrivateKey"] },
       "source": { "ios": "PortalSDK/EjectAPI.swift", "android": "portalsdk/EjectApi.kt" },
+      "person": { "does": "Approve the passkey prompt." },
       "screen": "generic"
     },
     {
@@ -568,6 +574,7 @@
       "platforms": { "ios": "later", "android": "available" },
       "sdkCalls": { "ios": ["portal.ejectPrivateKeys"], "android": ["portal.ejectPrivateKey"] },
       "source": { "ios": "PortalSDK/EjectAPI.swift", "android": "portalsdk/EjectApi.kt" },
+      "person": { "does": "Approve the passkey prompt." },
       "screen": "generic"
     },
     {
@@ -2841,6 +2848,7 @@
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.ramps.noah.initiateKyc"],
       "source": { "ios": "PortalSDK/NoahAPI.swift", "android": "portalsdk/NoahApi.kt" },
+      "person": { "does": "Go through Noah's page, or close it once it has loaded." },
       "screen": "generic"
     },
     {
@@ -3058,6 +3066,7 @@
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.ramps.meld.getNetworkPartnerCountryDefaults", "portal.ramps.meld.getNetworkPartnerCurrencies", "portal.ramps.meld.getRetailQuote", "portal.ramps.meld.createRetailWidget", "portal.ramps.meld.getRetailTransactionBySession"],
       "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "person": { "does": "Pay on Meld's page the way its test mode asks for, then close the page." },
       "screen": "generic"
     },
     {
@@ -3184,6 +3193,7 @@
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.ramps.meld.getNetworkPartnerCurrencies", "portal.ramps.meld.getRetailQuote", "portal.ramps.meld.createRetailWidget"],
       "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "person": { "does": "Pay on Meld's page the way its test mode asks for, then close the page." },
       "screen": "generic"
     },
     {
@@ -4306,6 +4316,7 @@
         "ios": "PortalSDK/ClientAuthAPI.swift",
         "android": "portalsdk/ClientAuthApi.kt"
       },
+      "person": { "does": "Type an email address whose mail you can open on this device.", "types": "email" },
       "screen": "generic"
     },
     {
@@ -4331,6 +4342,7 @@
         "ios": "PortalSDK/ClientAuthAPI.swift",
         "android": "portalsdk/ClientAuthApi.kt"
       },
+      "person": { "does": "Open the link in the email on this device, then confirm that it's you." },
       "screen": "generic"
     },
     {
@@ -4360,6 +4372,7 @@
         "ios": "PortalSDK/ClientAuthAPI.swift",
         "android": "portalsdk/ClientAuthApi.kt"
       },
+      "person": { "does": "Sign in with the test Google account." },
       "screen": "generic"
     },
     {
@@ -4389,6 +4402,7 @@
         "ios": "PortalSDK/ClientAuthAPI.swift",
         "android": "portalsdk/ClientAuthApi.kt"
       },
+      "person": { "does": "Sign in with the test Apple account." },
       "screen": "generic"
     },
     {
@@ -4575,6 +4589,7 @@
         "ios": "PortalSDK/DappBrowserAPI.swift",
         "android": "portalsdk/DappBrowserApi.kt"
       },
+      "person": { "does": "Connect the wallet and sign something, then tap Done." },
       "screen": "web",
       "answer": { "after": "web.loaded", "tap": "web.done" }
     },
@@ -4770,6 +4785,7 @@
         "android": ["portal.backupWallet"]
       },
       "source": { "ios": "PortalSDK/BackupAPI.swift", "android": "portalsdk/BackupApi.kt" },
+      "person": { "does": "Close the passkey prompt without approving it." },
       "screen": "generic"
     },
     {

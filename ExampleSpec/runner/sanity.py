@@ -4,7 +4,8 @@
 
     python3 ExampleSpec/runner/sanity.py --suite quick
 
-    --suite        smoke, quick, full, or selftest (four use cases that go wrong on purpose)
+    --suite        smoke, quick, full, assisted (waits for you when a passkey, Google or Apple needs
+                   you), or selftest (four use cases that go wrong on purpose)
     --only         some use cases or groups of any suite, like: --only send api.getAssets.evm
     --platform     ios or android. By default the one whose app is in this repository
     --device       the simulator or emulator to use, by name. clean-ios or clean-android by default
@@ -37,6 +38,7 @@ from pathlib import Path
 import generate_flows
 import maestro
 import pairs
+import person
 import releases
 import report
 import treasury
@@ -90,7 +92,9 @@ def run_part(part, spec, device, options, password, folder):
     session = AppSession(device, options, username, password, part.account, pictures, part.settings)
 
     if part.journey:
-        result = session.run([f"journeys/{part.journey}.yaml"])
+        if reason := person.is_ready(part.use_cases):
+            return [report.Case(id, part.title, "notRun", reason) for id in ids]
+        result = session.run([f"journeys/{part.journey}.yaml"], **person.typed_values(part.use_cases))
         cases = report.judge_journey(ids, part.title, result.records, result.errors.get(f"journey-{part.journey}"))
     else:
         cases = run_alone(part, spec, session)
@@ -105,7 +109,8 @@ def run_alone(part, spec, session):
     menus = list(spec.groups()) if options.suite in ("quick", "full") and part.title == "Normal account" and not options.only else []
     start = SIGN_IN if part.role else SIGN_UP if part.needs_user else SKIP_SIGN_IN if part.needs_settings else None
     flows = [start] if start else []
-    flows += [path_of(use_case) for use_case in part.use_cases] + [f"menus/{group}.yaml" for group in menus]
+    attended = [use_case for use_case in part.use_cases if use_case.get("person")]
+    flows += [path_of(use_case) for use_case in part.use_cases if use_case not in attended] + [f"menus/{group}.yaml" for group in menus]
     records, errors, unfunded = [], {}, {}
     if sends := treasury.sends_for(part.use_cases, options.environment):
         # The user needs its addresses before anyone can send to them.
@@ -117,13 +122,23 @@ def run_alone(part, spec, session):
         records, errors = records + result.records, errors | result.errors
     if error := next((errors[name] for name in START if errors.get(name)), None):
         return [report.Case(id, part.title, "notRun", f"Sign-in failed: {session.device.last_error(session.started) or error}") for id in ids]
-    cases = report.judge_alone([id for id in ids if id not in unfunded], part.title, records, errors)
+    alone = {use_case["id"] for use_case in attended}
+    cases = report.judge_alone([id for id in ids if id not in unfunded.keys() | alone], part.title, records, errors)
     cases = run_again(cases, spec, session)
     cases += [report.Case(id, part.title, "notRun", reason) for id, reason in unfunded.items()]
+    cases += [case for use_case in attended for case in run_attended(use_case, part, session)]
     for menu in (f"menu-{group}" for group in menus):
         error = errors.get(menu, "The test didn't run")
         cases.append(report.Case(menu, "Menus", "failed" if error else "passed", error or ""))
     return cases
+
+
+def run_attended(use_case, part, session):
+    """A use case that a person has to help with. Each one waits for them by itself."""
+    if reason := person.is_ready([use_case]):
+        return [report.Case(use_case["id"], part.title, "notRun", reason)]
+    result = session.run([path_of(use_case)], **person.typed_values([use_case]))
+    return report.judge_alone([use_case["id"]], part.title, result.records, result.errors)
 
 
 def run_again(cases, spec, session):
@@ -218,7 +233,7 @@ def main():
 
         return doctor.main(sys.argv[2:])
     parser = argument_parser(__doc__)
-    parser.add_argument("--suite", choices=["smoke", "quick", "full", "selftest"], default="full")
+    parser.add_argument("--suite", choices=["smoke", "quick", "full", "assisted", "selftest"], default="full")
     parser.add_argument("--only", nargs="+", default=[])
     options = parser.parse_args()
 

@@ -40,6 +40,8 @@ def flow_values(device, options, username, password, account="normal"):
         "PASSWORD": password,
         # Replaces default inputs of a use case that runs on its own, like "to=0x1&token=USDC".
         "INPUTS": "",
+        # Only the person at the device can give it, see person.py.
+        "EMAIL": "",
     }
 
 

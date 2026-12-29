@@ -90,6 +90,13 @@
             "required": ["after", "tap"],
             "additionalProperties": false,
             "properties": { "after": { "type": "string" }, "tap": { "type": "string" } }
+          },
+          "person": {
+            "$comment": "For a use case that no test can finish alone: what the person at the device does, and the input that only they can fill in.",
+            "type": "object",
+            "required": ["does"],
+            "additionalProperties": false,
+            "properties": { "does": { "type": "string" }, "types": { "type": "string" } }
           }
         }
       }

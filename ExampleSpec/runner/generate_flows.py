@@ -54,7 +54,10 @@ def find(id, direction="DOWN"):
 def run(use_case, screenshot):
     """From the open screen of a use case to its result."""
     id = f"usecase.{use_case['id']}"
-    steps = wait_for(f"{id}.idle", 60) + tap(f"{id}.run")
+    steps = wait_for(f"{id}.idle", 60)
+    if name := use_case.get("person", {}).get("types"):
+        steps += tap(f"{id}.input.{name}") + f'- inputText: "${{{name.upper()}}}"\n'
+    steps += tap(f"{id}.run")
     if any(field["type"] == "secret" for field in fields_of(use_case)):
         steps += wait_for("sheet.password.input", 10)
         steps += tap("sheet.password.input") + '- inputText: "${PASSWORD}"\n' + tap("sheet.password.continue")
