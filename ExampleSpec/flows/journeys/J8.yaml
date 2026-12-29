@@ -47,6 +47,7 @@ name: journey-J8
 
 # 4. Personal sign
 - scrollUntilVisible: { element: { id: "group.signing" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: "group.signing" }
 - scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
 - tapOn: { id: "usecase.signing.personalSign.row" }

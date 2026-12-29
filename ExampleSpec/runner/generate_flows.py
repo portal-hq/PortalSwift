@@ -97,7 +97,11 @@ def journey_flow(journey, spec):
         use_case = spec.use_cases[id]
         group = use_case["group"]
         steps += f"\n# {number}. {use_case['title']}\n"
-        steps += find(f"group.{group}", "UP" if order.index(group) < last else "DOWN") + tap(f"group.{group}")
+        goes_up = order.index(group) < last
+        steps += find(f"group.{group}", "UP" if goes_up else "DOWN")
+        # On the way up the list still moves when the group appears, and a tap would open its neighbour.
+        steps += "- waitForAnimationToEnd: { timeout: 3000 }\n" * goes_up
+        steps += tap(f"group.{group}")
         last = order.index(group)
         steps += find(f"usecase.{id}.row") + tap(f"usecase.{id}.row")
         steps += run(use_case, f"{number:02d}-{id}")

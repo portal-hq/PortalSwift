@@ -32,6 +32,7 @@ name: journey-B3
 
 # 3. Personal sign
 - scrollUntilVisible: { element: { id: "group.signing" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: "group.signing" }
 - scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
 - tapOn: { id: "usecase.signing.personalSign.row" }
@@ -58,6 +59,7 @@ name: journey-B3
 
 # 5. Firebase: sign up
 - scrollUntilVisible: { element: { id: "group.backup" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: "group.backup" }
 - scrollUntilVisible: { element: { id: "usecase.backup.firebase.signUp.row" }, direction: DOWN }
 - tapOn: { id: "usecase.backup.firebase.signUp.row" }
@@ -118,6 +120,7 @@ name: journey-B3
 
 # 9. Delete keychain
 - scrollUntilVisible: { element: { id: "group.wallet" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: "group.wallet" }
 - scrollUntilVisible: { element: { id: "usecase.wallet.deleteKeychain.row" }, direction: DOWN }
 - tapOn: { id: "usecase.wallet.deleteKeychain.row" }
@@ -170,6 +173,7 @@ name: journey-B3
 
 # 13. Eject all with Firebase
 - scrollUntilVisible: { element: { id: "group.backup" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: "group.backup" }
 - scrollUntilVisible: { element: { id: "usecase.eject.firebase.row" }, direction: DOWN }
 - tapOn: { id: "usecase.eject.firebase.row" }

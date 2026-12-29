@@ -32,6 +32,7 @@ name: journey-B6
 
 # 3. Personal sign
 - scrollUntilVisible: { element: { id: "group.signing" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: "group.signing" }
 - scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
 - tapOn: { id: "usecase.signing.personalSign.row" }
@@ -58,6 +59,7 @@ name: journey-B6
 
 # 5. Back up with iCloud
 - scrollUntilVisible: { element: { id: "group.backup" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: "group.backup" }
 - scrollUntilVisible: { element: { id: "usecase.backup.icloud.backup.row" }, direction: DOWN }
 - tapOn: { id: "usecase.backup.icloud.backup.row" }
@@ -71,6 +73,7 @@ name: journey-B6
 
 # 6. Delete keychain
 - scrollUntilVisible: { element: { id: "group.wallet" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: "group.wallet" }
 - scrollUntilVisible: { element: { id: "usecase.wallet.deleteKeychain.row" }, direction: DOWN }
 - tapOn: { id: "usecase.wallet.deleteKeychain.row" }

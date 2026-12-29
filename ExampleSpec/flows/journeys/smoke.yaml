@@ -45,6 +45,7 @@ name: journey-smoke
 
 # 4. Back up with password
 - scrollUntilVisible: { element: { id: "group.backup" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: "group.backup" }
 - scrollUntilVisible: { element: { id: "usecase.backup.password.backup.row" }, direction: DOWN }
 - tapOn: { id: "usecase.backup.password.backup.row" }
@@ -62,6 +63,7 @@ name: journey-smoke
 
 # 5. Delete keychain
 - scrollUntilVisible: { element: { id: "group.wallet" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: "group.wallet" }
 - scrollUntilVisible: { element: { id: "usecase.wallet.deleteKeychain.row" }, direction: DOWN }
 - tapOn: { id: "usecase.wallet.deleteKeychain.row" }
@@ -118,6 +120,7 @@ name: journey-smoke
 
 # 9. Get a quote
 - scrollUntilVisible: { element: { id: "group.lifi" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: "group.lifi" }
 - scrollUntilVisible: { element: { id: "usecase.lifi.getQuote.row" }, direction: DOWN }
 - tapOn: { id: "usecase.lifi.getQuote.row" }
