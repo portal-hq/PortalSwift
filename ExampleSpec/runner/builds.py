@@ -1,6 +1,7 @@
 # Created by Ahmed Ragab
 """Builds the app, for debugging or as for a release, with the SDK in this repository or a published one."""
 
+import re
 import shutil
 import subprocess
 import tempfile
@@ -11,6 +12,7 @@ LOCAL = "local"
 PUBLIC_REPO = "https://github.com/portal-hq/PortalSwift.git"
 # What a copy of the app doesn't need.
 LEFT_OUT = shutil.ignore_patterns("build", "xcuserdata", "__pycache__", "test-users.local.*")
+ERROR = re.compile(r"(^|: )error: |^e: |^fatal: ")
 
 
 class BuildError(Exception):
@@ -24,9 +26,10 @@ def ios(repo, simulator, configuration, sdk):
     if sdk != LOCAL:
         products = products / f"sdk-{sdk}"
         with published(repo, sdk) as copy:
+            # A release can depend on other packages than the source here, and the copy is thrown away.
             _xcodebuild(copy, simulator, configuration, products)
     else:
-        _xcodebuild(repo, simulator, configuration, products)
+        _xcodebuild(repo, simulator, configuration, products, "-onlyUsePackageVersionsFromResolvedFile")
     return products / "Build" / "Products" / f"{configuration.capitalize()}-iphonesimulator" / "Portal Example.app"
 
 
@@ -43,11 +46,11 @@ def published(repo, version):
         yield copy
 
 
-def _xcodebuild(repo, simulator, configuration, products):
+def _xcodebuild(repo, simulator, configuration, products, *more):
     command = [
         "xcodebuild", "build", "-quiet", "-project", str(repo / "SPM Example" / "SPM Example.xcodeproj"), "-scheme", "Portal Example",
         "-configuration", configuration.capitalize(), "-destination", f"id={simulator}", "-derivedDataPath", str(products),
-        "-onlyUsePackageVersionsFromResolvedFile",
+        *more,
     ]
     _run(command, "The build failed")
 
@@ -65,5 +68,10 @@ def _run(command, problem, folder=None):
     if result.returncode:
         # Only the errors: a full build log also has the values of the files with the keys.
         lines = result.stdout.splitlines() + result.stderr.splitlines()
-        errors = [line for line in lines if "error:" in line or line.startswith(("e: ", "fatal:"))]
-        raise BuildError("\n".join([f"{problem}:", *errors[:20]]))
+        errors = []
+        for line, after in zip(lines, [*lines[1:], ""]):
+            if ERROR.search(line) and not line.endswith("produced no further output"):
+                # Xcode puts the reason of some errors on the next line.
+                errors += [line, after] if after.startswith("  ") else [line]
+        # Each architecture reports the same ones.
+        raise BuildError("\n".join([f"{problem}:", *list(dict.fromkeys(errors))[:20]]))

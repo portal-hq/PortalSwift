@@ -198,14 +198,16 @@ class BuildTests(unittest.TestCase):
                 app = builds.ios(repo, "phone", "release", "9.0.0")
         self.assertIn("9.0.0", commands[0])
         self.assertIn("Release", commands[1])
+        # The release may depend on other packages than this source.
+        self.assertNotIn("-onlyUsePackageVersionsFromResolvedFile", commands[1])
         self.assertEqual(self.files, ["ExampleSpec/catalog.json", "Package.swift", "SPM Example/App.swift"])
         self.assertIn("SPM Example/build/sdk-9.0.0/Build/Products/Release-iphonesimulator", str(app))
 
     def test_a_failed_build_shows_only_its_errors(self):
-        result = subprocess.CompletedProcess([], 1, "KEY = secret\nmain.swift:1: error: oops", "e: Main.kt: oh")
+        result = subprocess.CompletedProcess([], 1, "KEY = secret\nmain.swift:1: error: oops\n  why\nKEY = secret", "e: Main.kt: oh")
         with mock.patch.object(builds.subprocess, "run", return_value=result), self.assertRaises(builds.BuildError) as raised:
             builds.android(Path("/repo"), "release", builds.LOCAL)
-        self.assertEqual(str(raised.exception), "The build failed:\nmain.swift:1: error: oops\ne: Main.kt: oh")
+        self.assertEqual(str(raised.exception), "The build failed:\nmain.swift:1: error: oops\n  why\ne: Main.kt: oh")
 
 
 if __name__ == "__main__":
