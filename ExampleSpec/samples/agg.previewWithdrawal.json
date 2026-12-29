@@ -1,0 +1,10 @@
+{
+  "receiveAmountRaw": null,
+  "feeRaw": null,
+  "relayFeeRaw": null,
+  "networkFeeRaw": null,
+  "pricingStatus": "unviable",
+  "quoteExpiresAt": null,
+  "unviableReason": "Insufficient balance for withdrawal",
+  "maxDeliverableRaw": null
+}

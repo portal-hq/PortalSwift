@@ -179,6 +179,7 @@ final class AppDependencies {
       + borrowUseCases(BorrowAPI(connection: connection), memory: memory, reviews: reviews)
       + noahUseCases(NoahAPI(connection: connection), pages: pages)
       + meldUseCases(MeldAPI(connection: connection), pages: pages)
+      + aggUseCases(AggAPI(connection: connection))
       + [sdkOptions]
       + Drill.all
   }

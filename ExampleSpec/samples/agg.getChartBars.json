@@ -1,0 +1,25 @@
+{
+  "venueMarketOutcomeId": "dl44sv96roj14v2avzdzrqze",
+  "venue": "polymarket",
+  "resolution": "1h",
+  "data": [
+    {
+      "t": 1797969600000,
+      "o": 0.5,
+      "h": 0.5,
+      "l": 0.5,
+      "c": 0.5,
+      "v": null,
+      "mean": null
+    }
+  ],
+  "meta": {
+    "state": "ready",
+    "complete": false,
+    "retryAfterMs": null,
+    "fetchedAtMs": 1798528752247,
+    "serverTime": 1798529130056,
+    "lastBarOpenTime": 1798527600000,
+    "staleSeconds": 1530.056
+  }
+}

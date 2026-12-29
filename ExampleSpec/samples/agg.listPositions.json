@@ -1,0 +1,25 @@
+{
+  "positions": [
+    {
+      "targetMarketId": "a2tje2atykedgy30tx73ill1",
+      "eventId": "vww8a3rttb1ahjzdrbolyd9g",
+      "redeemStatus": "ineligible",
+      "status": "active",
+      "side": null,
+      "resolutionDate": null,
+      "venueMarket": {
+        "venueEventId": "vww8a3rttb1ahjzdrbolyd9g",
+        "question": "Will Chelsea FC win on 2026-12-30?",
+        "image": "https://assets.agg.market/teams/polymarket/d027436de61a18e9/original.webp",
+        "status": "open",
+        "venueMarketOutcomes": [
+          {
+            "label": "Yes",
+            "title": null,
+            "side": null
+          }
+        ]
+      }
+    }
+  ]
+}

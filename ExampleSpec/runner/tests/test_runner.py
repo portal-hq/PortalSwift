@@ -133,6 +133,14 @@ class SpecTests(unittest.TestCase):
             self.assertIn("lifi.getQuote", [use_case["id"] for use_case in picked])
             self.assertNotIn("mainnet", [use_case["risk"] for use_case in picked])
 
+    def test_a_group_brings_the_journeys_of_what_cannot_run_alone(self):
+        parts = self.spec.parts("full", "ios", ["agg"])
+        self.assertEqual([part.journey for part in parts if part.journey], ["J1", "J17"])
+        alone = [u["id"] for part in parts if not part.journey for u in part.use_cases]
+        self.assertEqual(alone, ["wallet.create", "agg.listEvents", "agg.search"])
+        # A use case that is named runs alone.
+        self.assertEqual([part.journey for part in self.spec.parts("full", "ios", ["agg.connect"])], [None])
+
     def test_a_journey_runs_only_where_its_cases_exist(self):
         journeys = {platform: {part.journey for part in self.spec.parts("assisted", platform)} for platform in devices.DEVICES}
         self.assertLessEqual({"B5", "B6"}, journeys["ios"] - journeys["android"], "iCloud")

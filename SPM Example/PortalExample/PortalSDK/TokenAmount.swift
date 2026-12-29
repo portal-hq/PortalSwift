@@ -20,6 +20,11 @@ enum TokenAmount {
     let units = (digits + String(repeating: "0", count: decimals - fraction.count)).drop { $0 == "0" }
     return units.isEmpty ? "0" : String(units)
   }
+
+  /// The other way: 1500000 of a token with 6 decimals is 1.5.
+  static func amount(ofUnits units: Decimal, decimals: Int) -> String {
+    NSDecimalNumber(decimal: units / pow(10, decimals)).stringValue
+  }
 }
 
 struct TokenAmountError: LocalizedError {

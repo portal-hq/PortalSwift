@@ -1,0 +1,16 @@
+{
+  "id": "id",
+  "username": null,
+  "avatarUrl": null,
+  "isLocationBlocked": false,
+  "accounts": [
+    {
+      "type": "oauth",
+      "provider": "wallet",
+      "providerAccountId": "0xbb79a9ae8f5af256b6b6f82c3112ebf48afe5be6"
+    }
+  ],
+  "wallets": [],
+  "venueAccounts": [],
+  "otherIdentities": null
+}

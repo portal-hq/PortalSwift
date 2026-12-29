@@ -1,0 +1,44 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-agg
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.agg" }, direction: DOWN }
+- tapOn: { id: "group.agg" }
+- scrollUntilVisible: { element: { id: "usecase.agg.connect.row" }, direction: DOWN }
+- tapOn: { id: "usecase.agg.connect.row" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.connect.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.agg.connect.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.agg.connect.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.isConnected.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.getLink.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.getUser.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.getDepositAddresses.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.getBalances.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.listEvents.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.search.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.getOutcomeOrderbook.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.getChartBars.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.paperQuote.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.paperFill.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.buy.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.listPositions.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.listOrders.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.sell.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.previewWithdrawal.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.deposit.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.withdraw.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.withdrawAll.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.redeemAll.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.limitOrderRoundTrip.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.cancelOpenLimitOrders.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.agg.deleteLink.row" }, direction: DOWN }
+- takeScreenshot: menu-agg
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.agg" }, direction: DOWN }

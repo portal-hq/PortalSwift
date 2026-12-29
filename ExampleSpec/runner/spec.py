@@ -54,18 +54,21 @@ class Spec:
 
     def parts(self, suite, platform, only=()):
         """
-        The same split as the app's own `Catalog.parts(of:)`. `only` picks some use cases or groups of it.
+        The same split as the app's own `Catalog.parts(of:)`. `only` picks some use cases, journeys or groups.
+        A group brings the journeys of the use cases that can't run alone.
         Real funds are spent only by the Mainnet suite, so `only` leaves those use cases out of the others.
         """
+        needs_journey = {id for id, u in self.use_cases.items() if not u["suites"] and not u.get("onDemand") and u["group"] in only}
         journeys = [
             Part(j["title"], j["account"], self.use_cases_of(j), j["id"], role=self.role_of_journey(j), settings=j.get("settings"))
             for j in self.catalog["journeys"]
-            if suite in j["suites"] and platform in j.get("platforms", [platform]) and (not only or j["id"] in only)
+            if suite in j["suites"] and platform in j.get("platforms", [platform]) and (not only or j["id"] in only or needs_journey & set(j["useCases"]))
         ]
         suites = INCLUDED.get(suite, {suite})
         every = [u for u in self.use_cases.values() if suites & set(u["suites"]) and u["platforms"][platform] == "available"]
         if only:
             every = [u for u in self.use_cases.values() if u["platforms"][platform] == "available" and {u["id"], u["group"]} & set(only)]
+            every = [u for u in every if u["id"] in only or u["id"] not in needs_journey]
             every = [u for u in every if u["risk"] != "mainnet" or suite == "mainnet"]
         signed_out = [u for u in every if "signedOut" in u["requires"]]
         alone = [u for u in every if not role_of(u) and u not in signed_out]

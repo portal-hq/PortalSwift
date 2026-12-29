@@ -1,0 +1,13 @@
+{
+  "madeUp": true,
+  "order": {
+    "orderId": "1",
+    "status": "open"
+  },
+  "cancelled": {
+    "orderIds": [
+      "1"
+    ],
+    "status": "cancelled"
+  }
+}

@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: agg.getDepositAddresses
+---
+- launchApp:
+    arguments:
+      pe.open: "agg.getDepositAddresses"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.agg.getDepositAddresses.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.getDepositAddresses.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getDepositAddresses.done" }, timeout: 110000 }
+- takeScreenshot: agg.getDepositAddresses
+- assertVisible: { id: "usecase.agg.getDepositAddresses.passed" }

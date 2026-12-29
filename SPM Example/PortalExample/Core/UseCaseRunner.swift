@@ -71,7 +71,8 @@ final class UseCaseRunner: UseCaseRunning {
   var isBusy: Bool { active != nil }
 
   /// What another use case returned the last time it passed. A value of another user is no use to
-  /// this one.
+  /// this one. Nor is one from before the app was closed: a saved run has its sensitive values and
+  /// its user left out.
   func earlierResult(_ source: CatalogEntry.Input.Source) -> String? {
     let user = config().user
     let record = records.last { $0.useCaseID == source.useCase && $0.outcome == .passed && $0.config.user == user }

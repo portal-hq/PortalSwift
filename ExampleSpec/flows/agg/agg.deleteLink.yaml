@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: agg.deleteLink
+---
+- launchApp:
+    arguments:
+      pe.open: "agg.deleteLink"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.agg.deleteLink.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.deleteLink.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.deleteLink.done" }, timeout: 80000 }
+- takeScreenshot: agg.deleteLink
+- assertVisible: { id: "usecase.agg.deleteLink.passed" }
