@@ -102,10 +102,12 @@ final class HomeViewModel: ObservableObject {
         id: group.id, title: group.title, detail: isTool ? "" : "Not available yet", isAvailable: isTool, isOpen: isTool, screen: group.screen
       )
     }
-    let reasons = entries.compactMap { $0.lockReason(in: state) }
-    let isLocked = reasons.count == entries.count
+    let isLocked = entries.allSatisfy { $0.lockReason(in: state) != nil }
+    // What this app doesn't have yet says nothing about the rest of the group.
+    let first = entries.first { $0.platforms == .available } ?? entries[0]
+    let detail = isLocked ? first.lockReason(in: state) : nil
     return Row(
-      id: group.id, title: group.title, detail: isLocked ? reasons[0] : "\(entries.count)", isAvailable: true, isOpen: !isLocked,
+      id: group.id, title: group.title, detail: detail ?? "\(entries.count)", isAvailable: true, isOpen: !isLocked,
       screen: group.screen
     )
   }

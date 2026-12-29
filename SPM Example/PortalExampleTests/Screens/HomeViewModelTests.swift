@@ -53,6 +53,11 @@ final class HomeViewModelTests: XCTestCase {
     XCTAssertEqual(model.sections.map(\.title), ["Core", "Smart accounts", "Integrations", "Tools"])
   }
 
+  func testSignedOutEveryLockedGroupNeedsSignIn() throws {
+    let locked = try model().sections.flatMap(\.rows).filter { !$0.isOpen }
+    XCTAssertEqual(Set(locked.map(\.detail)), ["Needs sign in"])
+  }
+
   func testARowOpensItsGroupOrItsScreen() throws {
     state.state = .ready
     let model = try model()
