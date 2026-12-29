@@ -54,6 +54,15 @@ The file also lists the devices, and each user names those that hold its wallet.
 - When the wallet isn't on the device, it recovers it from the password backup first.
 - **It never removes the app from a device that a user here depends on.** There is no option to change that. On a simulator, removing the keys of one app removes them for all users.
 
+The names of the simulators and emulators are fixed:
+
+| Device | For |
+|---|---|
+| `clean-ios`, `clean-android` | Every suite, and the long-lived users |
+| `clean-ios-lifecycle`, `clean-android-lifecycle` | Lifecycle, which deletes the app. Never sign a long-lived user in there |
+
+Make a simulator with `xcrun simctl create clean-ios-lifecycle 'iPhone 17'`. Make an emulator in Android Studio, with a **Google APIs** image without the Play Store.
+
 On a phone, Settings shows the details of the device, ready to copy. Never write down its lock code.
 
 ## Before a long run
