@@ -20,8 +20,8 @@ python3 sanity.py --platform ios --suite full --only send backup.password.backup
 
 | Suite | For | About |
 |---|---|---|
-| `smoke` | After a change | 3 minutes |
-| `quick` | Before a pull request. Costs nothing | 20 minutes |
+| `smoke` | After a change | 3 minutes on iOS, 4 on Android |
+| `quick` | Before a pull request. Costs nothing | 21 minutes on iOS, 33 on Android |
 | `full` | Before a release | 65 minutes on iOS, 85 on Android |
 | `assisted` | Passkeys, Google, Apple, magic links. It waits for a person at the device, so ask them to run it in their own terminal | |
 
