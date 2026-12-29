@@ -149,6 +149,22 @@ enum TransactionOutcome: String {
   }
 }
 
+/// The transactions of one action, like an approval and the deposit that needs it.
+struct SentTransactions {
+  let hashes: [String]
+  /// What the SDK reported on the way, like "signing 1 of 1". Only the calls that submit report it.
+  var progress: [String] = []
+}
+
+/// Keeps what an `onProgress` of the SDK reports.
+final class ProgressLines {
+  private(set) var lines: [String] = []
+
+  func add(_ step: String, _ index: Int, _ total: Int) {
+    lines.append("\(step) \(index + 1) of \(total)")
+  }
+}
+
 enum TransactionError: LocalizedError {
   case notBuilt(String)
   case noHash

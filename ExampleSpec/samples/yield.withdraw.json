@@ -1,0 +1,9 @@
+{
+  "outcome": "success",
+  "progress": [
+    "signing 1 of 1"
+  ],
+  "status": "SUCCESS",
+  "txHash": "0xac24a339ac1dd1b64afdaf3f19807ec298e72bb17f627569d16f6e08adf4ff5a",
+  "yield": "ethereum-sepolia-link-aave-v3-lending"
+}

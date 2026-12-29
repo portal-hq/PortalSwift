@@ -82,66 +82,51 @@ struct DelegationsAPI: DelegationCalls {
 
   // MARK: - In one call
 
-  func approveAndSubmit(_ delegate: String, toSpend amount: String, of token: String, chainID: String) async throws -> SubmittedDelegation {
+  func approveAndSubmit(_ delegate: String, toSpend amount: String, of token: String, chainID: String) async throws -> SentTransactions {
     let portal = try await connection.portal()
     let progress = ProgressLines()
 
     // docs:start delegation-approve-and-submit
     let request = ApproveDelegationRequest(chain: chainID, token: token, delegateAddress: delegate, amount: amount)
     let result = try await portal.delegations.approveAndSubmit(
-      request: request, options: DelegationSubmitOptions(onProgress: { progress.add($0) })
+      request: request, options: DelegationSubmitOptions(onProgress: { progress.add($0.step.rawValue, $0.index, $0.total) })
     )
     // docs:end delegation-approve-and-submit
 
-    return SubmittedDelegation(hashes: result.hashes, progress: progress.lines)
+    return SentTransactions(hashes: result.hashes, progress: progress.lines)
   }
 
-  func revokeAndSubmit(_ delegate: String, token: String, chainID: String) async throws -> SubmittedDelegation {
+  func revokeAndSubmit(_ delegate: String, token: String, chainID: String) async throws -> SentTransactions {
     let portal = try await connection.portal()
     let progress = ProgressLines()
 
     // docs:start delegation-revoke-and-submit
     let request = RevokeDelegationRequest(chain: chainID, token: token, delegateAddress: delegate)
     let result = try await portal.delegations.revokeAndSubmit(
-      request: request, options: DelegationSubmitOptions(onProgress: { progress.add($0) })
+      request: request, options: DelegationSubmitOptions(onProgress: { progress.add($0.step.rawValue, $0.index, $0.total) })
     )
     // docs:end delegation-revoke-and-submit
 
-    return SubmittedDelegation(hashes: result.hashes, progress: progress.lines)
+    return SentTransactions(hashes: result.hashes, progress: progress.lines)
   }
 
-  func transferAndSubmit(_ amount: String, of token: String, from owner: String, to recipient: String, chainID: String) async throws -> SubmittedDelegation {
+  func transferAndSubmit(_ amount: String, of token: String, from owner: String, to recipient: String, chainID: String) async throws -> SentTransactions {
     let portal = try await connection.portal()
     let progress = ProgressLines()
 
     // docs:start delegation-transfer-and-submit
     let request = TransferFromRequest(chain: chainID, token: token, fromAddress: owner, toAddress: recipient, amount: amount)
     let result = try await portal.delegations.transferAndSubmit(
-      request: request, options: DelegationSubmitOptions(onProgress: { progress.add($0) })
+      request: request, options: DelegationSubmitOptions(onProgress: { progress.add($0.step.rawValue, $0.index, $0.total) })
     )
     // docs:end delegation-transfer-and-submit
 
-    return SubmittedDelegation(hashes: result.hashes, progress: progress.lines)
+    return SentTransactions(hashes: result.hashes, progress: progress.lines)
   }
 
   /// A response has one kind or the other, depending on the network.
   private func transactions(evm: [ConstructedEipTransaction]?, solana: [String]?) -> [DelegationTransaction] {
     (evm ?? []).map(DelegationTransaction.evm) + (solana ?? []).map(DelegationTransaction.solana)
-  }
-}
-
-struct SubmittedDelegation {
-  let hashes: [String]
-  /// What the SDK reported on the way, like "signing 1 of 1". Only the calls that submit report it.
-  var progress: [String] = []
-}
-
-/// Keeps what `onProgress` reports.
-private final class ProgressLines {
-  private(set) var lines: [String] = []
-
-  func add(_ progress: DelegationSubmitProgress) {
-    lines.append("\(progress.step.rawValue) \(progress.index + 1) of \(progress.total)")
   }
 }
 
@@ -151,7 +136,7 @@ protocol DelegationCalls {
   func revoke(_ delegate: String, token: String, chainID: String) async throws -> [DelegationTransaction]
   func transfer(_ amount: String, of token: String, from owner: String, to recipient: String, chainID: String) async throws -> [DelegationTransaction]
   func send(_ transaction: DelegationTransaction, chainID: String) async throws -> String
-  func approveAndSubmit(_ delegate: String, toSpend amount: String, of token: String, chainID: String) async throws -> SubmittedDelegation
-  func revokeAndSubmit(_ delegate: String, token: String, chainID: String) async throws -> SubmittedDelegation
-  func transferAndSubmit(_ amount: String, of token: String, from owner: String, to recipient: String, chainID: String) async throws -> SubmittedDelegation
+  func approveAndSubmit(_ delegate: String, toSpend amount: String, of token: String, chainID: String) async throws -> SentTransactions
+  func revokeAndSubmit(_ delegate: String, token: String, chainID: String) async throws -> SentTransactions
+  func transferAndSubmit(_ amount: String, of token: String, from owner: String, to recipient: String, chainID: String) async throws -> SentTransactions
 }

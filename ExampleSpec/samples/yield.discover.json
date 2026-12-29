@@ -1,0 +1,94 @@
+{
+  "items": [
+    {
+      "id": "ethereum-sepolia-dai-aave-v3-lending",
+      "network": "eip155:11155111",
+      "inputTokens": [
+        {
+          "symbol": "DAI",
+          "name": "DAI",
+          "decimals": 18,
+          "network": "eip155:11155111",
+          "address": "0xFF34B3d4Aee8ddCd6F9AFFFB6Fe49bD371b8a357",
+          "logoURI": "https://assets.stakek.it/tokens/dai.svg",
+          "isPoints": false,
+          "coinGeckoId": null
+        }
+      ],
+      "outputToken": {
+        "symbol": "aEthDAI",
+        "name": "Aave Ethereum DAI",
+        "decimals": 18,
+        "network": "eip155:11155111",
+        "address": "0x29598b72eb5CeBd806C5dCD549490FdA35B13cD8",
+        "logoURI": "https://assets.stakek.it/tokens/adai.svg",
+        "isPoints": false,
+        "coinGeckoId": null
+      },
+      "token": {
+        "symbol": "DAI",
+        "name": "DAI",
+        "decimals": 18,
+        "network": "eip155:11155111",
+        "address": "0xFF34B3d4Aee8ddCd6F9AFFFB6Fe49bD371b8a357",
+        "logoURI": "https://assets.stakek.it/tokens/dai.svg",
+        "isPoints": false,
+        "coinGeckoId": null
+      },
+      "rewardRate": {
+        "total": 1.035932007694809,
+        "rateType": "APY",
+        "components": [
+          {
+            "rate": 1.035932007694809,
+            "rateType": "APY",
+            "token": {
+              "symbol": "DAI",
+              "name": "DAI",
+              "decimals": 18,
+              "network": "eip155:11155111",
+              "address": "0xFF34B3d4Aee8ddCd6F9AFFFB6Fe49bD371b8a357",
+              "logoURI": "https://assets.stakek.it/tokens/dai.svg",
+              "isPoints": false,
+              "coinGeckoId": null
+            },
+            "yieldSource": "lending",
+            "description": "Earn lending rewards by supplying DAI"
+          }
+        ]
+      },
+      "statistics": {
+        "tvlUsd": null,
+        "tvl": "3694587898.715671834736797589",
+        "uniqueUsers": null,
+        "averagePositionSizeUsd": null,
+        "averagePositionSize": null
+      },
+      "status": {
+        "enter": true,
+        "exit": true
+      },
+      "metadata": {
+        "name": "Aave v3 DAI Lending",
+        "logoURI": "https://assets.stakek.it/tokens/dai.svg",
+        "description": "Lend your DAI with Aave v3",
+        "documentation": "https://docs.yield.xyz/docs/aave-lending",
+        "underMaintenance": false,
+        "deprecated": false,
+        "supportedStandards": []
+      },
+      "mechanics": {
+        "type": "lending",
+        "requiresValidatorSelection": false,
+        "rewardSchedule": "block"
+      },
+      "providerId": "aave",
+      "tags": [
+        "lending"
+      ]
+    }
+  ],
+  "limit": 10,
+  "offset": 0,
+  "total": 9
+}

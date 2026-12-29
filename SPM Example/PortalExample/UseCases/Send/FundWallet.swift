@@ -9,7 +9,7 @@ import Foundation
 
 /// Asks the faucet for a little of everything the tests spend, and waits until it has arrived.
 struct FundWallet: UseCase {
-  let id = "send.fundWallet"
+  let id: String
   let assets: AssetCalls
   let transactions: TransactionCalls
 

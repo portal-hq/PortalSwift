@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: yield.deposit
+---
+- launchApp:
+    arguments:
+      pe.open: "yield.deposit"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.yield.deposit.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.yield.deposit.run" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.deposit.done" }, timeout: 320000 }
+- takeScreenshot: yield.deposit
+- assertVisible: { id: "usecase.yield.deposit.passed" }

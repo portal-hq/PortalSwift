@@ -54,7 +54,7 @@ final class SendTests: XCTestCase {
     let assets = """
     [{ "network": "eip155:10143", "token": "MON", "amount": "1" }, { "network": "solana:devnet", "token": "SOL", "amount": "0.01" }]
     """
-    let record = try await run(FundWallet(assets: transfers, transactions: transfers), inputs: ["assets": assets])
+    let record = try await run(FundWallet(id: "send.fundWallet", assets: transfers, transactions: transfers), inputs: ["assets": assets])
     XCTAssertEqual(record.outcome, .failed)
     XCTAssertEqual(record.steps.map(\.outcome), [.failed, .passed])
     XCTAssertEqual(
@@ -67,7 +67,7 @@ final class SendTests: XCTestCase {
   func testAFaucetTransferThatTheNetworkRejectsFails() async throws {
     transfers.outcome = .failed
     let assets = #"[{ "network": "eip155:10143", "token": "MON", "amount": "1" }]"#
-    let record = try await run(FundWallet(assets: transfers, transactions: transfers), inputs: ["assets": assets])
+    let record = try await run(FundWallet(id: "send.fundWallet", assets: transfers, transactions: transfers), inputs: ["assets": assets])
     XCTAssertEqual(record.outcome, .failed)
   }
 

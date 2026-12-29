@@ -178,21 +178,21 @@ private final class FakeDelegations: DelegationCalls {
     return .sampleHash
   }
 
-  private let submitted = SubmittedDelegation(hashes: [.sampleHash], progress: ["signing 1 of 1", "submitted 1 of 1"])
+  private let submitted = SentTransactions(hashes: [.sampleHash], progress: ["signing 1 of 1", "submitted 1 of 1"])
 
-  func approveAndSubmit(_ delegate: String, toSpend amount: String, of token: String, chainID: String) async throws -> SubmittedDelegation {
+  func approveAndSubmit(_ delegate: String, toSpend amount: String, of token: String, chainID: String) async throws -> SentTransactions {
     _ = try await approve(delegate, toSpend: amount, of: token, chainID: chainID)
     return submitted
   }
 
-  func revokeAndSubmit(_ delegate: String, token: String, chainID: String) async throws -> SubmittedDelegation {
+  func revokeAndSubmit(_ delegate: String, token: String, chainID: String) async throws -> SentTransactions {
     _ = try await revoke(delegate, token: token, chainID: chainID)
     return submitted
   }
 
   func transferAndSubmit(
     _ amount: String, of token: String, from owner: String, to recipient: String, chainID: String
-  ) async throws -> SubmittedDelegation {
+  ) async throws -> SentTransactions {
     _ = try await transfer(amount, of: token, from: owner, to: recipient, chainID: chainID)
     return submitted
   }

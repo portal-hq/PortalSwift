@@ -61,7 +61,7 @@ func delegationUseCases(_ delegations: DelegationCalls, _ transactions: Transact
 @MainActor
 private func send(
   _ run: RunContext, _ title: String, _ delegations: DelegationCalls, _ build: () async throws -> [DelegationTransaction]
-) async throws -> SubmittedDelegation {
+) async throws -> SentTransactions {
   let network = try run.input("network")
   let built = try await run.step(title, build)
   return try await run.step("Sign and send") {
@@ -69,7 +69,7 @@ private func send(
     for transaction in built {
       try await hashes.append(delegations.send(transaction, chainID: network))
     }
-    return SubmittedDelegation(hashes: hashes)
+    return SentTransactions(hashes: hashes)
   }
 }
 
@@ -78,7 +78,7 @@ struct ChangeDelegation: UseCase {
   let id: String
   let delegations: DelegationCalls
   let transactions: TransactionCalls
-  let change: (RunContext) async throws -> SubmittedDelegation
+  let change: (RunContext) async throws -> SentTransactions
 
   func run(_ run: RunContext) async throws -> UseCaseOutput {
     let network = try run.input("network"), delegate = try run.input("delegate"), token = try run.input("token")
@@ -98,7 +98,7 @@ struct ChangeDelegation: UseCase {
 struct TransferAsDelegate: UseCase {
   let id: String
   let transactions: TransactionCalls
-  let transfer: (RunContext) async throws -> SubmittedDelegation
+  let transfer: (RunContext) async throws -> SentTransactions
 
   func run(_ run: RunContext) async throws -> UseCaseOutput {
     let network = try run.input("network"), owner = try run.input("owner"), recipient = try run.input("to")
@@ -107,24 +107,5 @@ struct TransferAsDelegate: UseCase {
     result["owner"] = owner
     result["to"] = recipient
     return UseCaseOutput(result)
-  }
-}
-
-private extension SubmittedDelegation {
-  /// Waits for each transaction. The last one is the change itself, the ones before it prepare it.
-  @MainActor
-  func result(_ run: RunContext, _ transactions: TransactionCalls, _ network: String) async throws -> [String: Any] {
-    let outcomes = try await run.step("Wait for the network") {
-      var outcomes: [TransactionOutcome] = []
-      for hash in hashes {
-        try await outcomes.append(transactions.outcome(of: hash, chainID: network))
-      }
-      return outcomes
-    }
-    let outcome = outcomes.isEmpty || outcomes.contains(.failed) ? TransactionOutcome.failed : .success
-    var result: [String: Any] = ["txHash": hashes.last ?? "", "outcome": outcome.rawValue]
-    if hashes.count > 1 { result["allHashes"] = hashes }
-    if !progress.isEmpty { result["progress"] = progress }
-    return result
   }
 }

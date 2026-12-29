@@ -1757,6 +1757,231 @@
       "screen": "generic"
     },
     {
+      "id": "yield.discover",
+      "group": "yield",
+      "title": "Discover yields",
+      "summary": "Lists places to put a token on a network, with what they pay.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:11155111" }
+      ],
+      "highlights": ["total", "items.0.id", "items.0.token.symbol", "items.0.rewardRate.total"],
+      "checks": [
+        { "type": "hasData", "path": "items" },
+        { "type": "notEmpty", "path": "items.0.id" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.yield.yieldxyz.discover"],
+      "source": { "ios": "PortalSDK/YieldAPI.swift", "android": "portalsdk/YieldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "yield.getValidators",
+      "group": "yield",
+      "title": "Get validators",
+      "summary": "Lists who can stake for a yield.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "yield", "title": "Yield ID", "type": "text", "default": "$YIELD_STAKING" }
+      ],
+      "highlights": ["validators.0.name", "validators.0.address"],
+      "checks": [
+        { "type": "hasData", "path": "validators" },
+        { "type": "notEmpty", "path": "validators.0.address" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.yield.getValidators"],
+      "source": { "ios": "PortalSDK/YieldAPI.swift", "android": "portalsdk/YieldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "yield.fundWallet",
+      "group": "yield",
+      "title": "Fund the wallet for Yield",
+      "summary": "Asks Portal's faucet for LINK to lend and ETH to pay the gas, and waits until they arrive.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "assets", "title": "Assets", "type": "json", "default": "$YIELD_FAUCET_ASSETS" }
+      ],
+      "highlights": ["received"],
+      "checks": [
+        { "type": "notEmpty", "path": "received" }
+      ],
+      "suites": ["onDemand"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.receiveTestnetAsset"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "yield.deposit",
+      "group": "yield",
+      "title": "Deposit",
+      "summary": "Lends LINK in one call. The SDK signs, sends and waits.",
+      "shape": "flow",
+      "risk": "testnet",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 300,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:11155111"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:11155111" },
+        { "name": "yield", "title": "Yield ID", "type": "text", "default": "$YIELD_LINK" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.02" }
+      ],
+      "highlights": ["txHash", "outcome", "status", "yield"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "equals", "path": "status", "value": "SUCCESS" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.yield.yieldxyz.deposit"],
+      "source": { "ios": "PortalSDK/YieldAPI.swift", "android": "portalsdk/YieldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "yield.getPositions",
+      "group": "yield",
+      "title": "Get positions",
+      "summary": "Lists what the wallet earns on, what it did so far, and the details of its last transaction.",
+      "shape": "flow",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:11155111" }
+      ],
+      "highlights": ["positions.0.yieldId", "positions.0.balances.0.amount", "history.0.type", "latest.status"],
+      "checks": [
+        { "type": "hasData", "path": "positions" },
+        { "type": "notEmpty", "path": "positions.0.yieldId" },
+        { "type": "notEmpty", "path": "history.0.id" },
+        { "type": "notEmpty", "path": "latest.id" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.yield.yieldxyz.getBalances", "portal.yield.yieldxyz.getHistoricalActions", "portal.yield.yieldxyz.getTransaction"],
+      "source": { "ios": "PortalSDK/YieldAPI.swift", "android": "portalsdk/YieldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "yield.withdraw",
+      "group": "yield",
+      "title": "Withdraw",
+      "summary": "Takes some of the LINK back in one call.",
+      "shape": "flow",
+      "risk": "testnet",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 300,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:11155111"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:11155111" },
+        { "name": "yield", "title": "Yield ID", "type": "text", "default": "$YIELD_LINK" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.01" }
+      ],
+      "highlights": ["txHash", "outcome", "status", "yield"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "equals", "path": "status", "value": "SUCCESS" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.yield.yieldxyz.withdraw"],
+      "source": { "ios": "PortalSDK/YieldAPI.swift", "android": "portalsdk/YieldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "yield.enter",
+      "group": "yield",
+      "title": "Enter a yield",
+      "summary": "Lends LINK step by step: Yield.xyz writes the transactions, and the app sends each one.",
+      "shape": "flow",
+      "risk": "testnet",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 300,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:11155111"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:11155111" },
+        { "name": "yield", "title": "Yield ID", "type": "text", "default": "$YIELD_LINK" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.02" }
+      ],
+      "highlights": ["txHash", "outcome"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.yield.yieldxyz.enter", "portal.yield.yieldxyz.track"],
+      "source": { "ios": "PortalSDK/YieldAPI.swift", "android": "portalsdk/YieldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "yield.exit",
+      "group": "yield",
+      "title": "Exit a yield",
+      "summary": "Takes LINK back step by step.",
+      "shape": "flow",
+      "risk": "testnet",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 300,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:11155111"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:11155111" },
+        { "name": "yield", "title": "Yield ID", "type": "text", "default": "$YIELD_LINK" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.01" }
+      ],
+      "highlights": ["txHash", "outcome"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.yield.yieldxyz.exit", "portal.yield.yieldxyz.track"],
+      "source": { "ios": "PortalSDK/YieldAPI.swift", "android": "portalsdk/YieldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "yield.manage",
+      "group": "yield",
+      "title": "Manage a position",
+      "summary": "Does the first thing that a position offers, like claiming its rewards.",
+      "shape": "flow",
+      "risk": "testnet",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 300,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:11155111"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:11155111" }
+      ],
+      "highlights": ["actions", "txHash", "outcome"],
+      "checks": [
+        { "type": "hasData", "path": "actions" },
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.yield.yieldxyz.getBalances", "portal.yield.yieldxyz.manage", "portal.yield.yieldxyz.track"],
+      "source": { "ios": "PortalSDK/YieldAPI.swift", "android": "portalsdk/YieldApi.kt" },
+      "screen": "generic"
+    },
+    {
       "id": "hypernative.scanTransactions",
       "group": "hypernative",
       "title": "Scan transactions",
@@ -2735,6 +2960,34 @@
         "accountType.getStatus",
         "send.fundWallet",
         "send.asset"
+      ]
+    },
+    {
+      "id": "J2",
+      "title": "J2 Yield in one call",
+      "suites": ["full"],
+      "account": "normal",
+      "useCases": [
+        "wallet.create",
+        "yield.fundWallet",
+        "yield.discover",
+        "yield.deposit",
+        "yield.getPositions",
+        "yield.withdraw"
+      ]
+    },
+    {
+      "id": "J14",
+      "title": "J14 Yield step by step",
+      "suites": ["full"],
+      "account": "normal",
+      "useCases": [
+        "wallet.create",
+        "yield.fundWallet",
+        "yield.enter",
+        "yield.getPositions",
+        "yield.exit",
+        "yield.manage"
       ]
     }
   ]

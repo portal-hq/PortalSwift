@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: yield.getValidators
+---
+- launchApp:
+    arguments:
+      pe.open: "yield.getValidators"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.yield.getValidators.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.yield.getValidators.run" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.getValidators.done" }, timeout: 50000 }
+- takeScreenshot: yield.getValidators
+- assertVisible: { id: "usecase.yield.getValidators.passed" }

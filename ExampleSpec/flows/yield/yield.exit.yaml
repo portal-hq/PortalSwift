@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: yield.exit
+---
+- launchApp:
+    arguments:
+      pe.open: "yield.exit"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.yield.exit.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.yield.exit.run" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.exit.done" }, timeout: 320000 }
+- takeScreenshot: yield.exit
+- assertVisible: { id: "usecase.yield.exit.passed" }

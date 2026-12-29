@@ -1,0 +1,12 @@
+{
+  "allHashes": [
+    "0xb195255f810a30c6744b2229a2142aedf77d92885d6b92b198a5d6bc99ab9290"
+  ],
+  "outcome": "success",
+  "progress": [
+    "signing 1 of 2"
+  ],
+  "status": "SUCCESS",
+  "txHash": "0x57ba0942544e1cb3301263deb69745c49fdf92387a4719634404e6c015deda6c",
+  "yield": "ethereum-sepolia-link-aave-v3-lending"
+}

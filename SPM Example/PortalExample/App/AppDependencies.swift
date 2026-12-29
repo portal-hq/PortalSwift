@@ -141,7 +141,8 @@ final class AppDependencies {
       ReadWalletState(wallet: wallet),
       DeleteKeychain(wallet: wallet),
       ReceiveTestnet(assets: assets),
-      FundWallet(assets: assets, transactions: transactions),
+      FundWallet(id: "send.fundWallet", assets: assets, transactions: transactions),
+      FundWallet(id: "yield.fundWallet", assets: assets, transactions: transactions),
       SendAsset(id: "send.asset", assets: assets, transactions: transactions),
       SendAsset(id: "send.solana", assets: assets, transactions: transactions),
       SendAsset(id: "send.bitcoin", assets: assets, transactions: transactions),
@@ -163,6 +164,7 @@ final class AppDependencies {
       + delegationUseCases(DelegationsAPI(connection: connection), transactions)
       + hypernativeUseCases(HypernativeAPI(connection: connection))
       + blockaidUseCases(BlockaidAPI(connection: connection))
+      + yieldUseCases(YieldAPI(connection: connection), transactions)
       + [sdkOptions]
       + Drill.all
   }
