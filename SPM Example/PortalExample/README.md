@@ -109,8 +109,16 @@ python3 ExampleSpec/runner/sanity.py --suite smoke
 |---|---|
 | `smoke` | Creates a wallet, signs, backs up, deletes the wallet from the device, recovers it, and signs again |
 | `quick` | Runs every use case that costs nothing, each on its own, and opens every menu |
+| `full` | All of `quick`, plus sending, and the journeys: backup and recovery in every mix of settings, delegations, Yield, Noah, Meld and Agg |
 | `selftest` | Runs four use cases that go wrong on purpose, and checks that the report says so |
 
 It needs [Maestro](https://docs.maestro.dev), a simulator called `clean-ios`, and a network that the demo backend accepts. `ExampleSpec/runner/sanity.py` explains its other options with `--help`, and `ExampleSpec/runner/tour.py` takes a picture of every screen in light and dark.
+
+Each run leaves a folder in `sanity-runs/`. Read its `report.md` first: it has every failure with its last log lines and its picture.
+
+Two more scripts only look, and never fail:
+
+- `python3 ExampleSpec/runner/coverage.py` lists the SDK's public methods that have no use case yet.
+- `python3 ExampleSpec/runner/compare.py <iOS run> <Android run>` lists the fields that a result has on one platform only.
 
 **Unit tests:** run the tests of the **Portal Example** scheme in Xcode. The tests of the scripts run with `python3 -m unittest discover ExampleSpec/runner/tests`.
