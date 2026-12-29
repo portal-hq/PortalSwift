@@ -145,7 +145,7 @@ public struct MeldPreviouslyUsedOnramp: Codable, Equatable {
 /// The customer's account at one service provider.
 public struct MeldServiceProviderCustomer: Codable, Equatable {
   public let id: String
-  public let customerId: String
+  public let customerId: String?
   public let serviceProvider: String
   public let serviceProviderAccessProfileId: String?
   /// Provider-specific data, passed through as Meld returns it.
@@ -158,7 +158,7 @@ public struct MeldServiceProviderCustomer: Codable, Equatable {
 
   public init(
     id: String,
-    customerId: String,
+    customerId: String? = nil,
     serviceProvider: String,
     serviceProviderAccessProfileId: String? = nil,
     serviceProviderDetails: [String: AnyCodable]? = nil,

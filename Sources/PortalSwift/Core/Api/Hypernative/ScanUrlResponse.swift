@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import AnyCodable
 import Foundation
 
 // MARK: - ScanUrlResponse
@@ -29,4 +30,7 @@ public struct ScanUrlRawResponse: Codable {
 public struct ScanUrlDataContent: Codable {
   public let isMalicious: Bool
   public let deepScanTriggered: Bool?
+  public let flags: [AnyCodable]?
+  public let severity: String?
+  public let recommendation: String?
 }

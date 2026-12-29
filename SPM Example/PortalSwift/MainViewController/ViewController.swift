@@ -2313,6 +2313,13 @@ class ViewController: UIViewController, UITextFieldDelegate {
             operationType: operationType
           )
           print(result)
+          self.logger.info("  Chain: \(result.chain)")
+          if let validation = result.validation {
+            self.logger.info("  Validation: \(validation.resultType), \(validation.features.count) feature(s), error: \(validation.error ?? "none")")
+          }
+          if let simulation = result.simulation {
+            self.logger.info("  Simulation: \(simulation.status), \(simulation.assetsDiffs?.count ?? 0) asset diff(s), error: \(simulation.error ?? "none")")
+          }
           self.logger.info("ViewController.testGetNFTsTrxsBalancesSharesAndSimTrx() - ✅ Successfully evaluated transaction with operation type: \(operationType.rawValue).")
           self.showStatusView(message: "\(self.successStatus) Successfully evaluated transaction with operation type: \(operationType.rawValue).")
         } catch {
@@ -3057,7 +3064,10 @@ extension ViewController {
         if let rawResponse = response.data?.rawResponse {
           self.logger.info("Successfully retrieved yield balances")
           self.logger.info("Found \(rawResponse.items.count) yield positions")
-          self.logger.info("Errors: \(rawResponse.errors)")
+          self.logger.info("Errors: \(rawResponse.errors.count)")
+          for balanceError in rawResponse.errors {
+            self.logger.info("  \(balanceError.yieldId ?? "unknown yield"): \(balanceError.error ?? "unknown error")")
+          }
 
           if rawResponse.items.isEmpty {
             self.logger.info("No yield positions found for this address")
@@ -3389,8 +3399,8 @@ extension ViewController {
         self.logger.info("Type: \(balance.type)")
         self.logger.info("Is Earning: \(balance.isEarning?.description ?? "nil")")
         self.logger.info("Amount USD: \(balance.amountUsd ?? "nil")")
-        self.logger.info("Token: \(balance.token.name) (\(balance.token.address))")
-        self.logger.info("Network: \(balance.token.network)")
+        self.logger.info("Token: \(balance.token.name) (\(balance.token.address ?? "n/a"))")
+        self.logger.info("Network: \(balance.token.network ?? "n/a")")
       }
     }
   }

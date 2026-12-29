@@ -28,6 +28,12 @@ enum MeldFixtures {
   {"customers":[],"count":0,"remaining":0}
   """#
 
+  /// `synthetic-customer-search-without-customer-id.json` (synthetic, from Meld's docs: a
+  /// service-provider customer may come without `customerId`)
+  static let syntheticCustomerSearchWithoutCustomerId = #"""
+  {"customers":[{"key":"REDACTED_key","id":"meld-customer-1","accountId":"meld-account-1","externalId":"REDACTED_externalId","name":{"firstName":"REDACTED_firstName","lastName":"REDACTED_lastName"},"dateOfBirth":null,"email":"REDACTED_email","phone":null,"emailVerifiedAt":null,"phoneVerifiedAt":null,"verificationMeta":null,"addresses":[],"serviceProviderCustomers":[{"id":"spc-1","serviceProvider":"TRANSAK","status":"ACTIVE"}],"previouslyUsedOnramps":[],"status":"ACTIVE","type":"INDIVIDUAL"}],"count":1,"remaining":0}
+  """#
+
   /// `customer-search.json` (captured)
   static let customerSearch = #"""
   {"customers":[{"key":"REDACTED_key","id":"meld-customer-1","accountId":"meld-account-1","externalId":"REDACTED_externalId","name":{"firstName":"REDACTED_firstName","lastName":"REDACTED_lastName"},"dateOfBirth":null,"email":"REDACTED_email","phone":null,"emailVerifiedAt":null,"phoneVerifiedAt":null,"verificationMeta":null,"addresses":[],"serviceProviderCustomers":[],"previouslyUsedOnramps":[],"status":"ACTIVE","type":"INDIVIDUAL"}],"count":1,"remaining":0}

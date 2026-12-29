@@ -29,6 +29,9 @@ public struct ScanAddressesItem: Codable {
   public let policyId: String?
   public let timestamp: String?
   public let flags: [ScanAddressesFlag]?
+  public let id: String?
+  public let entityId: String?
+  public let entityName: String?
 }
 
 public struct ScanAddressesFlag: Codable {
@@ -61,6 +64,8 @@ public struct ScanAddressesEvent: Codable {
   public let originalFlaggedAddress: String?
   public let originalFlaggedAlias: String?
   public let originalFlaggedChain: String?
+  public let alias: String?
+  public let traceType: String?
 }
 
 public struct ScanAddressesExposure: Codable {

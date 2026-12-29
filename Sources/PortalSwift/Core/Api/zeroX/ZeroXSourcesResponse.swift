@@ -36,9 +36,9 @@ public struct ZeroXSourcesRawResponse: Codable {
   /// List of available swap source names (e.g., ["Uniswap", "Sushiswap", "Curve"]).
   public let sources: [String]
   /// 0x identifier (zid) for the response.
-  public let zid: String
+  public let zid: String?
 
-  public init(sources: [String], zid: String) {
+  public init(sources: [String], zid: String? = nil) {
     self.sources = sources
     self.zid = zid
   }

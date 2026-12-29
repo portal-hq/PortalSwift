@@ -24,7 +24,7 @@ public struct BlockaidScanURLRawResponse: Codable {
   public let url: String?
   public let scanStartTime: String?
   public let scanEndTime: String?
-  public let maliciousScore: Int?
+  public let maliciousScore: Double?
   public let isReachable: Bool?
   public let isWeb3Site: Bool?
   public let isMalicious: Bool?
@@ -33,9 +33,10 @@ public struct BlockaidScanURLRawResponse: Codable {
   public let jsonRpcOperations: [String]?
   public let contractWrite: BlockaidContractOperations?
   public let contractRead: BlockaidContractOperations?
+  public let modals: [BlockaidSiteModal]?
 
   private enum CodingKeys: String, CodingKey {
-    case status, url
+    case status, url, modals
     case scanStartTime = "scan_start_time"
     case scanEndTime = "scan_end_time"
     case maliciousScore = "malicious_score"
@@ -53,8 +54,15 @@ public struct BlockaidScanURLRawResponse: Codable {
 // MARK: - BlockaidAttackEntry
 
 public struct BlockaidAttackEntry: Codable {
-  public let score: Int?
-  public let threshold: Int?
+  public let score: Double?
+  public let threshold: Double?
+}
+
+// MARK: - BlockaidSiteModal
+
+public struct BlockaidSiteModal: Codable {
+  public let type: String?
+  public let versions: [String]?
 }
 
 // MARK: - BlockaidContractOperations

@@ -7,6 +7,7 @@
 //  Stub factory methods for Blockaid request/response models.
 //
 
+import AnyCodable
 import Foundation
 @testable import PortalSwift
 
@@ -151,7 +152,8 @@ extension BlockaidValidationResult {
     classification: String? = nil,
     reason: String? = nil,
     description: String? = nil,
-    features: [BlockaidValidationFeature]? = nil
+    features: [BlockaidValidationFeature]? = nil,
+    error: String? = nil
   ) -> Self {
     BlockaidValidationResult(
       status: status,
@@ -159,7 +161,8 @@ extension BlockaidValidationResult {
       classification: classification,
       reason: reason,
       description: description,
-      features: features
+      features: features,
+      error: error
     )
   }
 }
@@ -171,10 +174,19 @@ extension BlockaidSimulationResult {
     transactionActions: [String]? = nil,
     params: BlockaidSimulationParams? = nil,
     totalUsdDiff: [String: BlockaidTotalUsdDiff]? = nil,
-    exposures: [String: [[String: String]]]? = nil,
-    totalUsdExposure: [String: String]? = nil,
+    exposures: [String: AnyCodable]? = nil,
+    totalUsdExposure: [String: AnyCodable]? = nil,
     addressDetails: [String: BlockaidAddressDetails]? = nil,
-    accountSummary: BlockaidAccountSummary? = nil
+    accountSummary: BlockaidAccountSummary? = nil,
+    accountAddress: String? = nil,
+    block: Int? = nil,
+    chain: String? = nil,
+    transactionAction: String? = nil,
+    sessionKey: [String: AnyCodable]? = nil,
+    crossChainAssetDiffs: [[String: AnyCodable]]? = nil,
+    error: String? = nil,
+    errorDetails: [String: AnyCodable]? = nil,
+    description: String? = nil
   ) -> Self {
     BlockaidSimulationResult(
       status: status,
@@ -185,14 +197,23 @@ extension BlockaidSimulationResult {
       exposures: exposures,
       totalUsdExposure: totalUsdExposure,
       addressDetails: addressDetails,
-      accountSummary: accountSummary
+      accountSummary: accountSummary,
+      accountAddress: accountAddress,
+      block: block,
+      chain: chain,
+      transactionAction: transactionAction,
+      sessionKey: sessionKey,
+      crossChainAssetDiffs: crossChainAssetDiffs,
+      error: error,
+      errorDetails: errorDetails,
+      description: description
     )
   }
 }
 
 extension BlockaidAssetDiffResult {
   static func stub(
-    assetType: String = "native",
+    assetType: String? = "native",
     asset: BlockaidAsset = .stub(),
     in: [BlockaidAssetDiffMovement]? = nil,
     out: [BlockaidAssetDiffMovement]? = nil,
@@ -246,8 +267,9 @@ extension BlockaidScanSolanaRawResponse {
     status: String? = "SUCCESS",
     result: BlockaidSolanaResult? = .stub(),
     error: String? = nil,
-    errorDetails: [String: String]? = nil,
-    requestId: String? = nil
+    errorDetails: [String: AnyCodable]? = nil,
+    requestId: String? = nil,
+    policies: AnyCodable? = nil
   ) -> Self {
     BlockaidScanSolanaRawResponse(
       encoding: encoding,
@@ -255,7 +277,8 @@ extension BlockaidScanSolanaRawResponse {
       result: result,
       error: error,
       errorDetails: errorDetails,
-      requestId: requestId
+      requestId: requestId,
+      policies: policies
     )
   }
 }
@@ -263,9 +286,11 @@ extension BlockaidScanSolanaRawResponse {
 extension BlockaidSolanaResult {
   static func stub(
     simulation: BlockaidSolanaSimulation? = nil,
-    validation: BlockaidSolanaValidation? = .stub()
+    validation: BlockaidSolanaValidation? = .stub(),
+    gasEstimation: BlockaidSolanaGasEstimation? = nil,
+    slot: Int? = nil
   ) -> Self {
-    BlockaidSolanaResult(simulation: simulation, validation: validation)
+    BlockaidSolanaResult(simulation: simulation, validation: validation, gasEstimation: gasEstimation, slot: slot)
   }
 }
 
@@ -274,13 +299,17 @@ extension BlockaidSolanaValidation {
     resultType: String = "Benign",
     reason: String? = nil,
     features: [String]? = nil,
-    extendedFeatures: [BlockaidSolanaExtendedFeature]? = nil
+    extendedFeatures: [BlockaidSolanaExtendedFeature]? = nil,
+    description: String? = nil,
+    classification: String? = nil
   ) -> Self {
     BlockaidSolanaValidation(
       resultType: resultType,
       reason: reason,
       features: features,
-      extendedFeatures: extendedFeatures
+      extendedFeatures: extendedFeatures,
+      description: description,
+      classification: classification
     )
   }
 }
@@ -303,9 +332,10 @@ extension BlockaidScanAddressRawResponse {
   static func stub(
     resultType: String = "Benign",
     features: [BlockaidAddressFeature]? = nil,
-    error: String? = nil
+    error: String? = nil,
+    featureIds: [String]? = nil
   ) -> Self {
-    BlockaidScanAddressRawResponse(resultType: resultType, features: features, error: error)
+    BlockaidScanAddressRawResponse(resultType: resultType, features: features, error: error, featureIds: featureIds)
   }
 }
 
@@ -334,8 +364,11 @@ extension BlockaidScanTokensData {
 }
 
 extension BlockaidScanTokensRawResponse {
-  static func stub(results: [String: BlockaidTokenResult] = ["0xtoken1": .stub()]) -> Self {
-    BlockaidScanTokensRawResponse(results: results)
+  static func stub(
+    results: [String: BlockaidTokenResult] = ["0xtoken1": .stub()],
+    errors: [String: AnyCodable]? = nil
+  ) -> Self {
+    BlockaidScanTokensRawResponse(results: results, errors: errors)
   }
 }
 
@@ -387,7 +420,7 @@ extension BlockaidScanURLRawResponse {
     url: String? = "https://app.uniswap.org",
     scanStartTime: String? = nil,
     scanEndTime: String? = nil,
-    maliciousScore: Int? = nil,
+    maliciousScore: Double? = nil,
     isReachable: Bool? = nil,
     isWeb3Site: Bool? = nil,
     isMalicious: Bool? = nil,
@@ -395,7 +428,8 @@ extension BlockaidScanURLRawResponse {
     networkOperations: [String]? = nil,
     jsonRpcOperations: [String]? = nil,
     contractWrite: BlockaidContractOperations? = nil,
-    contractRead: BlockaidContractOperations? = nil
+    contractRead: BlockaidContractOperations? = nil,
+    modals: [BlockaidSiteModal]? = nil
   ) -> Self {
     BlockaidScanURLRawResponse(
       status: status,
@@ -410,7 +444,8 @@ extension BlockaidScanURLRawResponse {
       networkOperations: networkOperations,
       jsonRpcOperations: jsonRpcOperations,
       contractWrite: contractWrite,
-      contractRead: contractRead
+      contractRead: contractRead,
+      modals: modals
     )
   }
 }

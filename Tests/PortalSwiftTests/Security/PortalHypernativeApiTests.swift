@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import AnyCodable
 @testable import PortalSwift
 import XCTest
 
@@ -547,5 +548,205 @@ final class PortalHypernativeApiTests: XCTestCase {
     XCTAssertEqual(payload?.validateRecentBlockHash, true)
     XCTAssertEqual(payload?.showFullFindings, true)
     XCTAssertEqual(payload?.policy, "policy-1")
+  }
+}
+
+// MARK: - Response shapes from connect-api's schema (SDK-305)
+
+extension PortalHypernativeApiTests {
+  func testScanEVMTx_decodesPolicyFieldsAndTraceValueShapes() async throws {
+    requestsSpy.returnData = Data("""
+    {
+      "data": {
+        "rawResponse": {
+          "success": true,
+          "data": {
+            "assessmentId": "assessment-1",
+            "assessmentPolicyId": "policy-1",
+            "assessmentPolicyName": "Default policy",
+            "recommendation": "warn",
+            "trace": [
+              { "from": "0xa", "to": "0xb", "funcId": "0x095ea7b3", "callType": "call", "value": "0", "valueExact": "0", "traceAddress": [], "status": true, "callInput": "0x", "extraInfo": { "decoded": { "spender": "0xc" } } },
+              { "from": "0xa", "to": "0xd", "funcId": "0x", "callType": "call", "value": 1.0e21, "traceAddress": [0], "callInput": "0x", "extraInfo": {} }
+            ]
+          },
+          "error": null
+        }
+      }
+    }
+    """.utf8)
+
+    let response = try await sut.scanEVMTx(request: .stub())
+
+    let riskData = try XCTUnwrap(response.data?.rawResponse.data)
+    XCTAssertEqual(riskData.assessmentPolicyId, "policy-1")
+    XCTAssertEqual(riskData.assessmentPolicyName, "Default policy")
+    let traces = try XCTUnwrap(riskData.trace)
+    XCTAssertEqual(traces[0].value, .string("0"))
+    XCTAssertEqual(traces[0].valueExact, "0")
+    XCTAssertNotNil(traces[0].extraInfo?["decoded"]?.value as? [String: Any])
+    XCTAssertEqual(traces[1].value, .number(1.0e21))
+    XCTAssertNil(traces[1].status)
+  }
+
+  func testScanEVMTx_decodesParsedActionAmountsAboveInt64() async throws {
+    // `decimalValue` is in base units, so 10 ETH in wei does not fit a 64-bit integer.
+    requestsSpy.returnData = Data("""
+    {
+      "data": {
+        "rawResponse": {
+          "success": true,
+          "data": {
+            "recommendation": "accept",
+            "parsedActions": {
+              "ethValues": [{ "amount": 10, "decimals": 18, "decimalValue": 10000000000000000000, "decimalValueExact": "10000000000000000000" }],
+              "tokenValues": [{ "amount": 1000, "decimals": 18, "decimalValue": 1e+21 }],
+              "nftValues": [{ "decimalValue": 1, "decimalValueExact": "1" }]
+            }
+          },
+          "error": null
+        }
+      }
+    }
+    """.utf8)
+
+    let response = try await sut.scanEVMTx(request: .stub())
+
+    let actions = try XCTUnwrap(response.data?.rawResponse.data?.parsedActions)
+    XCTAssertEqual(actions.ethValues?.first?.decimalValue, 1.0e19)
+    XCTAssertEqual(actions.ethValues?.first?.decimalValueExact, "10000000000000000000")
+    XCTAssertEqual(actions.tokenValues?.first?.decimalValue, 1.0e21)
+    XCTAssertNil(actions.tokenValues?.first?.decimalValueExact)
+    XCTAssertEqual(actions.nftValues?.first?.decimalValue, 1)
+  }
+
+  func testScanEVMTx_decodesApprovalTokenIdsOfAnySize() async throws {
+    // An NFT token ID is a uint256, so it can be far above `Int.max`.
+    requestsSpy.returnData = Data("""
+    {
+      "data": {
+        "rawResponse": {
+          "success": true,
+          "data": {
+            "recommendation": "warn",
+            "parsedActions": {
+              "approval": [
+                { "tokenSymbol": "BAYC", "tokenId": 1234, "isNft": true },
+                { "tokenSymbol": "ENS", "tokenId": 1.157920892373162e+77, "isNft": true },
+                { "tokenSymbol": "ENS", "tokenId": "0x03aa", "isNft": true },
+                { "tokenSymbol": "USDC", "isNft": false }
+              ]
+            }
+          },
+          "error": null
+        }
+      }
+    }
+    """.utf8)
+
+    let response = try await sut.scanEVMTx(request: .stub())
+
+    let approvals = try XCTUnwrap(response.data?.rawResponse.data?.parsedActions?.approval)
+    XCTAssertEqual(approvals.map(\.tokenId), [.number(1234), .number(1.157920892373162e77), .string("0x03aa"), nil])
+  }
+
+  func testScanURL_decodesFlagsSeverityAndRecommendation() async throws {
+    requestsSpy.returnData = Data("""
+    {
+      "data": {
+        "rawResponse": {
+          "success": true,
+          "data": { "isMalicious": true, "deepScanTriggered": false, "flags": ["phishing", { "id": "F-1" }], "severity": "High", "recommendation": "deny" },
+          "error": null
+        }
+      }
+    }
+    """.utf8)
+
+    let response = try await sut.scanURL(request: .stub())
+
+    let content = try XCTUnwrap(response.data?.rawResponse.data)
+    XCTAssertTrue(content.isMalicious)
+    XCTAssertEqual(content.flags?.first, AnyCodable("phishing"))
+    XCTAssertNotNil(content.flags?.last?.value as? [String: Any])
+    XCTAssertEqual(content.severity, "High")
+    XCTAssertEqual(content.recommendation, "deny")
+  }
+
+  func testScanNfts_decodesItemWithoutEvmChainIdOrChain() async throws {
+    requestsSpy.returnData = Data("""
+    {
+      "data": {
+        "rawResponse": {
+          "success": true,
+          "data": { "nfts": [
+            { "address": "0x1", "accept": true },
+            { "address": "0x2", "chain": "eip155:1", "evmChainId": "eip155:1", "accept": false }
+          ] },
+          "error": null
+        }
+      }
+    }
+    """.utf8)
+
+    let response = try await sut.scanNfts(request: .stub())
+
+    let nfts = try XCTUnwrap(response.data?.rawResponse.data?.nfts)
+    XCTAssertNil(nfts[0].evmChainId)
+    XCTAssertNil(nfts[0].chain)
+    XCTAssertEqual(nfts[1].evmChainId, "eip155:1")
+    XCTAssertEqual(nfts[1].chain, "eip155:1")
+  }
+
+  func testScanTokens_decodesItemWithoutChain() async throws {
+    requestsSpy.returnData = Data("""
+    {
+      "data": {
+        "rawResponse": {
+          "success": true,
+          "data": { "tokens": [{ "address": "0x1", "reputation": { "recommendation": "accept" } }] },
+          "error": null
+        }
+      }
+    }
+    """.utf8)
+
+    let response = try await sut.scanTokens(request: .stub())
+
+    let token = try XCTUnwrap(response.data?.rawResponse.data?.tokens.first)
+    XCTAssertNil(token.chain)
+    XCTAssertEqual(token.reputation?.recommendation, "accept")
+  }
+}
+
+// MARK: - Staging capture (SDK-305)
+
+/// A response captured on 2026-12-21 from staging (`api.portalhq.dev`) through connect-api's
+/// `/api/v3/clients/me/integrations/hypernative/evm/scan` proxy: an unlimited USDC approval to a
+/// known phishing contract, from the SPM Example's test address. It is the whole response body,
+/// redacted: assessment, policy and risk-insight ids are placeholders, and lists are cut to their
+/// first two items.
+extension PortalHypernativeApiTests {
+  static let capturedScanEVM = #"""
+  {"data":{"rawResponse":{"success":true,"data":{"assessmentId":"00000000-0000-4000-8000-000000000001","assessmentTimestamp":"2026-12-21T18:29:49.280Z","recommendation":"deny","findings":[{"typeId":"F-1926","title":"Phishing - interaction with malicious address","description":"A wallet initiated a transaction involving a phishing/scamming address","details":"Wallet 0x7c01728004d3f2370c1bbc36a4ad680fe6fe8729 initiated a transaction involving a phishing address 0x66ba61be3bab35c0c00038f335850a390b086fe3","severity":"Deny","relatedAssets":[{"chain":"eip155:1","evmChainId":"eip155:1","address":"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48","type":"Contract","involvementTypes":["destination"],"alias":"Circle: USDC Token","tag":"Circle: USDC Token"},{"chain":"eip155:1","evmChainId":"eip155:1","address":"0x7c01728004d3f2370c1bbc36a4ad680fe6fe8729","type":"Wallet","involvementTypes":["origin"],"tag":"0x7c01728004d3f2370c1bbc36a4ad680fe6fe8729"}],"rule":{"type":"system","id":"phishingScamming","name":"Phishing & Scamming"}}],"balanceChanges":null,"parsedActions":{"approval":[{"tokenName":"USDC","tokenSymbol":"usdc","tokenAddress":"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48","tokenTotalSupply":69405206916.51685,"tokenMarketCap":69380915200,"tokenTotalVolume":10704489472,"amountInUsd":4.950027048642308e+21,"amount":4.951760157141521e+27,"amountStr":"4951760157141521099596496895","amountAfterDecimals":4.951760157141521e+21,"amountAfterDecimalsStr":"4951760157141521099596.496895","decimals":6,"tokenId":0,"owner":"0x7c01728004d3f2370c1bbc36a4ad680fe6fe8729","spender":"0x66ba61be3bab35c0c00038f335850a390b086fe3","isNft":false,"priceSource":"COINGECKO","logIndex":0,"action":"approval"}],"ethValues":[]},"blockNumber":0,"trace":[{"from":"0x7c01728004d3f2370c1bbc36a4ad680fe6fe8729","to":"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48","funcId":"095ea7b3","callType":"call","value":0,"valueExact":"0","traceAddress":[],"status":true,"callInput":"0x095ea7b300000000000000000000000066ba61be3bab35c0c00038f335850a390b086fe300000000000000000000000000000000000000000fffffffffffffffffffffff","extraInfo":{}}],"riIds":["REDACTED_riId"],"assessmentPolicyId":"00000000-0000-4000-8000-000000000003","assessmentPolicyName":"Default Policy","interpretationSummary":"Approve unlimited USDC to Fake_Phishing1068591"},"error":null,"version":"2.78.0-patch.5+e497813d8","service":"@hypernative/server"}}}
+  """#
+
+  func testScanEVMTx_decodesTheCapturedResponse() async throws {
+    requestsSpy.returnData = Data(Self.capturedScanEVM.utf8)
+
+    let response = try await sut.scanEVMTx(request: .stub())
+
+    let riskData = try XCTUnwrap(response.data?.rawResponse.data)
+    XCTAssertEqual(riskData.recommendation, "deny")
+    XCTAssertEqual(riskData.assessmentPolicyId, "00000000-0000-4000-8000-000000000003")
+    XCTAssertEqual(riskData.assessmentPolicyName, "Default Policy")
+    XCTAssertNil(riskData.balanceChanges)
+    XCTAssertEqual(riskData.findings?.first?.relatedAssets?.count, 2)
+    XCTAssertEqual(riskData.parsedActions?.approval?.first?.tokenId, .number(0))
+    let trace = try XCTUnwrap(riskData.trace?.first)
+    XCTAssertEqual(trace.value, .number(0))
+    XCTAssertEqual(trace.valueExact, "0")
+    XCTAssertEqual(trace.status, true)
+    XCTAssertEqual(trace.extraInfo?.isEmpty, true)
   }
 }

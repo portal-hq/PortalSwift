@@ -22,6 +22,9 @@ Possible Types of changes include:
     - Passkey failures throw `PortalPasskeyPrfError`; branch on its `reason`.
 - `backupWalletWithResult(_:usingProgressCallback:)` backs up the wallet and also returns the backup share pair IDs, for apps that store the cipher text themselves.
 - New `MpcError` cases: `backupCompletionNotConfirmed`, `backupSharePairNotActive`, and `unableToDeriveBackupSharePairId`.
+- Blockaid, Hypernative, Yield.xyz, Noah, Meld, and 0x responses include the fields those providers now return, such as `gasEstimation`, `tokens`, `outputTokenBalance`, and `feeConfig`.
+- The `BlockaidValidateTrxRes` that `evaluateTransaction` returns exposes its `validation` and `simulation` fields, including `error` and `description` when a simulation fails.
+- When a Blockaid address scan returns feature IDs instead of feature objects, they are in `featureIds` and `features` is `nil`.
 
 ### Changed
 
@@ -34,6 +37,14 @@ Possible Types of changes include:
 - Ejecting a wallet throws `MpcError.walletModificationAlreadyInProgress` while a wallet is being generated, backed up, or recovered, and those operations throw it while an eject runs.
 - `PasskeyStorageError` gains `noPresentationAnchor`, and `PasskeyAuthError` gains `MissingAttestationObject` and `UnableToEncodeCredential`. If you switch exhaustively over them, add the new cases.
 - `.Passkey` backup, recovery, and eject check the presentation anchor when they start, not when the passkey prompt appears, so set it with `portal.setPasskeyAuthenticationAnchor(_:)` before calling them.
+- **Breaking:** `YieldXyzError` gains `invalidUnsignedTransaction`, so exhaustive `switch` statements over it need updating.
+- **Breaking:** Some integration response properties are now optional or have a wider type, to match what the providers return.
+    - Blockaid: validation feature `entity` is `AnyCodable?`; URL-scan `maliciousScore` and attack `score` and `threshold` are `Double?`; asset diff `assetType` is optional; and `exposures`, EVM simulation and Solana account-summary `totalUsdExposure`, Solana `errorDetails`, Solana delegation and ownership diffs, and token attack-type `features` hold `AnyCodable` values.
+    - Hypernative: EVM and EIP-712 trace `value` is a `ScanTraceValue`, with the exact amount in `valueExact`; Solana trace `status` is a `ScanSolanaTraceStatus`; trace `extraInfo` holds `AnyCodable` values; EVM and Solana parsed-action `decimalValue` is `Double?`, with the exact amount in `decimalValueExact`; EVM and EIP-712 approval `tokenId` is a `ScanTraceValue?`; and NFT and token `chain`, and NFT `evmChainId`, are optional.
+    - Yield.xyz: opportunity `outputToken`, `tags`, and `arguments.enter` and `.exit` are optional; argument field `default` is `AnyCodable?`; balance token `address`, `decimals`, and `network` are optional; and balances `errors` is `[YieldXyzBalanceError]`.
+    - Noah: `NoahFormNextStepType` accepts any step type, so a `switch` over it needs a `default`, and `init(rawValue:)` no longer returns an optional; payout condition `destinationAddress` is optional.
+    - Meld: service-provider customer `customerId` is optional.
+    - 0x: quote `transaction`, and its `to` and `data`, are optional, and `getQuote` returns a quote without them when `liquidityAvailable` is `false`; `ZeroXZeroExFeeDetail` is removed and `fees.zeroExFee` is a `ZeroXFeeDetail`; and sources `zid` is optional.
 
 ### Removed
 
@@ -48,6 +59,8 @@ Possible Types of changes include:
 
 - `.Passkey` backup, recovery, and eject no longer hang when no presentation anchor is set. They throw `PasskeyStorageError.noPresentationAnchor`, and later wallet operations no longer fail with `MpcError.walletModificationAlreadyInProgress`.
 - With presignatures on, when Portal refuses a send's fallback sign over its idempotency key, the thrown `PortalMpcError` keeps the rejection's `id` and its `message` now also says how the presignature attempt ended, which was previously only logged.
+- Hypernative scans with large parsed-action amounts or NFT token IDs no longer fail to decode.
+- Yield.xyz `deposit` and `withdraw` keep a transaction `value` that Yield.xyz sends as a number. They check every EVM transaction before signing the first, and throw `YieldXyzError.invalidUnsignedTransaction` when a `value` or `data` can't be signed as sent.
 
 ### Improved
 
@@ -56,6 +69,7 @@ Possible Types of changes include:
     - Google Drive and iCloud keep the previous backup's key next to the new one, and recovery reads the key of the active backup.
     - With Self-Managed Backups, `storageCallback` completes exactly this backup and confirms Portal lists it as the active backup. Calling it again is safe. With Portal-Managed Backups, the backup is complete when `backupWallet` returns, and `storageCallback` returns right away.
 - `.Passkey` backup, recovery, and eject only offer the passkeys Portal has on record for the user, instead of any passkey the device has for the domain. If the device has none of them, no passkey sheet appears and the call fails with `ASAuthorizationError.canceled`, the same error as when the user closes the sheet.
+- When Yield.xyz sends a transaction's `unsignedTransaction` as an object, it arrives as that object's JSON text.
 
 ## 8.2.0 - 2026-11-23
 

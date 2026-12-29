@@ -137,6 +137,9 @@ public struct NoahBankDetails: Codable {
   public let bankAddress: NoahBankAddress?
   public let reference: String?
   public let relatedPaymentMethods: [NoahBankToAddressRelatedPaymentMethod]?
+  /// The address Noah sends the crypto to.
+  public let destinationAddress: NoahBankDepositDestinationAddress?
+  public let virtualAccountId: String?
 
   public init(
     paymentMethodId: String,
@@ -150,7 +153,9 @@ public struct NoahBankDetails: Codable {
     bankName: String? = nil,
     bankAddress: NoahBankAddress? = nil,
     reference: String? = nil,
-    relatedPaymentMethods: [NoahBankToAddressRelatedPaymentMethod]? = nil
+    relatedPaymentMethods: [NoahBankToAddressRelatedPaymentMethod]? = nil,
+    destinationAddress: NoahBankDepositDestinationAddress? = nil,
+    virtualAccountId: String? = nil
   ) {
     self.paymentMethodId = paymentMethodId
     self.paymentMethodType = paymentMethodType
@@ -164,6 +169,17 @@ public struct NoahBankDetails: Codable {
     self.bankAddress = bankAddress
     self.reference = reference
     self.relatedPaymentMethods = relatedPaymentMethods
+    self.destinationAddress = destinationAddress
+    self.virtualAccountId = virtualAccountId
+  }
+}
+
+/// The crypto destination of a Noah bank deposit.
+public struct NoahBankDepositDestinationAddress: Codable {
+  public let address: String?
+
+  public init(address: String? = nil) {
+    self.address = address
   }
 }
 
@@ -216,6 +232,9 @@ public struct NoahChannel: Codable {
   public let formSchema: [String: AnyCodable]?
   public let formMetadata: NoahFormMetadata?
   public let issuer: String?
+  /// Min/max limits in the crypto currency.
+  public let cryptoLimits: NoahChannelLimits?
+  public let feeConfig: NoahChannelFeeConfig?
 
   public init(
     id: String,
@@ -231,7 +250,9 @@ public struct NoahChannel: Codable {
     processingTier: String? = nil,
     formSchema: [String: AnyCodable]? = nil,
     formMetadata: NoahFormMetadata? = nil,
-    issuer: String? = nil
+    issuer: String? = nil,
+    cryptoLimits: NoahChannelLimits? = nil,
+    feeConfig: NoahChannelFeeConfig? = nil
   ) {
     self.id = id
     self.paymentMethodCategory = paymentMethodCategory
@@ -247,6 +268,21 @@ public struct NoahChannel: Codable {
     self.formSchema = formSchema
     self.formMetadata = formMetadata
     self.issuer = issuer
+    self.cryptoLimits = cryptoLimits
+    self.feeConfig = feeConfig
+  }
+}
+
+/// The fee a Noah payout channel charges.
+public struct NoahChannelFeeConfig: Codable {
+  public let fixed: String?
+  public let percentage: String?
+  public let fiatCurrency: String?
+
+  public init(fixed: String? = nil, percentage: String? = nil, fiatCurrency: String? = nil) {
+    self.fixed = fixed
+    self.percentage = percentage
+    self.fiatCurrency = fiatCurrency
   }
 }
 
@@ -350,13 +386,26 @@ public struct NoahPersonName: Codable {
 
 /// Information about the holder of a Noah payment method.
 ///
-/// Mirrors connect-api's `AccountHolderDetails`, which only carries the
-/// holder's structured `name`.
+/// Mirrors connect-api's `AccountHolderDetails`: an individual carries a
+/// structured `name` and a business a `businessName`.
 public struct NoahAccountHolderDetails: Codable {
   public let name: NoahPersonName?
+  /// `"Individual"` or `"Business"`.
+  public let type: String?
+  /// The holder's name in the local script.
+  public let nameLocal: String?
+  public let businessName: String?
 
-  public init(name: NoahPersonName? = nil) {
+  public init(
+    name: NoahPersonName? = nil,
+    type: String? = nil,
+    nameLocal: String? = nil,
+    businessName: String? = nil
+  ) {
     self.name = name
+    self.type = type
+    self.nameLocal = nameLocal
+    self.businessName = businessName
   }
 }
 
@@ -411,9 +460,35 @@ public struct NoahPaymentMethod: Codable {
 // MARK: - Multi-step form
 
 /// Type of a Noah form step.
-public enum NoahFormNextStepType: String, Codable {
-  case ack = "Ack"
-  case dataEntry = "DataEntry"
+///
+/// Any value Noah sends decodes, so compare with `.ack` and `.dataEntry`
+/// rather than switching exhaustively.
+public struct NoahFormNextStepType: RawRepresentable, Codable, Hashable, ExpressibleByStringLiteral, CustomStringConvertible {
+  public let rawValue: String
+
+  public var description: String {
+    self.rawValue
+  }
+
+  public init(rawValue: String) {
+    self.rawValue = rawValue
+  }
+
+  public init(stringLiteral value: String) {
+    self.rawValue = value
+  }
+
+  public init(from decoder: Decoder) throws {
+    self.rawValue = try decoder.singleValueContainer().decode(String.self)
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var container = encoder.singleValueContainer()
+    try container.encode(self.rawValue)
+  }
+
+  public static let ack = NoahFormNextStepType(rawValue: "Ack")
+  public static let dataEntry = NoahFormNextStepType(rawValue: "DataEntry")
 }
 
 /// Next step in a Noah multi-step form flow.
@@ -462,22 +537,19 @@ public struct NoahAmountCondition: Codable {
 
 /// Condition that must be met for the on-chain deposit to be picked up by Noah.
 ///
-/// - Note: `destinationAddress` is typed as a flat `String` to match
-///   connect-api's `DepositSourceTriggerCondition.DestinationAddress: string`.
-///   Upstream Noah's OpenAPI describes this field as `{ Address: string }`, so
-///   if the BFF starts emitting a nested object this struct will fail to
-///   decode and we'll need to update both sides.
+/// - Note: `destinationAddress` is a flat `String`: connect-api reads it out
+///   of Noah's `{ Address: string }` object, and sends `null` when it cannot.
 public struct NoahDepositSourceTriggerCondition: Codable {
   public let amountConditions: [NoahAmountCondition]
   public let cryptoCurrency: String
   public let network: String
-  public let destinationAddress: String
+  public let destinationAddress: String?
 
   public init(
     amountConditions: [NoahAmountCondition],
     cryptoCurrency: String,
     network: String,
-    destinationAddress: String
+    destinationAddress: String? = nil
   ) {
     self.amountConditions = amountConditions
     self.cryptoCurrency = cryptoCurrency

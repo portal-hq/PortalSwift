@@ -450,47 +450,102 @@ public struct SigningSharePair: Codable {
 
 // MARK: - Evaluate Transaction
 
-// Define the BlockaidResponse struct to model the response data
+/// The validation part of an `evaluateTransaction` result.
 public struct BlockaidValidation: Codable {
+  /// One finding behind the validation result.
   public struct Feature: Codable {
-    let type: String
-    let featureId: String
-    let description: String
-    let address: String?
+    /// The finding's severity, such as `Malicious`, `Warning`, `Benign`, or `Info`.
+    public let type: String
+    /// The finding's identifier.
+    public let featureId: String
+    /// A description of the finding.
+    public let description: String
+    /// The address the finding is about, if any.
+    public let address: String?
+    /// The entity the finding is about, if any; its shape is not fixed.
+    public let entity: AnyCodable?
   }
 
-  let classification: String?
-  let description: String?
-  let features: [Feature]
-  let reason: String?
-  let resultType: String
-  let status: String
+  /// The kind of issue found, if any.
+  public let classification: String?
+  /// A description of the validation result.
+  public let description: String?
+  /// The findings behind the validation result.
+  public let features: [Feature]
+  /// Why the transaction got this result.
+  public let reason: String?
+  /// The result, such as `Benign`, `Warning`, `Malicious`, or `Error`.
+  public let resultType: String
+  /// The validation status.
+  public let status: String
+  /// The error message when `resultType` is `Error`.
+  public let error: String?
 }
 
+/// One asset's balance change in an `evaluateTransaction` simulation.
 public struct BlockaidAssetDiff: Codable {
-  let asset: [String: AnyCodable]
-  let `in`: [[String: AnyCodable]]
-  let out: [[String: AnyCodable]]
+  /// The asset.
+  public let asset: [String: AnyCodable]
+  /// The incoming transfers.
+  public let `in`: [[String: AnyCodable]]
+  /// The outgoing transfers.
+  public let out: [[String: AnyCodable]]
+  /// The asset's type, such as `NATIVE` or `ERC20`.
+  public let assetType: String?
+  /// The balance before and after the transaction.
+  public let balanceChanges: [String: AnyCodable]?
 }
 
+/// The simulation part of an `evaluateTransaction` result. A failed simulation carries only
+/// `status`, `error`, `errorDetails`, and `description`.
 public struct BlockaidSimulation: Codable {
-  let accountAddress: String?
-  let accountSummary: [String: AnyCodable]
-  let addressDetails: [String: AnyCodable]
-  let assetsDiffs: [String: [BlockaidAssetDiff]]
-  let block: Int?
-  let chain: String?
-  let exposures: [String: AnyCodable]
-  let status: String
-  let totalUsdDiff: [String: AnyCodable]
-  let totalUsdExposure: [String: AnyCodable]
+  /// The address the simulation was run for, if Blockaid returns it.
+  public let accountAddress: String?
+  /// A summary of the account's state changes.
+  public let accountSummary: [String: AnyCodable]?
+  /// Details about the addresses involved.
+  public let addressDetails: [String: AnyCodable]?
+  /// The asset balance changes, keyed by address.
+  public let assetsDiffs: [String: [BlockaidAssetDiff]]?
+  /// The block the simulation ran on, if Blockaid returns it.
+  public let block: Int?
+  /// The chain the simulation ran on, if Blockaid returns it.
+  public let chain: String?
+  /// The exposures (approvals) the transaction creates.
+  public let exposures: [String: AnyCodable]?
+  /// The simulation status, such as `Success` or `Error`.
+  public let status: String
+  /// The total USD value change.
+  public let totalUsdDiff: [String: AnyCodable]?
+  /// The total USD value exposed.
+  public let totalUsdExposure: [String: AnyCodable]?
+  /// The transaction's main action.
+  public let transactionAction: String?
+  /// The actions the transaction performs.
+  public let transactionActions: [String]?
+  /// The session key details, for transactions that create one.
+  public let sessionKey: [String: AnyCodable]?
+  /// The balance changes on other chains, for cross-chain transactions.
+  public let crossChainAssetDiffs: [[String: AnyCodable]]?
+  /// The error message when the simulation failed.
+  public let error: String?
+  /// More details about the error when the simulation failed.
+  public let errorDetails: [String: AnyCodable]?
+  /// A description of the simulation result.
+  public let description: String?
 }
 
+/// The result of `evaluateTransaction`, which evaluates EVM transactions.
 public struct BlockaidValidateTrxRes: Codable {
-  let validation: BlockaidValidation?
-  let simulation: BlockaidSimulation?
-  let block: Int?
-  let chain: String
+  /// The validation result, when validation was requested.
+  public let validation: BlockaidValidation?
+  /// The simulation result, when simulation was requested.
+  public let simulation: BlockaidSimulation?
+  /// The block number, if Portal returns one.
+  public let block: Int?
+  /// The chain family Portal reports: `ethereum` for every EVM chain. It isn't the CAIP-2 chain ID
+  /// passed to `evaluateTransaction`.
+  public let chain: String
 }
 
 public struct EvaluateTransactionParam {

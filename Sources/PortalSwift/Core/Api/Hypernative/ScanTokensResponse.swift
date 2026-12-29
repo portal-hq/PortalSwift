@@ -32,7 +32,7 @@ public struct ScanTokensDataContent: Codable {
 
 public struct ScanTokensResponseItem: Codable {
   public let address: String
-  public let chain: String
+  public let chain: String?
   public let reputation: ScanTokensReputation?
 }
 

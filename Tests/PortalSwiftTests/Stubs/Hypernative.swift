@@ -234,7 +234,9 @@ extension ScanEVMRiskData {
     parsedActions: ScanEVMParsedActions? = nil,
     blockNumber: Int? = nil,
     trace: [ScanEVMTrace]? = nil,
-    riIds: [String]? = nil
+    riIds: [String]? = nil,
+    assessmentPolicyId: String? = nil,
+    assessmentPolicyName: String? = nil
   ) -> Self {
     ScanEVMRiskData(
       assessmentId: assessmentId,
@@ -245,7 +247,9 @@ extension ScanEVMRiskData {
       parsedActions: parsedActions,
       blockNumber: blockNumber,
       trace: trace,
-      riIds: riIds
+      riIds: riIds,
+      assessmentPolicyId: assessmentPolicyId,
+      assessmentPolicyName: assessmentPolicyName
     )
   }
 }
@@ -293,7 +297,9 @@ extension ScanEip712RiskData {
     recommendation: String = "accept",
     trace: [ScanEip712Trace]? = nil,
     riIds: [String]? = nil,
-    parsedActions: ScanEip712ParsedActions? = nil
+    parsedActions: ScanEip712ParsedActions? = nil,
+    assessmentPolicyId: String? = nil,
+    assessmentPolicyName: String? = nil
   ) -> Self {
     ScanEip712RiskData(
       assessmentId: assessmentId,
@@ -302,7 +308,9 @@ extension ScanEip712RiskData {
       recommendation: recommendation,
       trace: trace,
       riIds: riIds,
-      parsedActions: parsedActions
+      parsedActions: parsedActions,
+      assessmentPolicyId: assessmentPolicyId,
+      assessmentPolicyName: assessmentPolicyName
     )
   }
 }
@@ -354,7 +362,9 @@ extension ScanSolanaRiskData {
     parsedActions: ScanSolanaParsedActions? = nil,
     blockNumber: Int? = nil,
     trace: [ScanSolanaTrace]? = nil,
-    riIds: [String]? = nil
+    riIds: [String]? = nil,
+    assessmentPolicyId: String? = nil,
+    assessmentPolicyName: String? = nil
   ) -> Self {
     ScanSolanaRiskData(
       assessmentId: assessmentId,
@@ -367,7 +377,9 @@ extension ScanSolanaRiskData {
       parsedActions: parsedActions,
       blockNumber: blockNumber,
       trace: trace,
-      riIds: riIds
+      riIds: riIds,
+      assessmentPolicyId: assessmentPolicyId,
+      assessmentPolicyName: assessmentPolicyName
     )
   }
 }
@@ -416,7 +428,10 @@ extension ScanAddressesItem {
     totalOutgoingUsd: Double? = 0.0,
     policyId: String? = "test-policy-id",
     timestamp: String? = "2024-01-01T00:00:00Z",
-    flags: [ScanAddressesFlag]? = []
+    flags: [ScanAddressesFlag]? = [],
+    id: String? = nil,
+    entityId: String? = nil,
+    entityName: String? = nil
   ) -> Self {
     ScanAddressesItem(
       address: address,
@@ -426,7 +441,10 @@ extension ScanAddressesItem {
       totalOutgoingUsd: totalOutgoingUsd,
       policyId: policyId,
       timestamp: timestamp,
-      flags: flags
+      flags: flags,
+      id: id,
+      entityId: entityId,
+      entityName: entityName
     )
   }
 }
@@ -451,9 +469,9 @@ extension ScanAddressesResponse {
 extension ScanNftsResponseItem {
   static func stub(
     address: String = "0x5C1B9caA8492585182eD994633e76d744A876548",
-    evmChainId: String = "eip155:1",
+    evmChainId: String? = "eip155:1",
     accept: Bool = true,
-    chain: String = "ethereum"
+    chain: String? = "ethereum"
   ) -> Self {
     ScanNftsResponseItem(
       address: address,
@@ -510,7 +528,7 @@ extension ScanNftsResponse {
 extension ScanTokensResponseItem {
   static func stub(
     address: String = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-    chain: String = "ethereum",
+    chain: String? = "ethereum",
     reputation: ScanTokensReputation = .stub()
   ) -> Self {
     ScanTokensResponseItem(
@@ -567,11 +585,17 @@ extension ScanTokensResponse {
 extension ScanUrlDataContent {
   static func stub(
     isMalicious: Bool = false,
-    deepScanTriggered: Bool? = nil
+    deepScanTriggered: Bool? = nil,
+    flags: [AnyCodable]? = nil,
+    severity: String? = nil,
+    recommendation: String? = nil
   ) -> Self {
     ScanUrlDataContent(
       isMalicious: isMalicious,
-      deepScanTriggered: deepScanTriggered
+      deepScanTriggered: deepScanTriggered,
+      flags: flags,
+      severity: severity,
+      recommendation: recommendation
     )
   }
 }
@@ -702,10 +726,11 @@ extension ScanEVMParsedActionItem {
     from: String? = "0x7C01728004d3F2370C1BBC36a4Ad680fE6FE8729",
     to: String? = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     decimals: Int? = 6,
-    decimalValue: Int? = nil,
+    decimalValue: Double? = nil,
     callIndex: Int? = 0,
     price: Double? = nil,
-    priceSource: String? = nil
+    priceSource: String? = nil,
+    decimalValueExact: String? = nil
   ) -> Self {
     ScanEVMParsedActionItem(
       amountInUsd: amountInUsd,
@@ -716,7 +741,8 @@ extension ScanEVMParsedActionItem {
       decimalValue: decimalValue,
       callIndex: callIndex,
       price: price,
-      priceSource: priceSource
+      priceSource: priceSource,
+      decimalValueExact: decimalValueExact
     )
   }
 }
@@ -732,7 +758,7 @@ extension ScanEVMApprovalItem {
     amountInUsd: Double? = 100.0,
     amount: Double? = 100.0,
     amountAfterDecimals: Double? = nil,
-    tokenId: Int? = nil,
+    tokenId: ScanTraceValue? = nil,
     owner: String? = "0x7C01728004d3F2370C1BBC36a4Ad680fE6FE8729",
     spender: String? = "0x67beb4dd770a9c2cbc7133ba428b9eecdcf09186",
     isNft: Bool? = false,
@@ -779,11 +805,12 @@ extension ScanEVMTrace {
     to: String = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     funcId: String? = nil,
     callType: String? = nil,
-    value: Int? = nil,
+    value: ScanTraceValue? = nil,
     traceAddress: [Int]? = nil,
     status: Bool? = true,
     callInput: String? = nil,
-    extraInfo: [String: String]? = nil
+    extraInfo: [String: AnyCodable]? = nil,
+    valueExact: String? = nil
   ) -> Self {
     ScanEVMTrace(
       from: from,
@@ -794,7 +821,8 @@ extension ScanEVMTrace {
       traceAddress: traceAddress,
       status: status,
       callInput: callInput,
-      extraInfo: extraInfo
+      extraInfo: extraInfo,
+      valueExact: valueExact
     )
   }
 }
@@ -908,11 +936,12 @@ extension ScanEip712Trace {
     to: String? = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     funcId: String? = nil,
     callType: String? = nil,
-    value: Int? = nil,
+    value: ScanTraceValue? = nil,
     traceAddress: [Int]? = nil,
     status: Bool? = true,
     callInput: String? = nil,
-    extraInfo: [String: String]? = nil
+    extraInfo: [String: AnyCodable]? = nil,
+    valueExact: String? = nil
   ) -> Self {
     ScanEip712Trace(
       from: from,
@@ -923,7 +952,8 @@ extension ScanEip712Trace {
       traceAddress: traceAddress,
       status: status,
       callInput: callInput,
-      extraInfo: extraInfo
+      extraInfo: extraInfo,
+      valueExact: valueExact
     )
   }
 }
@@ -951,7 +981,7 @@ extension ScanEip712ApprovalItem {
     amountInUsd: Double? = 100.0,
     amount: Double? = 100.0,
     amountAfterDecimals: Double? = nil,
-    tokenId: Int? = nil,
+    tokenId: ScanTraceValue? = nil,
     owner: String? = "0x7C01728004d3F2370C1BBC36a4Ad680fE6FE8729",
     spender: String? = "0x67beb4dd770a9c2cbc7133ba428b9eecdcf09186",
     isNft: Bool? = false,
@@ -1077,10 +1107,11 @@ extension ScanSolanaParsedActionItem {
     from: String? = "0x123",
     to: String? = "0x456",
     decimals: Int? = 9,
-    decimalValue: Int? = nil,
+    decimalValue: Double? = nil,
     callIndex: Int? = 0,
     price: Double? = nil,
-    priceSource: String? = nil
+    priceSource: String? = nil,
+    decimalValueExact: String? = nil
   ) -> Self {
     ScanSolanaParsedActionItem(
       amountInUsd: amountInUsd,
@@ -1091,7 +1122,8 @@ extension ScanSolanaParsedActionItem {
       decimalValue: decimalValue,
       callIndex: callIndex,
       price: price,
-      priceSource: priceSource
+      priceSource: priceSource,
+      decimalValueExact: decimalValueExact
     )
   }
 }
@@ -1104,9 +1136,10 @@ extension ScanSolanaTrace {
     callType: String? = nil,
     value: Int? = nil,
     traceAddress: [Int]? = nil,
-    status: String? = "True",
+    status: ScanSolanaTraceStatus? = .string("True"),
     callInput: ScanSolanaTraceCallInput? = nil,
-    extraInfo: [String: String]? = nil
+    extraInfo: [String: AnyCodable]? = nil,
+    valueExact: String? = nil
   ) -> Self {
     ScanSolanaTrace(
       from: from,
@@ -1117,7 +1150,8 @@ extension ScanSolanaTrace {
       traceAddress: traceAddress,
       status: status,
       callInput: callInput,
-      extraInfo: extraInfo
+      extraInfo: extraInfo,
+      valueExact: valueExact
     )
   }
 }
@@ -1170,7 +1204,9 @@ extension ScanAddressesEvent {
     source: String? = "test-source",
     originalFlaggedAddress: String? = "0x789",
     originalFlaggedAlias: String? = nil,
-    originalFlaggedChain: String? = "ethereum"
+    originalFlaggedChain: String? = "ethereum",
+    alias: String? = nil,
+    traceType: String? = nil
   ) -> Self {
     ScanAddressesEvent(
       eventId: eventId,
@@ -1191,7 +1227,9 @@ extension ScanAddressesEvent {
       source: source,
       originalFlaggedAddress: originalFlaggedAddress,
       originalFlaggedAlias: originalFlaggedAlias,
-      originalFlaggedChain: originalFlaggedChain
+      originalFlaggedChain: originalFlaggedChain,
+      alias: alias,
+      traceType: traceType
     )
   }
 }

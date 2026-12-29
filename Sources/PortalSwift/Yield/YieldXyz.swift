@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab on 20/10/2025.
 //
 
+import AnyCodable
 import Foundation
 
 /// Protocol defining the interface for YieldXyz provider functionality.
@@ -369,6 +370,11 @@ public class YieldXyz: YieldXyzProtocol {
     guard !transactions.isEmpty else { throw YieldXyzError.noTransactions }
 
     let sorted = transactions.sorted { $0.stepIndex < $1.stepIndex }
+    // Reject the action before signing any step when a later EVM step cannot be signed as sent.
+    for tx in sorted where YieldNetwork.isEvm(tx.network) {
+      guard let unsigned = tx.unsignedTransaction else { continue }
+      _ = try makeEvmTransactionParam(unsigned: unsigned, transactionId: tx.id, fromAddress: fromAddress)
+    }
     let total = sorted.count
     let waiterAvailable = sorted.contains { YieldNetwork.isEvm($0.network) || YieldNetwork.isSolana($0.network) }
     let confirmationsRequired = waiterAvailable ? total : 0
@@ -392,7 +398,7 @@ public class YieldXyz: YieldXyzProtocol {
 
       let hash: String
       if isEvm {
-        hash = try await signAndSendEvm(unsigned: unsigned, chainId: chainId, fromAddress: fromAddress, portal: portal)
+        hash = try await signAndSendEvm(unsigned: unsigned, transactionId: tx.id, chainId: chainId, fromAddress: fromAddress, portal: portal)
       } else if isSolana {
         hash = try await signAndSendSolana(unsigned: unsigned, chainId: chainId, portal: portal)
       } else {
@@ -437,13 +443,26 @@ public class YieldXyz: YieldXyzProtocol {
     return ExecuteResult(hashes: hashes, yieldId: yieldId, status: status, details: details)
   }
 
-  private func signAndSendEvm(unsigned: String, chainId: String, fromAddress: String, portal: YieldXyzPortalDependency) async throws -> String {
+  private func signAndSendEvm(
+    unsigned: String,
+    transactionId: String,
+    chainId: String,
+    fromAddress: String,
+    portal: YieldXyzPortalDependency
+  ) async throws -> String {
+    let param = try makeEvmTransactionParam(unsigned: unsigned, transactionId: transactionId, fromAddress: fromAddress)
+    let result = try await portal.request(chainId: chainId, method: .eth_sendTransaction, params: [param], options: nil)
+    guard let hash = result.result as? String else { throw YieldXyzError.invalidSignResponse }
+    return hash
+  }
+
+  private func makeEvmTransactionParam(unsigned: String, transactionId: String, fromAddress: String) throws -> ETHTransactionParam {
     let dict = parseUnsignedToDict(unsigned)
     guard let to = dict["to"] as? String else { throw YieldXyzError.missingTransactionField("to") }
 
     let from = (dict["from"] as? String) ?? fromAddress
-    let value = (dict["value"] as? String) ?? "0x0"
-    let data = (dict["data"] as? String) ?? ""
+    let value = try evmValue(dict["value"], transactionId: transactionId)
+    let data = try evmData(dict["data"], transactionId: transactionId)
 
     // Preserve fee fields; intentionally omit nonce so the MPC signer auto-fetches the pending nonce.
     var param = ETHTransactionParam(from: from, to: to, value: value, data: data)
@@ -451,10 +470,26 @@ public class YieldXyz: YieldXyzProtocol {
     if let maxFeePerGas = dict["maxFeePerGas"] as? String { param.maxFeePerGas = maxFeePerGas }
     if let maxPriorityFeePerGas = dict["maxPriorityFeePerGas"] as? String { param.maxPriorityFeePerGas = maxPriorityFeePerGas }
     if let gasPrice = dict["gasPrice"] as? String { param.gasPrice = gasPrice }
+    return param
+  }
 
-    let result = try await portal.request(chainId: chainId, method: .eth_sendTransaction, params: [param], options: nil)
-    guard let hash = result.result as? String else { throw YieldXyzError.invalidSignResponse }
-    return hash
+  /// The `value` to sign: `0x0` only when the transaction has none.
+  private func evmValue(_ value: Any?, transactionId: String) throws -> String {
+    if YieldXyzEvmTransactionParams.isAbsent(value) { return "0x0" }
+    if let string = value as? String { return string }
+    guard let hex = YieldXyzEvmTransactionParams.quantityHexOrNil(value) else {
+      throw YieldXyzError.invalidUnsignedTransaction("value for \(transactionId)")
+    }
+    return hex
+  }
+
+  /// The `data` to sign: empty calldata only when the transaction has none.
+  private func evmData(_ data: Any?, transactionId: String) throws -> String {
+    if YieldXyzEvmTransactionParams.isAbsent(data) { return "" }
+    guard let string = data as? String else {
+      throw YieldXyzError.invalidUnsignedTransaction("data for \(transactionId)")
+    }
+    return string
   }
 
   private func signAndSendSolana(unsigned: String, chainId: String, portal: YieldXyzPortalDependency) async throws -> String {
@@ -465,8 +500,10 @@ public class YieldXyz: YieldXyzProtocol {
   }
 
   private func parseUnsignedToDict(_ unsigned: String) -> [String: Any] {
-    guard let data = unsigned.data(using: .utf8),
-          let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    // Not `JSONSerialization`: its `NSNumber` 0 and 1 also cast to `Bool`, so a numeric `value` could
+    // not be told from `true` or `false`.
+    guard let decoded = try? JSONDecoder().decode(AnyCodable.self, from: Data(unsigned.utf8)),
+          let object = decoded.value as? [String: Any]
     else {
       return [:]
     }

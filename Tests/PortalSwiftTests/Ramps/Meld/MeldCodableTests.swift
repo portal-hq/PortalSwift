@@ -27,8 +27,8 @@ final class MeldCodableTests: XCTestCase {
   }
 
   /// `value` with every `null` and every ignored key removed, at any depth. An entry of `ignoring` is
-  /// a key (`"supportUrl"`), or a key under a parent key (`"paymentMethods.category"`) when the same
-  /// name is a real field elsewhere in the payload.
+  /// a key (`"unmodelledFieldForTest"`), or a key under a parent key (`"paymentMethods.category"`)
+  /// when the same name is a real field elsewhere in the payload.
   private func normalized(_ value: Any, ignoring: Set<String>, parentKey: String? = nil) -> Any? {
     switch value {
     case is NSNull:
@@ -52,9 +52,9 @@ final class MeldCodableTests: XCTestCase {
   }
 
   /// Decodes `json`, encodes the result and checks nothing was lost or renamed: the encoded JSON
-  /// must equal the fixture, nulls aside. `ignoring` lists the keys Meld sends that the model leaves
-  /// out on purpose (not in connect-api's schema). A misspelled property fails here as long as some
-  /// fixture gives it a value, which is why the `synthetic*Full` fixtures fill every optional.
+  /// must equal the fixture, nulls aside. `ignoring` lists keys the model does not keep, such as a
+  /// made-up key standing in for a field Meld adds later. A misspelled property fails here as long as
+  /// some fixture gives it a value, which is why the `synthetic*Full` fixtures fill every optional.
   private func assertLosslessRoundTrip<T: Codable>(
     _: T.Type,
     _ json: String,
@@ -79,6 +79,7 @@ final class MeldCodableTests: XCTestCase {
     _ = try? decode(MeldCustomer.self, MeldFixtures.customerCreate)
     _ = try? decode(MeldCustomerSearchResult.self, MeldFixtures.customerSearch)
     _ = try? decode(MeldCustomerSearchResult.self, MeldFixtures.customerSearchEmpty)
+    _ = try? decode(MeldCustomerSearchResult.self, MeldFixtures.syntheticCustomerSearchWithoutCustomerId)
     _ = try? decode(MeldCustomer.self, MeldFixtures.syntheticCustomerFull)
     _ = try? decode(MeldRetailQuoteResult.self, MeldFixtures.quote)
     _ = try? decode(MeldRetailQuoteResult.self, MeldFixtures.syntheticQuoteEmpty)
@@ -108,6 +109,7 @@ final class MeldCodableTests: XCTestCase {
     try assertLosslessRoundTrip(MeldCustomer.self, MeldFixtures.customerCreate)
     try assertLosslessRoundTrip(MeldCustomerSearchResult.self, MeldFixtures.customerSearch)
     try assertLosslessRoundTrip(MeldCustomerSearchResult.self, MeldFixtures.customerSearchEmpty)
+    try assertLosslessRoundTrip(MeldCustomerSearchResult.self, MeldFixtures.syntheticCustomerSearchWithoutCustomerId)
     try assertLosslessRoundTrip(MeldRetailQuoteResult.self, MeldFixtures.quote)
     try assertLosslessRoundTrip(MeldRetailQuoteResult.self, MeldFixtures.syntheticQuoteEmpty)
     try assertLosslessRoundTrip(MeldRetailQuoteResult.self, MeldFixtures.syntheticQuoteFull)
@@ -120,14 +122,12 @@ final class MeldCodableTests: XCTestCase {
     try assertLosslessRoundTrip(MeldNetworkPartnerKycLimitsResult.self, MeldFixtures.npKycLimitsEmpty)
     try assertLosslessRoundTrip(MeldNetworkPartnerKycLimitsResult.self, MeldFixtures.syntheticNpKycLimits)
     try assertLosslessRoundTrip(MeldNetworkPartnerCountryDefaults.self, MeldFixtures.npDefaults)
-    // Fields Meld sends that connect-api's schemas do not list (a backend finding), left out on purpose.
-    try assertLosslessRoundTrip([MeldNetworkPartner].self, MeldFixtures.npPartners, ignoring: ["supportUrl", "checkout", "kycLevel", "kycShareMethods"])
-    try assertLosslessRoundTrip([MeldNetworkPartnerPaymentMethod].self, MeldFixtures.npPaymentMethods, ignoring: ["category", "checkoutSupported"])
-    try assertLosslessRoundTrip([MeldNetworkPartnerRoute].self, MeldFixtures.npRoutes, ignoring: ["paymentMethods.category", "paymentMethods.checkoutSupported"])
-    try assertLosslessRoundTrip([MeldNetworkPartner].self, MeldFixtures.syntheticNpPartnersFull, ignoring: ["supportUrl", "checkout", "kycLevel", "kycShareMethods"])
-    try assertLosslessRoundTrip([MeldNetworkPartnerPaymentMethod].self, MeldFixtures.syntheticNpPaymentMethodsFull, ignoring: ["category", "checkoutSupported"])
-    // `category` is a real field of the route's KYC limits; only the payment methods' one is extra.
-    try assertLosslessRoundTrip([MeldNetworkPartnerRoute].self, MeldFixtures.syntheticNpRoutesFull, ignoring: ["paymentMethods.category", "paymentMethods.checkoutSupported"])
+    try assertLosslessRoundTrip([MeldNetworkPartner].self, MeldFixtures.npPartners)
+    try assertLosslessRoundTrip([MeldNetworkPartnerPaymentMethod].self, MeldFixtures.npPaymentMethods)
+    try assertLosslessRoundTrip([MeldNetworkPartnerRoute].self, MeldFixtures.npRoutes)
+    try assertLosslessRoundTrip([MeldNetworkPartner].self, MeldFixtures.syntheticNpPartnersFull)
+    try assertLosslessRoundTrip([MeldNetworkPartnerPaymentMethod].self, MeldFixtures.syntheticNpPaymentMethodsFull)
+    try assertLosslessRoundTrip([MeldNetworkPartnerRoute].self, MeldFixtures.syntheticNpRoutesFull)
   }
 
   /// The five provider-specific fields keep everything Meld sends, nested `null`s included.
@@ -140,6 +140,39 @@ final class MeldCodableTests: XCTestCase {
   }
 
   // MARK: - Fields
+
+  func test_networkPartners_keepTheFieldsMeldSends() throws {
+    let partner = try XCTUnwrap(decode([MeldNetworkPartner].self, MeldFixtures.npPartners).first)
+    let paymentMethod = try XCTUnwrap(decode([MeldNetworkPartnerPaymentMethod].self, MeldFixtures.npPaymentMethods).first)
+    let routeMethod = try XCTUnwrap(decode([MeldNetworkPartnerRoute].self, MeldFixtures.npRoutes).first?.paymentMethods.first)
+
+    XCTAssertEqual(partner.supportUrl, "https://support.transak.com")
+    XCTAssertEqual(partner.checkout, true)
+    XCTAssertEqual(partner.kycLevel, "LEVEL_2")
+    XCTAssertEqual(partner.kycShareMethods, [])
+    XCTAssertEqual(paymentMethod.category, .cryptoOnramp)
+    XCTAssertEqual(paymentMethod.checkoutSupported, true)
+    XCTAssertEqual(routeMethod.category, .cryptoOnramp)
+    XCTAssertEqual(routeMethod.checkoutSupported, true)
+  }
+
+  func test_networkPartner_decodesKycShareMethods() throws {
+    let json = MeldFixtures.npPartners.replacingOccurrences(of: #""kycShareMethods":[]"#, with: #""kycShareMethods":["TOKEN"]"#)
+    XCTAssertNotEqual(json, MeldFixtures.npPartners)
+
+    let partner = try XCTUnwrap(decode([MeldNetworkPartner].self, json).first)
+
+    XCTAssertEqual(partner.kycShareMethods, ["TOKEN"])
+  }
+
+  func test_serviceProviderCustomer_decodesWithoutCustomerId() throws {
+    let result = try decode(MeldCustomerSearchResult.self, MeldFixtures.syntheticCustomerSearchWithoutCustomerId)
+
+    let providerCustomer = try XCTUnwrap(result.customers.first?.serviceProviderCustomers?.first)
+    XCTAssertEqual(providerCustomer.id, "spc-1")
+    XCTAssertNil(providerCustomer.customerId)
+    XCTAssertEqual(providerCustomer.serviceProvider, "TRANSAK")
+  }
 
   func test_createdCustomer_hasNoKey_butTheSearchedOneHas() throws {
     let created = try decode(MeldCustomer.self, MeldFixtures.customerCreate)

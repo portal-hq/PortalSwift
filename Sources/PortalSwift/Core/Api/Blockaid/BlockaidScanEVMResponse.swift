@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import AnyCodable
 import Foundation
 
 // MARK: - BlockaidScanEVMResponse
@@ -39,15 +40,16 @@ public struct BlockaidValidationResult: Codable {
   public let reason: String?
   public let description: String?
   public let features: [BlockaidValidationFeature]?
+  public let error: String?
 
   private enum CodingKeys: String, CodingKey {
-    case status, classification, reason, description, features
+    case status, classification, reason, description, features, error
     case resultType = "result_type"
   }
 }
 
 public struct BlockaidValidationFeature: Codable {
-  public let entity: String?
+  public let entity: AnyCodable?
   public let type: String
   public let featureId: String
   public let description: String
@@ -67,19 +69,33 @@ public struct BlockaidSimulationResult: Codable {
   public let transactionActions: [String]?
   public let params: BlockaidSimulationParams?
   public let totalUsdDiff: [String: BlockaidTotalUsdDiff]?
-  public let exposures: [String: [[String: String]]]?
-  public let totalUsdExposure: [String: String]?
+  public let exposures: [String: AnyCodable]?
+  public let totalUsdExposure: [String: AnyCodable]?
   public let addressDetails: [String: BlockaidAddressDetails]?
   public let accountSummary: BlockaidAccountSummary?
+  public let accountAddress: String?
+  public let block: Int?
+  public let chain: String?
+  public let transactionAction: String?
+  public let sessionKey: [String: AnyCodable]?
+  public let crossChainAssetDiffs: [[String: AnyCodable]]?
+  public let error: String?
+  public let errorDetails: [String: AnyCodable]?
+  public let description: String?
 
   private enum CodingKeys: String, CodingKey {
-    case status, params, exposures
+    case status, params, exposures, block, chain, error, description
     case assetsDiffs = "assets_diffs"
     case transactionActions = "transaction_actions"
     case totalUsdDiff = "total_usd_diff"
     case totalUsdExposure = "total_usd_exposure"
     case addressDetails = "address_details"
     case accountSummary = "account_summary"
+    case accountAddress = "account_address"
+    case transactionAction = "transaction_action"
+    case sessionKey = "session_key"
+    case crossChainAssetDiffs = "cross_chain_asset_diffs"
+    case errorDetails = "error_details"
   }
 }
 
@@ -100,7 +116,7 @@ public struct BlockaidSimulationParams: Codable {
 // MARK: - BlockaidAssetDiffResult
 
 public struct BlockaidAssetDiffResult: Codable {
-  public let assetType: String
+  public let assetType: String?
   public let asset: BlockaidAsset
   public let `in`: [BlockaidAssetDiffMovement]?
   public let out: [BlockaidAssetDiffMovement]?
@@ -179,7 +195,7 @@ public struct BlockaidAccountSummary: Codable {
   public let assetsDiffs: [BlockaidAssetDiffResult]?
   public let traces: [BlockaidAssetTrace]?
   public let totalUsdDiff: BlockaidTotalUsdDiff?
-  public let exposures: [[String: String]]?
+  public let exposures: [[String: AnyCodable]]?
   public let totalUsdExposure: [String: String]?
 
   private enum CodingKeys: String, CodingKey {

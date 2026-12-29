@@ -349,3 +349,117 @@ extension NoahCodableTests {
     XCTAssertEqual(form["country"] as? String, "US")
   }
 }
+
+// MARK: - Shapes from connect-api's schema (SDK-305)
+
+extension NoahCodableTests {
+  private func decode<T: Decodable>(_: T.Type, _ json: String) throws -> T {
+    try decoder.decode(T.self, from: Data(json.utf8))
+  }
+
+  func test_bankDetails_decodesDestinationAddressAndVirtualAccountId() throws {
+    let json = """
+    {
+      "paymentMethodId": "pm-1", "paymentMethodType": "BankAch", "accountNumber": "123456789",
+      "cryptoCurrency": "USDC", "network": "eip155:1",
+      "fee": { "fiatCurrencyCode": "USD", "totalFeePct": "0.5", "totalFeeBase": "1", "totalFeeMin": "1" },
+      "destinationAddress": { "address": "0xdestination" },
+      "virtualAccountId": "va-1"
+    }
+    """
+
+    let details = try decode(NoahBankDetails.self, json)
+
+    XCTAssertEqual(details.destinationAddress?.address, "0xdestination")
+    XCTAssertEqual(details.virtualAccountId, "va-1")
+  }
+
+  func test_channel_decodesCryptoLimitsFeeConfigAndAnUnlistedPaymentMethodType() throws {
+    let json = """
+    {
+      "id": "channel-1", "paymentMethodCategory": "Bank", "paymentMethodType": "BankFasterPaymentsNew",
+      "fiatCurrency": "GBP", "country": "GB", "limits": { "minLimit": "10" }, "rate": "0.79", "processingSeconds": 60,
+      "cryptoLimits": { "minLimit": "12.5", "maxLimit": "10000" },
+      "feeConfig": { "fixed": "1", "percentage": "0.5", "fiatCurrency": "GBP" },
+      "paymentMethods": [{
+        "id": "pm-1", "paymentMethodType": "BankFasterPaymentsNew",
+        "details": { "type": "FiatPaymentMethodBankDisplay", "accountNumber": "1234" },
+        "accountHolderDetails": { "type": "Business", "nameLocal": "名前", "businessName": "Example Ltd" }
+      }]
+    }
+    """
+
+    let channel = try decode(NoahChannel.self, json)
+
+    XCTAssertEqual(channel.paymentMethodType, "BankFasterPaymentsNew")
+    XCTAssertEqual(channel.cryptoLimits?.minLimit, "12.5")
+    XCTAssertEqual(channel.cryptoLimits?.maxLimit, "10000")
+    XCTAssertEqual(channel.feeConfig?.fixed, "1")
+    XCTAssertEqual(channel.feeConfig?.percentage, "0.5")
+    XCTAssertEqual(channel.feeConfig?.fiatCurrency, "GBP")
+    let holder = try XCTUnwrap(channel.paymentMethods?.first?.accountHolderDetails)
+    XCTAssertNil(holder.name)
+    XCTAssertEqual(holder.type, "Business")
+    XCTAssertEqual(holder.nameLocal, "名前")
+    XCTAssertEqual(holder.businessName, "Example Ltd")
+  }
+
+  func test_payoutQuoteBreakdown_decodesFixedAndVariableAmounts() throws {
+    let item = try decode(
+      NoahTransactionBreakdownItem.self,
+      #"{ "type": "ChannelFee", "amount": "1.5", "fixedAmount": "1", "variableAmount": "0.5" }"#
+    )
+
+    XCTAssertEqual(item.fixedAmount, "1")
+    XCTAssertEqual(item.variableAmount, "0.5")
+  }
+
+  func test_formNextStep_decodesKnownAndUnlistedStepTypes() throws {
+    let known = try decode(NoahFormNextStep.self, #"{ "stepId": "Vop", "stepType": "DataEntry", "schema": {} }"#)
+    let unlisted = try decode(NoahFormNextStep.self, #"{ "stepId": "Review", "stepType": "Review" }"#)
+
+    XCTAssertEqual(known.stepType, .dataEntry)
+    XCTAssertEqual(unlisted.stepType.rawValue, "Review")
+    XCTAssertNotEqual(unlisted.stepType, .ack)
+    XCTAssertNotEqual(unlisted.stepType, .dataEntry)
+    XCTAssertEqual(try String(decoding: encoder.encode(NoahFormNextStepType.ack), as: UTF8.self), #""Ack""#)
+    XCTAssertEqual(NoahFormNextStepType(rawValue: "Ack"), .ack)
+    XCTAssertEqual("\(NoahFormNextStepType.dataEntry)", "DataEntry")
+  }
+
+  func test_payoutCondition_decodesANullDestinationAddress() throws {
+    let condition = try decode(
+      NoahDepositSourceTriggerCondition.self,
+      #"{ "amountConditions": [], "cryptoCurrency": "USDC", "network": "eip155:1", "destinationAddress": null }"#
+    )
+
+    XCTAssertNil(condition.destinationAddress)
+  }
+}
+
+// MARK: - Staging capture (SDK-305)
+
+/// A response captured on 2026-12-21 from staging (`api.portalhq.dev`, Noah sandbox) through
+/// connect-api's `/api/v3/clients/me/integrations/noah/payouts/channels` proxy, for USDC_TEST to
+/// USD in the US. It is the whole response body, redacted: channel ids are placeholders, lists are
+/// cut to their first two items, and each `formSchema` keeps only its first two properties.
+extension NoahCodableTests {
+  static let capturedGetPayoutChannels = #"""
+  {"data":{"items":[{"calculated":{"feeBreakdown":[{"amount":"20.01","type":"ChannelFee"}],"totalFee":"20.01"},"country":"US","cryptoLimits":{"minLimit":"20.007043"},"feeConfig":{"fiatCurrency":"USD","fixed":"20","percentage":"0.15"},"fiatCurrency":"USD","formMetadata":{"contentHash":"5015b19b248a91abd09513aa6a292569490b9c5e6374f4bf0756dbcb53e82f5e"},"formSchema":{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"AccountHolderName":{"allOf":[{"if":{"properties":{"AccountHolderType":{"const":"Individual"}}},"then":{"properties":{"Name":{"properties":{"FirstName":{"errorMessage":"First name must be between 1 and 22 characters","maxLength":22,"minLength":1,"title":"First name","type":"string"},"LastName":{"errorMessage":"Last name must be between 1 and 22 characters","maxLength":22,"minLength":1,"title":"Last name","type":"string"}},"required":["FirstName","LastName"],"title":"Full name","type":"object","x-total-max-length":45,"x-validation-message":"Combined first and last name must not exceed 45 characters"}},"required":["Name"]}},{"if":{"properties":{"AccountHolderType":{"const":"Business"}}},"then":{"properties":{"Name":{"errorMessage":"Name must be between 3 and 50 characters","maxLength":50,"minLength":3,"title":"Business name","type":"string"}},"required":["Name"]}}],"properties":{"AccountHolderType":{"enum":["Individual","Business"],"title":"Account holder type","type":"string"}},"required":["AccountHolderType"],"title":"Account holder name","type":"object"},"BankDetails":{"properties":{"AccountNumber":{"maxLength":34,"minLength":1,"title":"Account number","type":"string"},"RoutingNumber":{"maxLength":9,"minLength":9,"title":"Routing number","type":"string"},"AccountType":{"enum":["Checking","Savings"],"title":"Account type","type":"string"}},"required":["AccountNumber","RoutingNumber"],"title":"Bank details","type":"object"}},"required":["AccountHolderName","BankDetails"]},"id":"00000000-0000-4000-8000-000000000001","limits":{"minLimit":"0"},"paymentMethodCategory":"Bank","paymentMethodType":"BankFedwire","processingSeconds":3600,"rate":"1"},{"calculated":{"feeBreakdown":[{"amount":"2.2","type":"ChannelFee"}],"totalFee":"2.2"},"country":"US","cryptoLimits":{"minLimit":"2.190772"},"feeConfig":{"fiatCurrency":"USD","fixed":"2.19","percentage":"0.15"},"fiatCurrency":"USD","formMetadata":{"contentHash":"d178699afe24f5f314132f89b63962f0427148d302f15942a555f5e350542a10"},"formSchema":{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"AccountHolderName":{"allOf":[{"if":{"properties":{"AccountHolderType":{"const":"Individual"}}},"then":{"properties":{"Name":{"properties":{"FirstName":{"errorMessage":"First name must be between 1 and 22 characters","maxLength":22,"minLength":1,"title":"First name","type":"string"},"LastName":{"errorMessage":"Last name must be between 1 and 22 characters","maxLength":22,"minLength":1,"title":"Last name","type":"string"}},"required":["FirstName","LastName"],"title":"Full name","type":"object","x-total-max-length":45,"x-validation-message":"Combined first and last name must not exceed 45 characters"}},"required":["Name"]}},{"if":{"properties":{"AccountHolderType":{"const":"Business"}}},"then":{"properties":{"Name":{"errorMessage":"Name must be between 3 and 50 characters","maxLength":50,"minLength":3,"title":"Business name","type":"string"}},"required":["Name"]}}],"properties":{"AccountHolderType":{"enum":["Individual","Business"],"title":"Account holder type","type":"string"}},"required":["AccountHolderType"],"title":"Account holder name","type":"object"},"BankDetails":{"properties":{"AccountNumber":{"maxLength":34,"minLength":1,"title":"Account number","type":"string"},"RoutingNumber":{"maxLength":9,"minLength":9,"title":"Routing number","type":"string"},"AccountType":{"enum":["Checking","Savings"],"title":"Account type","type":"string"}},"required":["AccountNumber","RoutingNumber"],"title":"Bank details","type":"object"}},"required":["AccountHolderName","BankDetails"]},"id":"00000000-0000-4000-8000-000000000002","limits":{"minLimit":"0"},"paymentMethodCategory":"Bank","paymentMethodType":"BankAch","processingSeconds":3600,"rate":"1"}]}}
+  """#
+
+  func test_capturedGetPayoutChannels_decodes() throws {
+    let channels = try decode(NoahGetPayoutChannelsResponse.self, Self.capturedGetPayoutChannels).data.items
+
+    XCTAssertEqual(channels.map(\.paymentMethodType), ["BankFedwire", "BankAch"])
+    let channel = try XCTUnwrap(channels.first)
+    XCTAssertEqual(channel.cryptoLimits?.minLimit, "20.007043")
+    XCTAssertNil(channel.cryptoLimits?.maxLimit)
+    XCTAssertEqual(channel.feeConfig?.fixed, "20")
+    XCTAssertEqual(channel.feeConfig?.percentage, "0.15")
+    XCTAssertEqual(channel.feeConfig?.fiatCurrency, "USD")
+    XCTAssertEqual(channel.calculated?.totalFee, "20.01")
+    XCTAssertEqual(channel.formSchema?["type"], AnyCodable("object"))
+    XCTAssertEqual(channels[1].feeConfig?.fixed, "2.19")
+  }
+}

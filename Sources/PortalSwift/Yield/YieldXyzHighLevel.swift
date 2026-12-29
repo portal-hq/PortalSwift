@@ -158,6 +158,10 @@ public enum YieldXyzError: LocalizedError, Equatable {
   case addressUnavailable(String)
   case noTransactions
   case missingTransactionField(String)
+  /// An EVM transaction's `value` or `data` cannot be signed as Yield.xyz sent it, for example an
+  /// amount sent as a number too large for JSON to carry exactly. Nothing has been signed. The
+  /// associated value names the field and the transaction.
+  case invalidUnsignedTransaction(String)
   case unsupportedNetwork(String)
   case invalidSignResponse
   case transactionFailed(String)
@@ -183,6 +187,8 @@ public enum YieldXyzError: LocalizedError, Equatable {
       return "No transactions in yield action response."
     case let .missingTransactionField(field):
       return "Transaction is missing required field: \(field)."
+    case let .invalidUnsignedTransaction(field):
+      return "Transaction field cannot be signed as sent: \(field)."
     case let .unsupportedNetwork(network):
       return "Unsupported network for high-level deposit/withdraw: \(network)."
     case .invalidSignResponse:
