@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: borrow.getMarkets
+---
+- launchApp:
+    arguments:
+      pe.open: "borrow.getMarkets"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.borrow.getMarkets.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.borrow.getMarkets.run" }
+- extendedWaitUntil: { visible: { id: "usecase.borrow.getMarkets.done" }, timeout: 50000 }
+- takeScreenshot: borrow.getMarkets
+- assertVisible: { id: "usecase.borrow.getMarkets.passed" }

@@ -1982,6 +1982,542 @@
       "screen": "generic"
     },
     {
+      "id": "perps.getProviders",
+      "group": "perps",
+      "title": "Get venues",
+      "summary": "The places where a client can trade, with the actions each one offers.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["providers"],
+      "checks": [
+        { "type": "hasData", "path": "providers" },
+        { "type": "contains", "path": "providers", "value": "hyperliquid" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.getProviders"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "perps.getMarkets",
+      "group": "perps",
+      "title": "Get markets",
+      "summary": "The five most traded markets of a venue.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "provider", "title": "Venue", "type": "text", "default": "hyperliquid" }
+      ],
+      "highlights": ["total", "items.0.id", "items.0.markPrice"],
+      "checks": [
+        { "type": "hasData", "path": "items" },
+        { "type": "matches", "path": "items.0.markPrice", "value": "^[0-9]+([.][0-9]+)?$" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.getMarkets"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "perps.getCandles",
+      "group": "perps",
+      "title": "Get prices of a day",
+      "summary": "The hourly prices of the most traded market, as a chart needs them.",
+      "shape": "flow",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "provider", "title": "Venue", "type": "text", "default": "hyperliquid" }
+      ],
+      "highlights": ["marketId", "interval", "candles.0.close"],
+      "checks": [
+        { "type": "notEmpty", "path": "marketId" },
+        { "type": "hasData", "path": "candles" },
+        { "type": "notEmpty", "path": "candles.0.close" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.getMarkets", "portal.perps.yieldxyz.getMarketCandles"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "perps.getPositions",
+      "group": "perps",
+      "title": "Get positions",
+      "summary": "The open positions of the wallet.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn", "wallet", "nonAaClient"],
+      "inputs": [
+        { "name": "provider", "title": "Venue", "type": "text", "default": "hyperliquid" }
+      ],
+      "highlights": ["positions.0.marketId", "positions.0.side", "positions.0.size"],
+      "checks": [
+        { "type": "hasData", "path": "positions" },
+        { "type": "notEmpty", "path": "positions.0.marketId" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.getPositions"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "perps.getOrders",
+      "group": "perps",
+      "title": "Get orders",
+      "summary": "The orders of the wallet that wait for their price.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn", "wallet", "nonAaClient"],
+      "inputs": [
+        { "name": "provider", "title": "Venue", "type": "text", "default": "hyperliquid" }
+      ],
+      "highlights": ["orders.0.marketId"],
+      "checks": [
+        { "type": "hasData", "path": "orders" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.getOrders"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "perps.getBalances",
+      "group": "perps",
+      "title": "Get the balance",
+      "summary": "What the wallet has at a venue.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn", "wallet", "nonAaClient"],
+      "inputs": [
+        { "name": "provider", "title": "Venue", "type": "text", "default": "hyperliquid" }
+      ],
+      "highlights": ["accountValue", "availableBalance", "collateral.symbol"],
+      "checks": [
+        { "type": "equals", "path": "collateral.symbol", "value": "USDC" },
+        { "type": "matches", "path": "accountValue", "value": "^[0-9]+([.][0-9]+)?$" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.getBalances"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "perps.getActivity",
+      "group": "perps",
+      "title": "Get activity",
+      "summary": "What the wallet did, and what happened to its positions.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn", "wallet", "nonAaClient"],
+      "inputs": [
+        { "name": "provider", "title": "Venue", "type": "text", "default": "hyperliquid" }
+      ],
+      "highlights": ["total"],
+      "checks": [
+        { "type": "hasData", "path": "items" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.getActivity"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "perps.getEvents",
+      "group": "perps",
+      "title": "Get events",
+      "summary": "What the venue did with the wallet's orders and positions.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn", "wallet", "nonAaClient"],
+      "inputs": [
+        { "name": "provider", "title": "Venue", "type": "text", "default": "hyperliquid" }
+      ],
+      "highlights": ["total", "items.0.eventType"],
+      "checks": [
+        { "type": "hasData", "path": "items" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.getEvents"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "perps.getHealth",
+      "group": "perps",
+      "title": "Get the health",
+      "summary": "Whether the service and each venue work right now.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["service.status", "venues"],
+      "checks": [
+        { "type": "notEmpty", "path": "service.status" },
+        { "type": "contains", "path": "venues", "value": "hyperliquid" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.getHealth", "portal.perps.yieldxyz.getProvidersHealth"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "perps.buildApproveAgent",
+      "group": "perps",
+      "title": "Build an approval for an agent",
+      "summary": "Writes the action that lets another key trade for the wallet. Nothing is signed.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn", "wallet", "nonAaClient"],
+      "inputs": [
+        { "name": "provider", "title": "Venue", "type": "text", "default": "hyperliquid" }
+      ],
+      "highlights": ["action", "status", "summary.agentAddress"],
+      "checks": [
+        { "type": "equals", "path": "action", "value": "approveAgent" },
+        { "type": "notEmpty", "path": "id" },
+        { "type": "hasData", "path": "transactions" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.createAction"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "perps.executeApproveAgent",
+      "group": "perps",
+      "title": "Approve an agent",
+      "summary": "Signs the approval on mainnet. It moves no money, and nobody has the key of this agent.",
+      "shape": "flow",
+      "risk": "mainnet",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 900,
+      "requires": ["signedIn", "walletOnDevice", "nonAaClient"],
+      "inputs": [
+        { "name": "provider", "title": "Venue", "type": "text", "default": "hyperliquid" }
+      ],
+      "highlights": ["action", "status", "actionId"],
+      "checks": [
+        { "type": "notEmpty", "path": "actionId" },
+        { "type": "equals", "path": "status", "value": "SUCCESS" }
+      ],
+      "suites": ["mainnet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.createAction", "portal.perps.yieldxyz.signAndSubmitAction"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "builder"
+    },
+    {
+      "id": "perps.anyAction",
+      "group": "perps",
+      "title": "Build an action",
+      "summary": "Pick a preset, change it, read what it does, then sign it.",
+      "shape": "flow",
+      "risk": "mainnet",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 900,
+      "requires": ["signedIn", "walletOnDevice", "nonAaClient"],
+      "inputs": [
+        { "name": "provider", "title": "Venue", "type": "text", "default": "hyperliquid" },
+        { "name": "action", "title": "Action", "type": "text", "startsEmpty": true },
+        { "name": "args", "title": "Arguments", "type": "json", "startsEmpty": true }
+      ],
+      "highlights": ["action", "status", "actionId"],
+      "checks": [
+        { "type": "notEmpty", "path": "actionId" },
+        { "type": "equals", "path": "status", "value": "SUCCESS" }
+      ],
+      "suites": ["mainnet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.createAction", "portal.perps.yieldxyz.signAndSubmitAction"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "builder"
+    },
+    {
+      "id": "perps.loadAction",
+      "group": "perps",
+      "title": "Continue an action",
+      "summary": "Loads an action by its ID to sign it, or to go on after it failed halfway.",
+      "shape": "flow",
+      "risk": "mainnet",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 900,
+      "requires": ["signedIn", "walletOnDevice", "nonAaClient"],
+      "inputs": [
+        { "name": "actionId", "title": "Action ID", "type": "text", "startsEmpty": true }
+      ],
+      "highlights": ["action", "status", "actionId"],
+      "checks": [
+        { "type": "notEmpty", "path": "actionId" },
+        { "type": "equals", "path": "status", "value": "SUCCESS" }
+      ],
+      "suites": ["mainnet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.perps.yieldxyz.getAction", "portal.perps.yieldxyz.signAndSubmitAction"],
+      "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
+      "screen": "builder"
+    },
+    {
+      "id": "borrow.getHealth",
+      "group": "borrow",
+      "title": "Get the health",
+      "summary": "Whether the service works right now.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["status", "timestamp"],
+      "checks": [
+        { "type": "notEmpty", "path": "status" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.borrow.yieldxyz.getHealth"],
+      "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "borrow.getIntegrations",
+      "group": "borrow",
+      "title": "Get protocols",
+      "summary": "The lending protocols, with the actions each one offers.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["integrations.0.id"],
+      "checks": [
+        { "type": "hasData", "path": "integrations" },
+        { "type": "contains", "path": "integrations", "value": "morpho-blue-borrow" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.borrow.yieldxyz.getIntegrations"],
+      "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "borrow.getMarkets",
+      "group": "borrow",
+      "title": "Get markets",
+      "summary": "Five markets of a protocol, with what a loan costs.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "integration", "title": "Protocol", "type": "text", "default": "morpho-blue-borrow" },
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" }
+      ],
+      "highlights": ["total", "items.0.loanToken.symbol", "items.0.borrowRate"],
+      "checks": [
+        { "type": "hasData", "path": "items" },
+        { "type": "notEmpty", "path": "items.0.borrowRate" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.borrow.yieldxyz.getMarkets"],
+      "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "borrow.getMarket",
+      "group": "borrow",
+      "title": "Get a market",
+      "summary": "One market, with how much each collateral lets you borrow.",
+      "shape": "flow",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "integration", "title": "Protocol", "type": "text", "default": "morpho-blue-borrow" },
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "collateral", "title": "Collateral", "type": "text", "default": "WMON" },
+        { "name": "loan", "title": "Loan", "type": "text", "default": "USDC" }
+      ],
+      "highlights": ["id", "borrowRate", "collateralTokens.0.maxLtv"],
+      "checks": [
+        { "type": "equals", "path": "loanToken.symbol", "value": "USDC" },
+        { "type": "equals", "path": "collateralTokens.0.token.symbol", "value": "WMON" },
+        { "type": "notEmpty", "path": "collateralTokens.0.maxLtv" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.borrow.yieldxyz.getMarkets", "portal.borrow.yieldxyz.getMarket"],
+      "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "borrow.getPositions",
+      "group": "borrow",
+      "title": "Get positions",
+      "summary": "What the wallet supplied and borrowed, and how safe the loan is.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "integration", "title": "Protocol", "type": "text", "default": "morpho-blue-borrow" },
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" }
+      ],
+      "highlights": ["totalSuppliedUsd", "totalBorrowedUsd", "healthFactor"],
+      "checks": [
+        { "type": "hasData", "path": "supplyBalances" },
+        { "type": "notEmpty", "path": "totalSuppliedUsd" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.borrow.yieldxyz.getPositions"],
+      "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "borrow.getLiquidations",
+      "group": "borrow",
+      "title": "Get liquidations",
+      "summary": "The times a protocol sold the wallet's collateral to pay a loan back.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "integration", "title": "Protocol", "type": "text", "default": "morpho-blue-borrow" },
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" }
+      ],
+      "highlights": ["total"],
+      "checks": [
+        { "type": "hasData", "path": "items" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.borrow.yieldxyz.getLiquidations"],
+      "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "borrow.getActions",
+      "group": "borrow",
+      "title": "Get actions",
+      "summary": "The actions that the wallet built, signed or not.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "yield.xyz",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" }
+      ],
+      "highlights": ["total", "items.0.action", "items.0.status"],
+      "checks": [
+        { "type": "hasData", "path": "items" },
+        { "type": "notEmpty", "path": "items.0.id" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.borrow.yieldxyz.getActions"],
+      "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "borrow.anyAction",
+      "group": "borrow",
+      "title": "Build an action",
+      "summary": "Pick a preset, change it, read what it does, then sign it.",
+      "shape": "flow",
+      "risk": "mainnet",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 900,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:143"],
+      "inputs": [
+        { "name": "integration", "title": "Protocol", "type": "text", "default": "morpho-blue-borrow" },
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "action", "title": "Action", "type": "text", "startsEmpty": true },
+        { "name": "args", "title": "Arguments", "type": "json", "startsEmpty": true }
+      ],
+      "highlights": ["action", "status", "actionId"],
+      "checks": [
+        { "type": "notEmpty", "path": "actionId" },
+        { "type": "equals", "path": "status", "value": "SUCCESS" }
+      ],
+      "suites": ["mainnet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.borrow.yieldxyz.createAction", "portal.borrow.yieldxyz.signAndSubmitAction"],
+      "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
+      "screen": "builder"
+    },
+    {
+      "id": "borrow.loadAction",
+      "group": "borrow",
+      "title": "Continue an action",
+      "summary": "Loads an action by its ID to sign it, or to go on after it failed halfway.",
+      "shape": "flow",
+      "risk": "mainnet",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 900,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:143"],
+      "inputs": [
+        { "name": "actionId", "title": "Action ID", "type": "text", "startsEmpty": true }
+      ],
+      "highlights": ["action", "status", "actionId"],
+      "checks": [
+        { "type": "notEmpty", "path": "actionId" },
+        { "type": "equals", "path": "status", "value": "SUCCESS" }
+      ],
+      "suites": ["mainnet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.borrow.yieldxyz.getAction", "portal.borrow.yieldxyz.signAndSubmitAction"],
+      "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
+      "screen": "builder"
+    },
+    {
+      "id": "borrow.resumeLastFailure",
+      "group": "borrow",
+      "title": "Continue the last failure",
+      "summary": "Goes on with the action that failed last. Works until the app is closed.",
+      "shape": "flow",
+      "risk": "mainnet",
+      "partner": "yield.xyz",
+      "timeoutSeconds": 900,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:143"],
+      "inputs": [],
+      "highlights": ["action", "status", "actionId"],
+      "checks": [
+        { "type": "notEmpty", "path": "actionId" },
+        { "type": "equals", "path": "status", "value": "SUCCESS" }
+      ],
+      "suites": ["mainnet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.borrow.yieldxyz.signAndSubmitAction"],
+      "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
+      "screen": "builder"
+    },
+    {
       "id": "lifi.getQuote",
       "group": "lifi",
       "title": "Get a quote",

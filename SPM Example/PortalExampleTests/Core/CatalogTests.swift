@@ -28,7 +28,7 @@ final class CatalogTests: XCTestCase {
     let available = try spec.get().catalog.useCases.filter { $0.platforms == .available }.map(\.id)
     let withCode = AppDependencies.useCases(
       PortalConnection(), server: CipherTextStore { throw NotSignedIn() }, sdkOptions: SDKOptionsInUse(options: { AppOptions() }, lines: { [] }),
-      zeroXKey: nil
+      zeroXKey: nil, memory: ActionMemory(store: .standard), reviews: ActionReviews { true }
     ) + clientAuthUseCases(
       auth: FakeClientAuth(), flow: ClientAuthFlow(), accounts: FakeSignIns(calls: Calls()), wallet: FakeWalletCalls(),
       redirectURL: { "" }, openBrowser: { _ in false }

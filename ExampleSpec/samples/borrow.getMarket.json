@@ -1,0 +1,29 @@
+{
+  "id": "morpho-blue-borrow-monad-wmon-usdc-0xcaa68590c9fd1815f5f2e9f61c2001061813f6e346f07505b9e9b3d228b4aa13",
+  "integrationId": "morpho-blue-borrow",
+  "network": "eip155:143",
+  "loanToken": {
+    "address": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+    "symbol": "USDC",
+    "name": "USDC",
+    "decimals": 6,
+    "logoURI": "https://assets.stakek.it/tokens/usdc.svg"
+  },
+  "collateralTokens": [
+    {
+      "token": {
+        "address": "0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A",
+        "symbol": "WMON",
+        "name": "Wrapped MON",
+        "decimals": 18,
+        "logoURI": "https://assets.stakek.it/tokens/wmon.svg"
+      },
+      "priceUsd": "0.01",
+      "maxLtv": "0.7700",
+      "liquidationThreshold": "0.7700",
+      "liquidationPenalty": "0.0741",
+      "supplyRate": "0.011485968800929145"
+    }
+  ],
+  "borrowRate": "0.01731759698475599"
+}

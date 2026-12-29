@@ -82,6 +82,8 @@ struct CatalogEntry: Decodable, Identifiable {
   enum Shape: String, Decodable { case single, flow }
   enum Risk: String, Decodable { case read, testnet, mainnet, oneWay, assisted }
   enum Availability: String, Decodable { case available, later, never }
+  /// The screen that opens for it.
+  enum Screen: String, Decodable { case generic, clientAuth, builder, web }
 
   struct Input: Decodable, Identifiable {
     enum Kind: String, Decodable { case text, secret, address, amount, network, choice, json }
@@ -115,6 +117,7 @@ struct CatalogEntry: Decodable, Identifiable {
   let timeoutSeconds: Double?
   /// The outside company it depends on. `nil` for Portal's own features.
   let partner: String?
+  let screen: Screen
 
   /// How long a run may take before it is reported as failed.
   var timeLimit: TimeInterval {

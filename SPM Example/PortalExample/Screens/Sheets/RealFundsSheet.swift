@@ -16,15 +16,17 @@ struct RealFundsSheet: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: PortalSpace.m) {
-        ScreenTitle(title: "Send real funds?", subtitle: "This uses mainnet funds and can't be undone.")
+        ScreenTitle(title: spending.title, subtitle: spending.message)
         Card {
           KeyValueRow(label: "Action", value: spending.action)
           ForEach(spending.details, id: \.label) { detail in
             RowDivider()
             KeyValueRow(label: detail.label, value: detail.value)
           }
-          RowDivider()
-          KeyValueRow(label: "Wallet balance", value: spending.balance)
+          if let balance = spending.balance {
+            RowDivider()
+            KeyValueRow(label: "Wallet balance", value: balance)
+          }
         }
         Text("You can turn this step off in Settings.")
           .font(PortalFont.caption)
@@ -42,7 +44,7 @@ struct RealFundsSheet: View {
 
   private var buttons: some View {
     VStack(spacing: PortalSpace.m) {
-      Button("Send real funds") {
+      Button(spending.button) {
         dismiss()
         onSend()
       }

@@ -20,20 +20,24 @@ ID = re.compile(r"c[a-z0-9]{24}")
 MOST_FIELDS = 12
 
 
-def shortened(value, used, path=""):
+def shortened(value, used, texts=None, path=""):
     """One item of each list and a few fields of each big object, but everything in `used`: a check that
-    looks for a text in a list needs the whole list."""
+    looks for a text in a list needs the whole list. `texts` has what such a check looks for, by path. In a
+    list of objects, the first one with that text is enough."""
+    texts = texts or {}
     if isinstance(value, dict):
         names = list(value)
         if len(names) > MOST_FIELDS:
             first = names[:3]
             names = [name for name in names if name in first or any(one.startswith(f"{path}{name}") for one in used)]
-        return {name: shortened(value[name], used, f"{path}{name}.") for name in names}
+        return {name: shortened(value[name], used, texts, f"{path}{name}.") for name in names}
     if isinstance(value, list):
         if path.rstrip(".") in used and not any(isinstance(item, (dict, list)) for item in value):
             return value
-        kept = [index for index in range(len(value)) if index == 0 or any(one.startswith(f"{path}{index}.") for one in used)]
-        return [shortened(value[index], used, f"{path}{index}.") for index in kept]
+        text = texts.get(path.rstrip("."))
+        found = next((index for index, item in enumerate(value) if text and text in json.dumps(item)), 0)
+        kept = [index for index in range(len(value)) if index in (0, found) or any(one.startswith(f"{path}{index}.") for one in used)]
+        return [shortened(value[index], used, texts, f"{path}{index}.") for index in kept]
     return "id" if isinstance(value, str) and ID.fullmatch(value) else value
 
 
@@ -51,6 +55,10 @@ def used_paths(use_case):
     return {one for path in paths for one in (path.values() if isinstance(path, dict) else [path])}
 
 
+def texts_in_lists(use_case):
+    return {check["path"]: check["value"] for check in use_case["checks"] if check["type"] == "contains" and isinstance(check["path"], str)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("runs", nargs="+", type=Path)
@@ -61,7 +69,7 @@ def main():
             result = (case.get("record") or {}).get("json")
             if use_case is None or case["outcome"] != "passed" or result is None:
                 continue
-            sample = shortened(json.loads(result), used_paths(use_case))
+            sample = shortened(json.loads(result), used_paths(use_case), texts_in_lists(use_case))
             file = FOLDER / "samples" / f"{case['id']}.json"
             old = json.loads(file.read_text()) if file.exists() else None
             if old and old.get("madeUp"):

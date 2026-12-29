@@ -7,14 +7,17 @@
 
 import SwiftUI
 
-struct UseCaseScreen: View {
+struct UseCaseScreen<Extra: View>: View {
   @StateObject private var model: UseCaseViewModel
+  /// What a screen for special use cases adds above the inputs.
+  private let extra: Extra
   @State private var isShowingKeys = false
   @EnvironmentObject private var visibility: LogVisibility
   @Environment(\.openURL) private var openURL
 
-  init(model: @autoclosure @escaping () -> UseCaseViewModel) {
+  init(model: @autoclosure @escaping () -> UseCaseViewModel, @ViewBuilder extra: () -> Extra = { EmptyView() }) {
     _model = StateObject(wrappedValue: model())
+    self.extra = extra()
   }
 
   private var id: String { "usecase.\(model.entry.id)" }
@@ -30,6 +33,7 @@ struct UseCaseScreen: View {
     } content: {
       ScreenTitle(title: model.entry.title, subtitle: model.entry.summary)
       requirements
+      extra
       if !model.entry.inputs.isEmpty { inputs }
       action
       if !model.steps.isEmpty { StepsCard(steps: model.steps, id: id) }

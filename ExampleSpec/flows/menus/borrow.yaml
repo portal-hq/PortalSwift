@@ -1,0 +1,29 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-borrow
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- scrollUntilVisible: { element: { id: "group.borrow" }, direction: DOWN }
+- tapOn: { id: "group.borrow" }
+- scrollUntilVisible: { element: { id: "usecase.borrow.getHealth.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.borrow.getIntegrations.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.borrow.getMarkets.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.borrow.getMarket.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.borrow.getPositions.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.borrow.getLiquidations.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.borrow.getActions.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.borrow.anyAction.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.borrow.loadAction.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.borrow.resumeLastFailure.row" }, direction: DOWN }
+- takeScreenshot: menu-borrow
+- scrollUntilVisible: { element: { id: "usecase.borrow.getHealth.row" }, direction: UP }
+- tapOn: { id: "usecase.borrow.getHealth.row" }
+- extendedWaitUntil: { visible: { id: "usecase.borrow.getHealth.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.borrow.getHealth.run" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.borrow" }, direction: DOWN }

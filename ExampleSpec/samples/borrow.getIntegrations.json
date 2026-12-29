@@ -1,0 +1,140 @@
+{
+  "integrations": [
+    {
+      "id": "aave-borrow",
+      "providerId": "aave",
+      "name": "Aave V3 Borrow",
+      "networks": [
+        "eip155:1"
+      ],
+      "metadata": {
+        "description": "Aave is a decentralized non-custodial liquidity protocol where users can participate as suppliers or borrowers.",
+        "externalLink": "https://aave.com",
+        "logoURI": "https://assets.stakek.it/providers/aave.svg"
+      },
+      "actions": [
+        {
+          "id": "supply",
+          "label": "Supply",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "notes": "Supply collateral. Either pass a collateral amount directly (amount/amountRaw), or pass borrowAmount + targetLtv and the API derives the required collateral (post-fee). For Aave provide tokenAddress; for Morpho Blue provide marketId.",
+            "properties": {
+              "amount": {
+                "description": "Amount to supply in human-readable units (e.g. \"1.5\" for 1.5 USDC). Provide either amount or amountRaw.",
+                "label": "Amount",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "placeholder": "1.5",
+                "type": "string"
+              },
+              "amountRaw": {
+                "description": "Amount to supply in raw token units (e.g. \"1500000\" for 1.5 USDC). Provide either amount or amountRaw.",
+                "label": "Amount (Raw)",
+                "pattern": "^\\d+$",
+                "placeholder": "1500000",
+                "type": "string"
+              },
+              "borrowAmount": {
+                "description": "Desired borrow amount in human-readable units of the market loan token. Provide together with targetLtv to have the API derive the required collateral. Mutually exclusive with amount/amountRaw.",
+                "label": "Borrow Amount",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "placeholder": "100",
+                "type": "string"
+              },
+              "marketId": {
+                "description": "Market identifier as returned by GET /markets. For Morpho Blue this is a bytes32 hex string; for Aave it is a human-readable string.",
+                "label": "Market ID",
+                "placeholder": "0x9103c3b4e834476c9a62ea009ba2c884ee42e94e6e314a26f04d312434191836",
+                "type": "string"
+              },
+              "targetLtv": {
+                "description": "Target loan-to-value as a decimal (e.g. \"0.1\" = 10%). Provide together with borrowAmount. Must be greater than 0 and not exceed the market max LTV.",
+                "label": "Target LTV",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "placeholder": "0.1",
+                "type": "string"
+              },
+              "tokenAddress": {
+                "description": "Token address to supply. Required for pool-based protocols (Aave). Inferred from marketId for isolated-market protocols.",
+                "label": "Token Address",
+                "pattern": "^0x[a-fA-F0-9]{40}$",
+                "placeholder": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    },
+    {
+      "id": "morpho-blue-borrow",
+      "providerId": "morpho",
+      "name": "Morpho Blue Borrow",
+      "networks": [
+        "eip155:1"
+      ],
+      "metadata": {
+        "description": "Morpho Blue is a trustless, efficient lending protocol with isolated markets and permissionless market creation.",
+        "externalLink": "https://morpho.org",
+        "logoURI": "https://cdn.morpho.org/assets/logos/morpho.svg"
+      },
+      "actions": [
+        {
+          "id": "supply",
+          "label": "Supply Collateral",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "notes": "Supply collateral. Either pass a collateral amount directly (amount/amountRaw), or pass borrowAmount + targetLtv and the API derives the required collateral (post-fee). For Aave provide tokenAddress; for Morpho Blue provide marketId.",
+            "properties": {
+              "amount": {
+                "description": "Amount to supply in human-readable units (e.g. \"1.5\" for 1.5 USDC). Provide either amount or amountRaw.",
+                "label": "Amount",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "placeholder": "1.5",
+                "type": "string"
+              },
+              "amountRaw": {
+                "description": "Amount to supply in raw token units (e.g. \"1500000\" for 1.5 USDC). Provide either amount or amountRaw.",
+                "label": "Amount (Raw)",
+                "pattern": "^\\d+$",
+                "placeholder": "1500000",
+                "type": "string"
+              },
+              "borrowAmount": {
+                "description": "Desired borrow amount in human-readable units of the market loan token. Provide together with targetLtv to have the API derive the required collateral. Mutually exclusive with amount/amountRaw.",
+                "label": "Borrow Amount",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "placeholder": "100",
+                "type": "string"
+              },
+              "marketId": {
+                "description": "Market identifier as returned by GET /markets. For Morpho Blue this is a bytes32 hex string; for Aave it is a human-readable string.",
+                "label": "Market ID",
+                "placeholder": "0x9103c3b4e834476c9a62ea009ba2c884ee42e94e6e314a26f04d312434191836",
+                "type": "string"
+              },
+              "targetLtv": {
+                "description": "Target loan-to-value as a decimal (e.g. \"0.1\" = 10%). Provide together with borrowAmount. Must be greater than 0 and not exceed the market max LTV.",
+                "label": "Target LTV",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "placeholder": "0.1",
+                "type": "string"
+              },
+              "tokenAddress": {
+                "description": "Token address to supply. Required for pool-based protocols (Aave). Inferred from marketId for isolated-market protocols.",
+                "label": "Token Address",
+                "pattern": "^0x[a-fA-F0-9]{40}$",
+                "placeholder": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    }
+  ]
+}

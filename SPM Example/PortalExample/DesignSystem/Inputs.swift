@@ -135,9 +135,11 @@ struct ChoiceInputRow: View {
   let label: String
   let options: [Option]
   @Binding var selection: String
+  /// Shown while nothing is selected.
+  var placeholder = ""
 
   private var selectedTitle: String {
-    options.first { $0.value == selection }?.title ?? selection
+    options.first { $0.value == selection }?.title ?? (selection.isEmpty ? placeholder : selection)
   }
 
   var body: some View {

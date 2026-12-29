@@ -1,0 +1,94 @@
+{
+  "providers": [
+    {
+      "id": "hyperliquid",
+      "name": "Hyperliquid",
+      "network": "hyperliquid",
+      "metadata": {
+        "description": "Hyperliquid is a high-performance L1 optimized for perpetual futures trading with on-chain order books.",
+        "externalLink": "https://hyperliquid.xyz",
+        "logoURI": "https://assets.stakek.it/providers/hyperliquid.svg"
+      },
+      "supportedActions": [
+        "open"
+      ],
+      "argumentSchemas": {
+        "approveAgent": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties": false,
+          "notes": "Approve an agent wallet (API wallet) to sign transactions on behalf of your account. Agent wallets can execute trades but cannot withdraw funds. Important: Do not reuse agent wallet addresses after deregistration.",
+          "properties": {
+            "agentAddress": {
+              "description": "The address of the agent wallet to approve. This wallet will be able to sign transactions on behalf of your account.",
+              "label": "Agent Wallet Address",
+              "pattern": "^0x[a-fA-F0-9]{40}$",
+              "placeholder": "0x...",
+              "type": "string"
+            },
+            "agentName": {
+              "description": "Name for the agent wallet. You can have up to 3 named agents per account.",
+              "label": "Agent Name",
+              "maxLength": 100,
+              "minLength": 1,
+              "placeholder": "Trading Bot 1",
+              "type": "string"
+            },
+            "validUntil": {
+              "description": "Optional Unix timestamp (in milliseconds) when the agent wallet should expire. If not provided, the agent will not expire automatically.",
+              "exclusiveMinimum": 0,
+              "label": "Expiration Timestamp",
+              "maximum": 9007199254740991,
+              "placeholder": "1735689600000",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "agentAddress"
+          ],
+          "type": "object"
+        },
+        "approveBuilderFee": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties": false,
+          "notes": "One-time approval for the builder fee on this provider. Once signed, the user can trade without repeated fee approvals. The builder address and fee rate are derived from the project configuration — no user-facing arguments required.",
+          "properties": {},
+          "type": "object"
+        },
+        "cancelOrder": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties": false,
+          "notes": "Cancel a pending order by its ID.",
+          "properties": {
+            "marketId": {
+              "description": "The market for these orders.",
+              "label": "Perpetual Market",
+              "minLength": 1,
+              "optionsRef": "markets",
+              "type": "string"
+            },
+            "orderId": {
+              "description": "Single order ID to cancel (legacy alias).",
+              "label": "Order ID",
+              "minLength": 1,
+              "type": "string"
+            },
+            "orderIds": {
+              "description": "One or more order IDs to cancel in a single action.",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "label": "Order IDs",
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "marketId"
+          ],
+          "type": "object"
+        }
+      }
+    }
+  ]
+}

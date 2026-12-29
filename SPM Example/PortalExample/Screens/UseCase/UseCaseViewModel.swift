@@ -108,7 +108,8 @@ final class UseCaseViewModel: ObservableObject {
   func run() {
     missingSecret = lockReason == nil ? entry.inputs.first { $0.type == .secret && (inputs[$0.name] ?? "").count < Self.shortestSecret } : nil
     guard missingSecret == nil else { return }
-    if entry.risk == .mainnet, lockReason == nil, asksBeforeSpending() {
+    // A builder asks later, when it knows exactly what will be signed.
+    if entry.risk == .mainnet, entry.screen != .builder, lockReason == nil, asksBeforeSpending() {
       askBeforeSpending()
     } else {
       start()
@@ -152,7 +153,7 @@ final class UseCaseViewModel: ObservableObject {
       let value = inputs[input.name] ?? ""
       return RealSpending.Detail(label: input.title, value: networks.first { $0.id == value }?.name ?? value)
     }
-    spending = RealSpending(action: entry.title, details: details)
+    spending = RealSpending(action: entry.title, details: details, balance: "Loading…")
     guard let network else { return }
     Task {
       await balances.load([network])
@@ -185,7 +186,11 @@ struct RealSpending: Identifiable {
   }
 
   let id = UUID()
+  var title = "Send real funds?"
+  var message = "This uses mainnet funds and can't be undone."
+  var button = "Send real funds"
   let action: String
   let details: [Detail]
-  var balance = "Loading…"
+  /// `nil` when it says nothing about the action.
+  var balance: String?
 }

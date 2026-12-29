@@ -399,14 +399,15 @@ extension CatalogEntry {
     checks: String = "[]",
     timeoutSeconds: Double = 5,
     partner: String? = nil,
-    ios: String = "available"
+    ios: String = "available",
+    screen: String = "generic"
   ) throws -> CatalogEntry {
     let json = """
     {
       "id": "test.case", "group": "wallet", "title": "Test", "summary": "A test", "shape": "\(shape)", "risk": "\(risk)",
       "requires": \(requires), "inputs": \(inputs), "highlights": \(highlights), "checks": \(checks), "suites": [],
       "platforms": { "ios": "\(ios)" }, "sdkCalls": [], "source": "File.swift", "timeoutSeconds": \(timeoutSeconds),
-      "partner": \(partner.map { "\"\($0)\"" } ?? "null")
+      "partner": \(partner.map { "\"\($0)\"" } ?? "null"), "screen": "\(screen)"
     }
     """
     return try JSONDecoder().decode(CatalogEntry.self, from: Data(json.utf8))

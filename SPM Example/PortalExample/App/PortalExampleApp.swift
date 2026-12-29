@@ -75,11 +75,11 @@ private struct RootView: View {
         case let .group(id):
           if let model = dependencies.group(id) { FeatureGroupScreen(model: model) }
         case let .useCase(id):
-          if let model = dependencies.useCase(id) { UseCaseScreen(model: model) }
+          useCase(dependencies.useCase(id))
         case let .run(id):
           if let model = dependencies.run(id) { RunDetailScreen(model: model) }
         case let .rerun(id):
-          if let model = dependencies.rerun(id) { UseCaseScreen(model: model) }
+          useCase(dependencies.rerun(id))
         case .sanity: SanityScreen(model: dependencies.sanity())
         case let .suiteRun(id):
           if let model = dependencies.suiteRun(id) { SuiteRunScreen(model: model) }
@@ -87,6 +87,16 @@ private struct RootView: View {
         case .settings: SettingsScreen(model: dependencies.settingsScreen())
         case .clientAuth: ClientAuthScreen(model: dependencies.clientAuth())
         }
+      }
+    }
+  }
+
+  @ViewBuilder private func useCase(_ model: UseCaseViewModel?) -> some View {
+    if let model {
+      if model.entry.screen == .builder {
+        ActionBuilderScreen(model: dependencies.actionBuilder(model))
+      } else {
+        UseCaseScreen(model: model)
       }
     }
   }

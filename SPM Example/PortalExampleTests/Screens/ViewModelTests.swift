@@ -166,6 +166,38 @@ final class ViewModelTests: XCTestCase {
     XCTAssertTrue(model.isRunning)
   }
 
+  func testABuilderFillsInAPresetAndAsksOnlyBeforeItSigns() async throws {
+    let reviews = ActionReviews { true }
+    let useCase = try useCase(.sample(risk: "mainnet", screen: "builder"))
+    let model = ActionBuilderViewModel(useCase: useCase, reviews: reviews) { inputs in
+      [ActionPreset("Close on \(inputs["network"] ?? "")", action: "close", args: ["marketId": "m1"])]
+    }
+    await model.load()
+    XCTAssertEqual(model.options.map(\.title), ["Close on eip155:10143"])
+    model.choice = "0"
+    XCTAssertEqual(useCase.inputs, ["network": "eip155:10143", "action": "close", "args": "{\n  \"marketId\" : \"m1\"\n}"])
+
+    useCase.run()
+    XCTAssertNil(useCase.spending, "It is asked later, with what will be signed")
+    XCTAssertNotNil(runner.startedInputs)
+
+    async let approval: Void = reviews.approve(ActionReview(title: "close", details: [("Market", "BTC")]))
+    let review = await model.$review.values.first { $0 != nil } ?? nil
+    XCTAssertEqual(review?.action, "close")
+    XCTAssertEqual(review?.details.map(\.value), ["BTC"])
+    model.sign()
+    try await approval
+    XCTAssertNil(model.review)
+  }
+
+  func testABuilderSaysWhyItHasNoPresets() async throws {
+    let model = try ActionBuilderViewModel(useCase: useCase(.sample(screen: "builder")), reviews: ActionReviews { true }) { _ in
+      throw DemoBackendError.refused
+    }
+    await model.load()
+    XCTAssertEqual(model.problem, DemoBackendError.refused.errorDescription)
+  }
+
   func testNothingIsDecidedWhileTheWalletLoads() throws {
     let model = try useCase(.sample(requires: ["wallet"]), state: AppState(account: .demoUser, isLoading: true))
     XCTAssertFalse(model.canRun)

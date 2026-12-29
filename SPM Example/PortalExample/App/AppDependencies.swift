@@ -17,6 +17,8 @@ final class AppDependencies {
   let router = AppRouter()
   let portalSignIn = ClientAuthFlow()
   let visibility = LogVisibility()
+  /// The Perps and Borrow actions that wait for the user's OK.
+  let reviews: ActionReviews
 
   private let spec: ExampleSpec
   private let launch: LaunchOptions
@@ -75,6 +77,7 @@ final class AppDependencies {
         backend: DemoBackendClient(baseURL: config.demoBackendURL, apiKey: config.demoBackendKey)
       )
     }
+    reviews = ActionReviews { settings.options.confirmRealFunds }
     self.settings = settings
     self.session = session
     self.portalAuth = portalAuth
@@ -92,7 +95,7 @@ final class AppDependencies {
         lines: { @MainActor [connection] in
           await log.entries().filter { $0.source == .sdk && $0.date >= connection.connectedAt }.map(\.message.hidden)
         }
-      ), zeroXKey: configuration(.production, .portalManaged).zeroXKey) + clientAuthUseCases(
+      ), zeroXKey: configuration(.production, .portalManaged).zeroXKey, memory: ActionMemory(store: defaults), reviews: reviews) + clientAuthUseCases(
         auth: clientAuth, flow: portalSignIn, accounts: session, wallet: WalletAPI(connection: connection),
         redirectURL: { configuration(settings.options.environment, settings.options.backupMode).clientAuth.redirectUrl },
         openBrowser: { await UIApplication.shared.open($0) }
@@ -128,7 +131,8 @@ final class AppDependencies {
 
   /// Every use case that needs a signed-in user. The catalog says where each one appears.
   static func useCases(
-    _ connection: PortalConnection, server: CipherTextStoring & EjectPermitting, sdkOptions: SDKOptionsInUse, zeroXKey: String?
+    _ connection: PortalConnection, server: CipherTextStoring & EjectPermitting, sdkOptions: SDKOptionsInUse, zeroXKey: String?,
+    memory: ActionMemory, reviews: ActionReviews
   ) -> [UseCase] {
     let wallet = WalletAPI(connection: connection)
     let signing = SigningAPI(connection: connection)
@@ -167,6 +171,8 @@ final class AppDependencies {
       + yieldUseCases(YieldAPI(connection: connection), transactions)
       + lifiUseCases(LifiAPI(connection: connection), transactions)
       + zeroXUseCases(ZeroXAPI(connection: connection, apiKey: zeroXKey), transactions)
+      + perpsUseCases(PerpsAPI(connection: connection), memory: memory, reviews: reviews)
+      + borrowUseCases(BorrowAPI(connection: connection), memory: memory, reviews: reviews)
       + [sdkOptions]
       + Drill.all
   }
@@ -327,5 +333,16 @@ extension AppDependencies {
       balances: balances,
       asksBeforeSpending: { [settings] in settings.options.confirmRealFunds }
     )
+  }
+
+  /// The same screen with presets, and with a review before anything is signed.
+  func actionBuilder(_ useCase: UseCaseViewModel) -> ActionBuilderViewModel {
+    let perps = PerpsPresets(perps: PerpsAPI(connection: connection))
+    let borrow = BorrowPresets(borrow: BorrowAPI(connection: connection))
+    let presets: [String: ([String: String]) async throws -> [ActionPreset]] = [
+      "perps.anyAction": { try await perps.load(at: $0["provider"] ?? "") },
+      "borrow.anyAction": { try await borrow.load(at: BorrowPlace(integrationID: $0["integration"] ?? "", chainID: $0["network"] ?? "")) }
+    ]
+    return ActionBuilderViewModel(useCase: useCase, reviews: reviews, presets: presets[useCase.entry.id])
   }
 }
