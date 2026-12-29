@@ -10,6 +10,7 @@ what it holds. Everything that is missing comes with what to do about it.
 import shutil
 import sys
 
+import builds
 import generate_flows
 import maestro
 import sanity
@@ -28,15 +29,19 @@ LEAST_NATIVE = {"api.getAssets.evm": 0.2, "api.getAssets.solana": 0.002}
 
 
 def main(arguments):
-    options = sanity.argument_parser(__doc__).parse_args(arguments)
+    return check(sanity.argument_parser(__doc__).parse_args(arguments))
+
+
+def check(options):
+    """0 if everything is ready."""
     problems = list(check_machine())
     try:
         device = find_device(options)
         print(f"✓ {device.name} is ready")
-        device.install(options.app)
+        device.prepare(options)
         for role in FUNDED:
             problems += check_user(role, device, options)
-    except (DeviceError, maestro.MaestroError) as error:
+    except (DeviceError, builds.BuildError, maestro.MaestroError) as error:
         problems.append(str(error))
     print("\n".join(["", *(f"✗ {problem}" for problem in problems)]) if problems else "\nEverything is ready")
     return 1 if problems else 0

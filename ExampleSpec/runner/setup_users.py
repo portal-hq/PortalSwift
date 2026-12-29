@@ -11,6 +11,7 @@ import secrets
 import sys
 from datetime import date
 
+import builds
 import maestro
 import sanity
 from app_session import SIGN_IN, SIGN_UP, AppSession
@@ -37,9 +38,9 @@ def main(arguments):
     options = parser.parse_args(arguments)
     try:
         device = find_device(options)
-        device.install(options.app)
+        device.prepare(options)
         return setup(options.role, device, options)
-    except (DeviceError, maestro.MaestroError) as error:
+    except (DeviceError, builds.BuildError, maestro.MaestroError) as error:
         print(error)
         return 2
 

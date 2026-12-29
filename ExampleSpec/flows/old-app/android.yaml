@@ -1,0 +1,15 @@
+# Signs a user up in the older example app and creates a wallet there, for L1 of the Lifecycle suite. Only the
+# first release after the older app needs it.
+appId: ${APP_ID}
+name: android
+---
+- launchApp
+- extendedWaitUntil: { visible: { id: ".*usernameTextInput" }, timeout: 30000 }
+- tapOn: { id: ".*usernameTextInput" }
+- inputText: "${USERNAME}"
+- hideKeyboard
+- tapOn: { id: ".*signUpButton" }
+- extendedWaitUntil: { visible: { id: ".*custodianSignOutButton" }, timeout: 60000 }
+- scrollUntilVisible: { element: { id: ".*generateButton" } }
+- tapOn: { id: ".*generateButton" }
+- extendedWaitUntil: { visible: "Generate.*Success", timeout: 240000 }

@@ -18,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 import generate_flows
+import builds
 import maestro
 from app_session import flow_values
 from devices import REPO, DeviceError, find_device
@@ -33,7 +34,7 @@ def main():
     try:
         device = find_device(options)
         folder = new_folder(device, "tour")
-        device.install(options.app)
+        device.prepare(options)
         before = device.appearance()
         for appearance in [options.appearance] if options.appearance else ["light", "dark"]:
             print(appearance)
@@ -46,7 +47,7 @@ def main():
                 print(f"  {errors['tour']}")
                 failed = True
         device.set_appearance(before)
-    except (DeviceError, maestro.MaestroError) as error:
+    except (DeviceError, builds.BuildError, maestro.MaestroError) as error:
         print(error)
         return 2
     print(f"Pictures: {folder.relative_to(REPO)}")

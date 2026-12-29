@@ -14,11 +14,15 @@
     --environment  staging by default
     --backup-mode  portal (Portal keeps the encrypted backups) or self
     --app          an app that is already built. Without it, the app is built first
+    --build        debug (the default) or release, which on Android also shrinks the code
+    --sdk          local (the default), or a published version like 9.0.0
     --enclave, --presignatures, --no-pre-generated-wallet
                    change an SDK option. By default they are off, off and on, as in the app
 
     sanity.py users setup <role>   makes a long-lived test user, or tops it up. See TEST_USERS.md
     sanity.py doctor               checks what a run depends on
+    sanity.py lifecycle            checks that a wallet survives an update, a reinstall and a move
+    sanity.py release              runs all of it in order, before a release
 
 Each run signs up its own users and leaves a folder in sanity-runs/. Read report.md first: it has each
 failure with its last log lines and its picture. report.json and junit.xml are the same for programs,
@@ -37,6 +41,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import builds
 import generate_flows
 import mainnet
 import maestro
@@ -220,29 +225,79 @@ def argument_parser(description):
     parser.add_argument("--environment", choices=["staging", "production"], default="staging")
     parser.add_argument("--backup-mode", choices=["portal", "self"], default="portal")
     parser.add_argument("--app", type=Path)
+    parser.add_argument("--build", choices=["debug", "release"], default="debug")
+    parser.add_argument("--sdk", default=builds.LOCAL)
     parser.add_argument("--enclave", action=argparse.BooleanOptionalAction, default=False)
     parser.add_argument("--presignatures", action=argparse.BooleanOptionalAction, default=False)
     parser.add_argument("--pre-generated-wallet", action=argparse.BooleanOptionalAction, default=True)
     return parser
 
 
-def main():
-    if sys.argv[1:2] == ["users"]:
-        import setup_users
-
-        return setup_users.main(sys.argv[2:])
-    if sys.argv[1:2] == ["doctor"]:
-        import doctor
-
-        return doctor.main(sys.argv[2:])
+def suite_parser():
     parser = argument_parser(__doc__)
     parser.add_argument("--suite", choices=["smoke", "quick", "full", "assisted", "mainnet", "selftest"], default="full")
     parser.add_argument("--only", nargs="+", default=[])
     parser.add_argument("--spend-real-funds", action="store_true")
+    return parser
+
+
+def run_suite(options):
+    """Returns the exit code and the folder of the report."""
+    spec, began, started = Spec(), time.time(), now()
+    password = os.environ.get("SANITY_PASSWORD") or secrets.token_urlsafe(16)
+    device = find_device(options)
+    folder = new_folder(device, options.suite)
+    print(f"Installing the app on {device.name}" if options.app else f"Building the app for {device.name}", flush=True)
+    device.prepare(options)
+    parts, money = spec.parts(options.suite, options.platform, options.only), []
+    if options.suite == "mainnet":
+        cases, money = mainnet.run(parts, spec, device, options, folder)
+    else:
+        cases = [case for part in parts for case in run_part(part, spec, device, options, password, folder)]
+    write_report(folder, options.suite, cases, device, options, began, started, money)
+    if options.suite == "selftest":
+        return 0 if drills_are_right(cases) else 1, folder
+    return exit_code(cases), folder
+
+
+def exit_code(cases):
+    return 0 if all(case.outcome == "passed" for case in cases) else 1
+
+
+def write_report(folder, name, cases, device, options, began, started, more=()):
+    version = releases.version_of(cases)
+    report.write(
+        folder, f"Sanity: {name.capitalize()} on {device.system}", cases, [*facts(cases, device, time.time() - began), *more],
+        device.log(started), config_of(cases, options), releases.last(options.platform, besides=version),
+    )
+    device.copy_crash_reports(began, folder)
+    print(f"\n{report.summary(cases)}")
+    for case in cases:
+        if case.outcome != "passed":
+            print(f"  {report.TITLES[case.outcome]}: {case.id}. {case.reason}")
+
+
+def commands():
+    """What `sanity.py <name>` can do besides running a suite."""
+    import doctor
+    import lifecycle
+    import release
+    import setup_users
+
+    return {"users": setup_users.main, "doctor": doctor.main, "lifecycle": lifecycle.main, "release": release.main}
+
+
+def main():
+    if sys.argv[1:] and not sys.argv[1].startswith("-"):
+        command = commands().get(sys.argv[1])
+        if command is None:
+            print(f"There is no {sys.argv[1]}. Try: {', '.join(commands())}")
+            return 2
+        return command(sys.argv[2:])
+    parser = suite_parser()
     options = parser.parse_args()
     if options.spend_real_funds != (options.suite == "mainnet"):
         parser.error("The Mainnet suite spends real funds. Start it with --suite mainnet --spend-real-funds")
-
     spec = Spec()
     known = spec.use_cases.keys() | spec.groups().keys() | {journey["id"] for journey in spec.catalog["journeys"]}
     if unknown := set(options.only) - known:
@@ -251,37 +306,13 @@ def main():
     if problems:
         print("\n".join(problems))
         return 2
-
-    began, started = time.time(), now()
-    password = os.environ.get("SANITY_PASSWORD") or secrets.token_urlsafe(16)
     try:
-        device = find_device(options)
-        folder = new_folder(device, options.suite)
-        print(f"Installing the app on {device.name}" if options.app else f"Building the app for {device.name}", flush=True)
-        device.install(options.app)
-        parts, money = spec.parts(options.suite, options.platform, options.only), []
-        if options.suite == "mainnet":
-            cases, money = mainnet.run(parts, spec, device, options, folder)
-        else:
-            cases = [case for part in parts for case in run_part(part, spec, device, options, password, folder)]
-        title = f"Sanity: {options.suite.capitalize()} on {device.system}"
-        report.write(
-            folder, title, cases, facts(cases, device, time.time() - began) + money, device.log(started), config_of(cases, options),
-            releases.last(options.platform),
-        )
-        device.copy_crash_reports(began, folder)
-    except (DeviceError, maestro.MaestroError) as error:
+        code, folder = run_suite(options)
+    except (DeviceError, builds.BuildError, maestro.MaestroError) as error:
         print(error)
         return 2
-
-    print(f"\n{report.summary(cases)}")
-    for case in cases:
-        if case.outcome != "passed":
-            print(f"  {report.TITLES[case.outcome]}: {case.id}. {case.reason}")
     print(f"Report: {folder.relative_to(REPO)}/report.md")
-    if options.suite == "selftest":
-        return 0 if drills_are_right(cases) else 1
-    return 0 if all(case.outcome == "passed" for case in cases) else 1
+    return code
 
 
 if __name__ == "__main__":

@@ -1,0 +1,15 @@
+# Signs a user up in the older example app and creates a wallet there, for L1 of the Lifecycle suite. Only the
+# first release after the older app needs it. Its controls have no IDs, so this finds them by their text.
+appId: ${APP_ID}
+name: ios
+---
+- launchApp
+- extendedWaitUntil: { visible: "Sign up", timeout: 30000 }
+- tapOn: "username"
+- inputText: "${USERNAME}"
+- pressKey: Enter
+- tapOn: "Sign up"
+- extendedWaitUntil: { visible: ".*Signed up!.*", timeout: 60000 }
+- scrollUntilVisible: { element: "Generate" }
+- tapOn: "Generate"
+- extendedWaitUntil: { visible: ".*Wallet generated.*", timeout: 240000 }

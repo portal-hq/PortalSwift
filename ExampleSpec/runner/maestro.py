@@ -70,6 +70,12 @@ def run(device, flows, values, output, needed=None):
     return {name: error and without_names(error, values) for name, error in errors.items()}
 
 
+def screen(device):
+    """Everything on the screen, as Maestro sees it."""
+    environment = {**os.environ, "MAESTRO_CLI_NO_ANALYTICS": "1"}
+    return subprocess.run([command(), "--device", device.id, "hierarchy"], capture_output=True, text=True, env=environment).stdout
+
+
 def without_names(text, values):
     """The name of a long-lived user is as private as its password, and so is an email address."""
     for name in ("PASSWORD", "USERNAME", "EMAIL"):

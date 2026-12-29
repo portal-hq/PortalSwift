@@ -10,7 +10,7 @@ flows/journeys/<journey>.yaml   runs the use cases of a journey in one session, 
 flows/menus/<group>.yaml        checks that a group lists its use cases and opens one
 flows/mainnet/<use case>.yaml   spends real funds. Only the Mainnet suite runs these
 
-flows/shared/ and flows/tour.yaml are written by hand. No flow has a condition or a loop, and each finds controls only
+flows/shared/, flows/old-app/ and flows/tour.yaml are written by hand. No flow has a condition or a loop, and each finds controls only
 by their ID, so a flow can become a native test line by line.
 """
 
@@ -19,7 +19,7 @@ import sys
 from spec import FOLDER, Spec, fields_of, time_limit
 
 FLOWS = FOLDER / "flows"
-WRITTEN_BY_HAND = ("shared/", "tour.yaml")
+WRITTEN_BY_HAND = ("shared/", "old-app/", "tour.yaml")
 # The app reports a time-out itself, so the flow waits a little longer than the app does.
 MARGIN = 20
 

@@ -9,6 +9,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import builds
 from test_users import TestUsers, describe
 
 # PortalSwift, or portal-android when this is its copy of the spec.
@@ -29,12 +30,19 @@ def output_of(*command):
 class Device:
     """What the runner needs from a device. `_saved` reads a file of the app, one value on each line."""
 
+    def prepare(self, options):
+        """Installs the app that the options name, or builds it first."""
+        self.install(options.app or self.build(options))
+
     def uninstall(self):
-        """Removes the app with everything it saved. There is no way around the check: on this device
-        a long-lived test user may have the only wallet it can send from."""
+        """Removes the app with everything it saved."""
+        self.refuse_if_needed()
+        self._uninstall()
+
+    def refuse_if_needed(self):
+        """There is no way around this: a long-lived test user may have its only wallet on this device."""
         if kept := TestUsers().with_wallet_on(self):
             raise DeviceError(f"{self.name} has the wallet of {' and '.join(map(describe, kept))}, so nothing here removes the app. Use another device")
-        self._uninstall()
 
     def runs(self, since):
         """The records of the runs that started after `since`, oldest first. A run that the app
@@ -67,6 +75,8 @@ class IOSSimulator(Device):
     platform = "ios"
     system = "iOS"
     app_id = "io.portalhq.ios.SPM-Example"
+    # The Keychain stays when an app is deleted.
+    keeps_keys = True
 
     def __init__(self, name):
         """`name` is the simulator's name or its UDID."""
@@ -77,25 +87,16 @@ class IOSSimulator(Device):
         self.name, self.id = found[0]["name"], found[0]["udid"]
         self.lasting_id = self.id
 
-    def install(self, app=None):
-        """Installs a built app, or builds it first. The build is signed, because without
-        entitlements the Keychain and passkeys don't work."""
-        output_of("xcrun", "simctl", "bootstatus", self.id, "-b")
-        output_of("xcrun", "simctl", "install", self.id, str(app or self._build()))
+    def build(self, options):
+        return builds.ios(REPO, self.id, options.build, options.sdk)
 
-    def _build(self):
-        project = REPO / "SPM Example" / "SPM Example.xcodeproj"
-        products = REPO / "SPM Example" / "build"
-        command = [
-            "xcodebuild", "build", "-quiet", "-project", str(project), "-scheme", "Portal Example",
-            "-destination", f"id={self.id}", "-derivedDataPath", str(products), "-onlyUsePackageVersionsFromResolvedFile",
-        ]
-        result = subprocess.run(command, capture_output=True, text=True)
-        if result.returncode:
-            # Only the errors: a full build log also has the values of Secrets.xcconfig.
-            errors = [line for line in (result.stdout + result.stderr).splitlines() if "error:" in line]
-            raise DeviceError("The build failed:\n" + "\n".join(errors[:20]))
-        return products / "Build" / "Products" / "Debug-iphonesimulator" / "Portal Example.app"
+    def install(self, app):
+        """Installs a built app, over the one that is there."""
+        output_of("xcrun", "simctl", "bootstatus", self.id, "-b")
+        output_of("xcrun", "simctl", "install", self.id, str(app))
+
+    def close(self):
+        output_of("xcrun", "simctl", "terminate", self.id, self.app_id)
 
     def _uninstall(self):
         output_of("xcrun", "simctl", "uninstall", self.id, self.app_id)
@@ -122,6 +123,7 @@ class AndroidEmulator(Device):
     platform = "android"
     system = "Android"
     app_id = "io.portal.android.app"
+    keeps_keys = False
 
     def __init__(self, name):
         """`name` is the name of the virtual device. Only emulators are used: a phone can hold a
@@ -161,18 +163,30 @@ class AndroidEmulator(Device):
     def _shell(self, command):
         return output_of(adb(), "-s", self.id, "shell", command)
 
-    def install(self, app=None):
-        """Installs a built app, or builds it first."""
-        output_of(adb(), "-s", self.id, "install", "-r", str(app or self._build()))
+    def build(self, options):
+        return builds.android(REPO, options.build, options.sdk)
 
-    def _build(self):
-        result = subprocess.run(
-            [str(REPO / "gradlew"), "-q", ":example:assembleDebug"], cwd=REPO, stdin=subprocess.DEVNULL, capture_output=True, text=True
-        )
-        if result.returncode:
-            errors = [line for line in (result.stdout + result.stderr).splitlines() if line.startswith("e: ") or "error:" in line]
-            raise DeviceError("The build failed:\n" + "\n".join(errors[:20]))
-        return REPO / "example/build/outputs/apk/debug/example-debug.apk"
+    def install(self, app):
+        """Installs a built app, over the one that is there."""
+        output_of(adb(), "-s", self.id, "install", "-r", str(app))
+
+    def close(self):
+        self._shell(f"am force-stop {self.app_id}")
+
+    def back_up_data(self):
+        """Android's own backup, as it goes to Google Drive on a phone. Here it stays on the device."""
+        self._shell("bmgr enable true")
+        self._shell(f"bmgr transport {LOCAL_BACKUP}")
+        # The app says nothing about encryption, and Android 9 and newer ask where the backup goes.
+        self._shell("settings put secure backup_local_transport_parameters is_encrypted=true")
+        answer = self._shell(f"bmgr backupnow {self.app_id}")
+        if f"Package {self.app_id} with result: Success" not in answer:
+            raise DeviceError(f"Android didn't back up the app: {answer.strip()[-300:]}")
+
+    def restore_data(self):
+        """True if the app has the runs that it saved before the backup."""
+        self._shell(f"bmgr restore 1 {self.app_id}")
+        return bool(self.runs(""))
 
     def _uninstall(self):
         output_of(adb(), "-s", self.id, "uninstall", self.app_id)
@@ -218,6 +232,7 @@ def adb():
     return sdk_tool("platform-tools/adb")
 
 
+LOCAL_BACKUP = "com.android.localtransport/.LocalTransport"
 DEVICES = {device.platform: device for device in (IOSSimulator, AndroidEmulator)}
 
 # The app that is in the same repository.

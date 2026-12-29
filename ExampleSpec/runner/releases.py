@@ -18,11 +18,18 @@ def keep(folder, version, platform, step, releases=RELEASES):
     return target
 
 
-def last(platform, releases=RELEASES):
-    """How the cases of the last release ended, or None before the first one."""
+def version_of(cases):
+    """The version of the SDK that the app was built with, or None if no use case ran."""
+    return next((case.record["config"]["build"]["sdkVersion"] for case in cases if case.record), None)
+
+
+def last(platform, releases=RELEASES, besides=None):
+    """How the cases of the last release ended, or None before the first one. `besides` is the version
+    that is tested now, whose first reports may be there already."""
     reports = {}
     for file in releases.glob(f"*/{platform}-*/report.json"):
-        reports.setdefault(file.parent.parent, []).append(file)
+        if file.parent.parent.name != besides:
+            reports.setdefault(file.parent.parent, []).append(file)
     if not reports:
         return None
     newest = max(reports.values(), key=lambda files: max(file.stat().st_mtime for file in files))
