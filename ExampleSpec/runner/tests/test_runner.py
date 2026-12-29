@@ -154,10 +154,13 @@ class SpecTests(unittest.TestCase):
                 self.assertEqual(len({(mix[one], mix[other]) for mix in mixes}), 4, f"{one} and {other} on {platform}")
 
     def test_a_journey_finds_the_next_group_in_the_right_direction(self):
-        """Home stays where it was left, and Backup is above the QA lab."""
-        flow = generate_flows.flows(self.spec)["journeys/B1.yaml"]
-        self.assertIn('{ id: "group.qa" }, direction: DOWN', flow)
-        self.assertIn('{ id: "group.backup" }, direction: UP', flow)
+        """Home stays where it was left, and Backup is above the QA lab. So it goes to the top and then down."""
+        steps = generate_flows.flows(self.spec)["journeys/B1.yaml"].splitlines()
+        lab, last = steps.index('- tapOn: { id: "group.qa" }'), len(steps) - steps[::-1].index('- tapOn: { id: "group.backup" }') - 1
+        to_the_top = '- scrollUntilVisible: { element: { id: "home.search" }, direction: UP }'
+        self.assertIn(to_the_top, steps[lab:last])
+        self.assertEqual(steps[last - 1], '- scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }')
+        self.assertNotIn(to_the_top, steps[lab - 2 : lab])
 
     def test_a_use_case_that_waits_for_a_person_gets_its_tap(self):
         flow = generate_flows.flows(self.spec)["qa/qa.approval.reject.yaml"]
