@@ -7,6 +7,7 @@ An iOS app that shows how to use the Portal SDK, and that tests it. Each thing t
 - [Run the app](#run-the-app)
 - [Add a use case](#add-a-use-case)
 - [Test the whole app](#test-the-whole-app)
+- [Give the app to someone](#give-the-app-to-someone)
 
 ## Where the SDK code is
 
@@ -107,14 +108,23 @@ python3 ExampleSpec/runner/sanity.py --suite smoke
 
 | Suite | What it does |
 |---|---|
-| `smoke` | Creates a wallet, signs, backs up, deletes the wallet from the device, recovers it, and signs again |
+| `smoke` | Creates a wallet, signs, backs up, deletes the wallet from the device, recovers it, signs again, and sends. Then one scan and one quote |
 | `quick` | Runs every use case that costs nothing, each on its own, and opens every menu |
 | `full` | All of `quick`, plus sending, and the journeys: backup and recovery in every mix of settings, delegations, Yield, Noah, Meld and Agg |
+| `assisted` | Backups with iCloud, Google Drive and passkeys, the sign-ins, and pages of partners. It waits for you before each |
+| `mainnet` | Trades with real funds. It starts only with `--spend-real-funds`, as a user that you prepare. See `ExampleSpec/TEST_USERS.md` |
 | `selftest` | Runs four use cases that go wrong on purpose, and checks that the report says so |
 
 It needs [Maestro](https://docs.maestro.dev), a simulator called `clean-ios`, and a network that the demo backend accepts. `ExampleSpec/runner/sanity.py` explains its other options with `--help`, and `ExampleSpec/runner/tour.py` takes a picture of every screen in light and dark.
 
 Each run leaves a folder in `sanity-runs/`. Read its `report.md` first: it has every failure with its last log lines and its picture.
+
+Two commands put it together:
+
+- `sanity.py lifecycle` checks that a wallet survives an update, a reinstall, and a move to the other platform.
+- `sanity.py release` runs all of this in order, on production and with a release build.
+
+With Claude Code, `/sanity quick ios` runs a suite and explains what failed.
 
 Two more scripts only look, and never fail:
 
@@ -122,3 +132,14 @@ Two more scripts only look, and never fail:
 - `python3 ExampleSpec/runner/compare.py <iOS run> <Android run>` lists the fields that a result has on one platform only.
 
 **Unit tests:** run the tests of the **Portal Example** scheme in Xcode. The tests of the scripts run with `python3 -m unittest discover ExampleSpec/runner/tests`.
+
+## Give the app to someone
+
+With TestFlight, nobody needs a cable or Xcode:
+
+1. Check out the SDK version you want to test. The app has the SDK of this repository in it.
+2. In Xcode, pick the **Portal Example** scheme and **Any iOS Device**, then choose **Product > Archive**.
+3. In the Organizer, choose **Distribute App > TestFlight**. There is no version to raise: the version is the SDK's, and the build number is the date and the time.
+4. Add the testers in App Store Connect.
+
+They pick the environment on the first screen. **Sanity** on Home runs a suite and shares its report.
