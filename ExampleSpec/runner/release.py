@@ -13,10 +13,14 @@ The reports go to sanity-runs/releases/<version>/, and the next check compares i
 --environment staging or --build debug it's a rehearsal, and goes to sanity-runs/rehearsals/. Read
 <platform>.md there first: it has each step with its result, and the steps that a person does. A step
 that fails doesn't stop the others, except the first two: without them the rest can't be trusted.
+
+It can run in parts. With --only, the page keeps the steps that ran before.
 """
 
 import json
+import re
 import sys
+import time
 from argparse import Namespace
 from pathlib import Path
 
@@ -84,7 +88,12 @@ def main(arguments):
         print(error)
         return 2
 
-    kept, version, results = releases.folder(options), None, []
+    kept, version, results, rows = releases.folder(options), None, [], {}
+
+    def ended(title, code, detail):
+        results.append(code)
+        rows[title] = f"| {title} | {RESULTS[code]} | {time.strftime('%Y-%m-%d %H:%M')} | {options.environment}, {options.build} | {detail} |"
+
     for name, (title, run) in found.items():
         if options.only and name not in options.only:
             continue
@@ -93,21 +102,23 @@ def main(arguments):
             code, folder = run()
         except (DeviceError, builds.BuildError, maestro.MaestroError) as error:
             print(error)
-            results.append((title, 2, str(error).splitlines()[0]))
+            ended(title, 2, str(error).splitlines()[0])
             continue
         report = ""
         if folder:
             version = version or version_in(folder)
             report = f"[Report]({releases.keep(folder, version, options.platform, name, kept).name}/report.md)"
-        results.append((title, code, report))
+        ended(title, code, report)
         if code and name in ("doctor", "selftest"):
             print("Fix this first. The other steps depend on it")
             break
     file = kept / (version or "unknown") / f"{options.platform}.md"
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(summary(version, options, results))
+    if options.only:
+        rows = {**rows_of(file), **rows}
+    file.write_text(summary(version, options.platform, rows))
     print(f"\n{file.relative_to(REPO) if file.is_relative_to(REPO) else file}")
-    return max((code for _, code, _ in results), default=2)
+    return max(results, default=2)
 
 
 def version_in(folder):
@@ -115,12 +126,18 @@ def version_in(folder):
     return app["build"]["sdkVersion"] if app else "unknown"
 
 
-def summary(version, options, results):
-    lines = [f"# Release check: {version or '?'} on {options.platform}", "", f"{options.environment}, {options.build} build", ""]
-    lines += ["| Step | Result | |", "|---|---|---|"]
-    lines += [f"| {title} | {RESULTS[code]} | {detail} |" for title, code, detail in results]
-    lines += ["", "## By hand", "", *(f"- {step}" for step in BY_HAND[options.platform])]
-    publish = f"python3 {Path(__file__).parent.parent.name}/runner/sanity.py --platform {options.platform} --suite smoke"
+def rows_of(file):
+    """The rows of an earlier page, by the title of their step."""
+    lines = file.read_text().splitlines() if file.exists() else []
+    found = (re.match(rf"\| (.+?) \| ({'|'.join(RESULTS.values())}) \|", line) for line in lines)
+    return {match[1]: match.string for match in found if match}
+
+
+def summary(version, platform, rows):
+    lines = [f"# Release check: {version or '?'} on {platform}", ""]
+    lines += ["| Step | Result | When | App | |", "|---|---|---|---|---|", *rows.values()]
+    lines += ["", "## By hand", "", *(f"- {step}" for step in BY_HAND[platform])]
+    publish = f"python3 {Path(__file__).parent.parent.name}/runner/sanity.py --platform {platform} --suite smoke"
     lines += [f"- After publishing: `{publish} --environment production --build release --sdk {version or '<version>'}`"]
     return "\n".join(lines) + "\n"
 

@@ -73,7 +73,7 @@ class ReleaseTests(unittest.TestCase):
         ran, code, text = self.check(codes={"full": 1}, missing=["clean-ios-16"])
         self.assertEqual((len(ran), code), (6, 2))
         self.assertIn("| Full, with backups at Portal | Failed |", text)
-        self.assertIn("| Smoke on clean-ios-16 | Not run | 0 simulators are called clean-ios-16 |", text)
+        self.assertRegex(text, r"\| Smoke on clean-ios-16 \| Not run \| .* \| production, release \| 0 simulators are called clean-ios-16 \|")
 
     def test_nothing_runs_when_the_check_itself_cannot_be_trusted(self):
         self.assertEqual(self.check(doctor=1)[:2], ([], 1))
@@ -81,6 +81,17 @@ class ReleaseTests(unittest.TestCase):
 
     def test_some_steps_can_run_alone(self):
         self.assertEqual([suite for suite, *_ in self.check("--only", "lifecycle")[0]], ["lifecycle"])
+
+    def test_a_check_in_parts_ends_with_one_page(self):
+        self.check("--only", "selftest", "lifecycle", codes={"lifecycle": 1})
+        text = self.check("--only", "lifecycle", "full")[2]
+        steps = [line.split(" | ")[:2] for line in text.splitlines() if " | production, release | " in line]
+        self.assertEqual(steps, [["| The report shows failures", "Passed"], ["| Lifecycle", "Passed"], ["| Full, with backups at Portal", "Passed"]])
+        self.assertNotIn("Smoke on clean-ios-16", text)
+
+    def test_a_whole_check_starts_a_new_page(self):
+        self.check("--only", "mainnet", "--spend-real-funds")
+        self.assertNotIn("Mainnet", self.check()[2])
 
     def test_a_rehearsal_is_not_kept_as_a_release(self):
         def folder(environment, build):
