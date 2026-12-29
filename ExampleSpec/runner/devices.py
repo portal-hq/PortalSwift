@@ -167,8 +167,8 @@ class AndroidEmulator(Device):
         return builds.android(REPO, options.build, options.sdk)
 
     def install(self, app):
-        """Installs a built app, over the one that is there."""
-        output_of(adb(), "-s", self.id, "install", "-r", str(app))
+        """Installs a built app, over the one that is there. As on iOS, that one may be a newer build."""
+        output_of(adb(), "-s", self.id, "install", "-r", "-d", str(app))
 
     def close(self):
         self._shell(f"am force-stop {self.app_id}")

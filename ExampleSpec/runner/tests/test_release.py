@@ -174,6 +174,13 @@ class LifecycleTests(unittest.TestCase):
         with mock.patch.object(phone, "_shell"), mock.patch.object(phone, "_saved", return_value=[]):
             self.assertFalse(phone.restore_data())
 
+    def test_an_older_build_goes_over_a_newer_one(self):
+        phone = object.__new__(devices.AndroidEmulator)
+        phone.id = "emulator-5554"
+        with mock.patch.object(devices, "adb", return_value="adb"), mock.patch.object(devices, "output_of") as command:
+            phone.install("older.apk")
+        self.assertIn("-d", command.call_args.args)
+
     def test_a_device_that_keeps_a_wallet_is_refused_before_the_build(self):
         phone = mock.Mock(**{"refuse_if_needed.side_effect": devices.DeviceError("no")})
         with mock.patch.dict(lifecycle.DEVICES, {"ios": lambda name: phone}), self.assertRaises(devices.DeviceError):
