@@ -57,8 +57,9 @@ name: journey-J7
 - tapOn: { id: "nav.back" }
 
 # 5. Fund the wallet
-- scrollUntilVisible: { element: { id: "group.send" }, direction: UP }
+- scrollUntilVisible: { element: { id: "home.search" }, direction: UP }
 - waitForAnimationToEnd: { timeout: 3000 }
+- scrollUntilVisible: { element: { id: "group.send" }, direction: DOWN }
 - tapOn: { id: "group.send" }
 - scrollUntilVisible: { element: { id: "usecase.send.fundWallet.row" }, direction: DOWN }
 - tapOn: { id: "usecase.send.fundWallet.row" }

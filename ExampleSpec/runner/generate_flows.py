@@ -97,10 +97,10 @@ def journey_flow(journey, spec):
         use_case = spec.use_cases[id]
         group = use_case["group"]
         steps += f"\n# {number}. {use_case['title']}\n"
-        goes_up = order.index(group) < last
-        steps += find(f"group.{group}", "UP" if goes_up else "DOWN")
-        # On the way up the list still moves when the group appears, and a tap would open its neighbour.
-        steps += "- waitForAnimationToEnd: { timeout: 3000 }\n" * goes_up
+        if order.index(group) < last:
+            # To the top first. A row that comes into view from above stops half under the header, where a tap misses it.
+            steps += find("home.search", "UP") + "- waitForAnimationToEnd: { timeout: 3000 }\n"
+        steps += find(f"group.{group}")
         steps += tap(f"group.{group}")
         last = order.index(group)
         steps += find(f"usecase.{id}.row") + tap(f"usecase.{id}.row")

@@ -31,8 +31,9 @@ name: journey-B9
 - tapOn: { id: "nav.back" }
 
 # 3. Personal sign
-- scrollUntilVisible: { element: { id: "group.signing" }, direction: UP }
+- scrollUntilVisible: { element: { id: "home.search" }, direction: UP }
 - waitForAnimationToEnd: { timeout: 3000 }
+- scrollUntilVisible: { element: { id: "group.signing" }, direction: DOWN }
 - tapOn: { id: "group.signing" }
 - scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
 - tapOn: { id: "usecase.signing.personalSign.row" }
@@ -58,8 +59,9 @@ name: journey-B9
 - tapOn: { id: "nav.back" }
 
 # 5. Back up with a passkey
-- scrollUntilVisible: { element: { id: "group.backup" }, direction: UP }
+- scrollUntilVisible: { element: { id: "home.search" }, direction: UP }
 - waitForAnimationToEnd: { timeout: 3000 }
+- scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }
 - tapOn: { id: "group.backup" }
 - scrollUntilVisible: { element: { id: "usecase.backup.passkey.backup.row" }, direction: DOWN }
 - tapOn: { id: "usecase.backup.passkey.backup.row" }
@@ -72,8 +74,9 @@ name: journey-B9
 - tapOn: { id: "nav.back" }
 
 # 6. Delete keychain
-- scrollUntilVisible: { element: { id: "group.wallet" }, direction: UP }
+- scrollUntilVisible: { element: { id: "home.search" }, direction: UP }
 - waitForAnimationToEnd: { timeout: 3000 }
+- scrollUntilVisible: { element: { id: "group.wallet" }, direction: DOWN }
 - tapOn: { id: "group.wallet" }
 - scrollUntilVisible: { element: { id: "usecase.wallet.deleteKeychain.row" }, direction: DOWN }
 - tapOn: { id: "usecase.wallet.deleteKeychain.row" }
