@@ -21,6 +21,7 @@ Possible Types of changes include:
     - `portal.setPasskeyPrfUser(_:)` names the passkey the first backup creates.
     - Passkey failures throw `PortalPasskeyPrfError`; branch on its `reason`.
 - `backupWalletWithResult(_:usingProgressCallback:)` backs up the wallet and also returns the backup share pair IDs, for apps that store the cipher text themselves.
+- `Portal.setLogHandler(level:_:)` sends the SDK's log lines to your app.
 - New `MpcError` cases: `backupCompletionNotConfirmed`, `backupSharePairNotActive`, and `unableToDeriveBackupSharePairId`.
 
 ### Changed

@@ -9,7 +9,7 @@ import os.log
 /// - `.warn`  — something is off but not broken (deprecated method usage, retry attempts, slow responses).
 /// - `.info`  — normal operational milestones (signing started, share generated, connection established).
 /// - `.debug` — everything, including internals (request/response payloads, timing, state transitions).
-public enum PortalLogLevel: Int, Comparable {
+public enum PortalLogLevel: Int, Comparable, Sendable {
   /// No logs emitted. This is the default.
   case none = 0
   /// Only things that broke (failed transactions, network failures, binary crashes).
@@ -26,6 +26,21 @@ public enum PortalLogLevel: Int, Comparable {
   }
 }
 
+/// One line logged by the SDK, as received by a handler set with `Portal.setLogHandler(level:_:)`.
+public struct PortalLogEntry: Sendable {
+  /// How severe the line is. Never `.none`.
+  public let level: PortalLogLevel
+  /// The text of the line.
+  public let message: String
+  /// When the line was logged.
+  public let date: Date
+  /// The part of the SDK that logged the line. Currently always `"General"`.
+  public let category: String
+}
+
+/// Receives the SDK's log lines. See `Portal.setLogHandler(level:_:)`.
+public typealias PortalLogHandler = @Sendable (PortalLogEntry) -> Void
+
 protocol PortalLoggerProtocol {
   var logLevel: PortalLogLevel { get }
   func setLogLevel(_ level: PortalLogLevel)
@@ -38,10 +53,14 @@ protocol PortalLoggerProtocol {
 class PortalLogger: PortalLoggerProtocol {
   static let shared = PortalLogger()
 
-  private let osLog = OSLog(subsystem: "io.portalhq.ios", category: "General")
+  private static let category = "General"
+
+  private let osLog = OSLog(subsystem: "io.portalhq.ios", category: PortalLogger.category)
   private let lock = NSLock()
   private var _logLevel: PortalLogLevel = .none
   private var _sink: ((PortalLogLevel, String) -> Void)?
+  private var _handler: PortalLogHandler?
+  private var _handlerLevel: PortalLogLevel = .none
 
   private init() {}
 
@@ -78,6 +97,17 @@ class PortalLogger: PortalLoggerProtocol {
     _logLevel = level
   }
 
+  /// Installs the host app's log handler, or removes it when `handler` is `nil`.
+  ///
+  /// The handler has its own level because `logLevel` goes back to `.none` every time a
+  /// `Portal` is created, which would otherwise silence the handler at each sign-in.
+  func setHandler(level: PortalLogLevel, _ handler: PortalLogHandler?) {
+    lock.lock()
+    defer { lock.unlock() }
+    _handler = handler
+    _handlerLevel = level
+  }
+
   func debug(_ message: String) {
     forward(.debug, message)
     guard logLevel >= .debug else { return }
@@ -102,9 +132,14 @@ class PortalLogger: PortalLoggerProtocol {
     os_log("%{public}@", log: osLog, type: .error, message)
   }
 
-  /// Hands `message` to the installed sink, if any, outside the lock.
+  /// Hands `message` to the installed sink and to the host app's handler, if any, outside the lock.
   private func forward(_ level: PortalLogLevel, _ message: String) {
-    guard let sink = sink else { return }
-    sink(level, message)
+    lock.lock()
+    let sink = _sink
+    let handler = _handlerLevel >= level ? _handler : nil
+    lock.unlock()
+
+    sink?(level, message)
+    handler?(PortalLogEntry(level: level, message: message, date: Date(), category: PortalLogger.category))
   }
 }
