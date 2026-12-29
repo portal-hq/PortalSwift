@@ -88,6 +88,12 @@ struct CatalogEntry: Decodable, Identifiable {
   struct Input: Decodable, Identifiable {
     enum Kind: String, Decodable { case text, secret, address, amount, network, choice, json }
 
+    /// A field in the last result of another use case.
+    struct Source: Decodable {
+      let useCase: String
+      let path: String
+    }
+
     let name: String
     let title: String
     let type: Kind
@@ -95,6 +101,9 @@ struct CatalogEntry: Decodable, Identifiable {
     let choices: [String]?
     /// True for a value that only the person can give, so it has no default.
     let startsEmpty: Bool?
+    /// Where the value comes from when another use case has to run first. Such a use case is tested
+    /// in a journey, after that one.
+    let from: Source?
     var id: String { name }
   }
 
@@ -172,12 +181,15 @@ struct ExampleSpec {
   /// the environment, where a value can be a text or any JSON.
   ///
   /// `$USER_EMAIL` is different for each user, because an email can have one Firebase account only.
-  func defaultInputs(for entry: CatalogEntry, environment: PortalEnvironment, username: String? = nil) throws -> [String: String] {
+  /// `earlier` reads what another use case returned.
+  func defaultInputs(
+    for entry: CatalogEntry, environment: PortalEnvironment, username: String? = nil, earlier: (CatalogEntry.Input.Source) -> String? = { _ in nil }
+  ) throws -> [String: String] {
     let dataFile = environment == .production ? "production" : "staging"
     var data = try JSONSerialization.jsonObject(with: Self.contents(of: dataFile, in: bundle, folder: "data")) as? [String: Any] ?? [:]
     data["USER_EMAIL"] = "\(username ?? "example")@example.com"
     return entry.inputs.reduce(into: [:]) { result, input in
-      let value = input.default ?? ""
+      let value = input.from.flatMap(earlier) ?? input.default ?? ""
       result[input.name] = value.hasPrefix("$") ? data[String(value.dropFirst())].map(Self.text) ?? "" : value
     }
   }

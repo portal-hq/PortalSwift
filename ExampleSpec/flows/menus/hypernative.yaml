@@ -7,6 +7,7 @@ name: menu-hypernative
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.hypernative" }, direction: DOWN }
 - tapOn: { id: "group.hypernative" }
 - scrollUntilVisible: { element: { id: "usecase.hypernative.scanTransactions.row" }, direction: DOWN }

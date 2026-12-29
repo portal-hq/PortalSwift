@@ -7,6 +7,7 @@ name: menu-yield
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.yield" }, direction: DOWN }
 - tapOn: { id: "group.yield" }
 - scrollUntilVisible: { element: { id: "usecase.yield.discover.row" }, direction: DOWN }

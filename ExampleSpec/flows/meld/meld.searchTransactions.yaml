@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: meld.searchTransactions
+---
+- launchApp:
+    arguments:
+      pe.open: "meld.searchTransactions"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.meld.searchTransactions.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.meld.searchTransactions.run" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.searchTransactions.done" }, timeout: 50000 }
+- takeScreenshot: meld.searchTransactions
+- assertVisible: { id: "usecase.meld.searchTransactions.passed" }

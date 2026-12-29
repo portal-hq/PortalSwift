@@ -58,7 +58,7 @@ class Spec:
         Real funds are spent only by the Mainnet suite, so `only` leaves those use cases out of the others.
         """
         journeys = [
-            Part(j["title"], j["account"], [self.use_cases[id] for id in j["useCases"]], j["id"], settings=j.get("settings"))
+            Part(j["title"], j["account"], self.use_cases_of(j), j["id"], role=self.role_of_journey(j), settings=j.get("settings"))
             for j in self.catalog["journeys"]
             if suite in j["suites"] and platform in j.get("platforms", [platform]) and (not only or j["id"] in only)
         ]
@@ -81,6 +81,13 @@ class Spec:
                 for role in sorted({role_of(u) for u in every} - {None})
             ]
         )
+
+    def use_cases_of(self, journey):
+        return [self.use_cases[id] for id in journey["useCases"]]
+
+    def role_of_journey(self, journey):
+        """The prepared test user that runs it, or None. One user runs all of it."""
+        return next(filter(None, map(role_of, self.use_cases_of(journey))), None)
 
     def _with_wallet(self, use_cases):
         """Each user starts without a wallet and without funds, so getting them comes first."""

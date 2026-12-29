@@ -2822,6 +2822,623 @@
       "screen": "generic"
     },
     {
+      "id": "noah.initiateKyc",
+      "group": "noah",
+      "title": "Prove who you are",
+      "summary": "Opens Noah's page, where the user proves who they are. Most of Noah works only after that.",
+      "shape": "flow",
+      "risk": "assisted",
+      "partner": "noah",
+      "timeoutSeconds": 900,
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["host"],
+      "checks": [
+        { "type": "matches", "path": "host", "value": "(^|\\.)noah\\.com$" },
+        { "type": "matches", "path": "hostedUrl", "value": "^https://" }
+      ],
+      "suites": ["assisted"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.noah.initiateKyc"],
+      "source": { "ios": "PortalSDK/NoahAPI.swift", "android": "portalsdk/NoahApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "noah.getPaymentMethods",
+      "group": "noah",
+      "title": "Get payment methods",
+      "summary": "The bank accounts that the user can pay from and to.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "noah",
+      "requires": ["signedIn", "wallet", "role:noah"],
+      "inputs": [],
+      "highlights": ["paymentMethods.0.paymentMethodCategory", "paymentMethods.0.country"],
+      "checks": [
+        { "type": "hasData", "path": "paymentMethods" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.noah.getPaymentMethods"],
+      "source": { "ios": "PortalSDK/NoahAPI.swift", "android": "portalsdk/NoahApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "noah.initiatePayin",
+      "group": "noah",
+      "title": "Pay in",
+      "summary": "Gives the bank account to send money to. Noah turns what arrives there into crypto for the wallet.",
+      "shape": "single",
+      "risk": "testnet",
+      "partner": "noah",
+      "requires": ["signedIn", "wallet", "role:noah"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:11155111" },
+        { "name": "currency", "title": "Pay with", "type": "text", "default": "USD" },
+        { "name": "crypto", "title": "Crypto currency", "type": "text", "default": "USDC_TEST" }
+      ],
+      "highlights": ["payinId", "bankDetails.bankName", "bankDetails.accountNumber"],
+      "checks": [
+        { "type": "notEmpty", "path": "payinId" },
+        { "type": "notEmpty", "path": "bankDetails.paymentMethodId" },
+        { "type": "notEmpty", "path": "bankDetails.accountNumber" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.noah.initiatePayin"],
+      "source": { "ios": "PortalSDK/NoahAPI.swift", "android": "portalsdk/NoahApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "noah.simulatePayin",
+      "group": "noah",
+      "title": "Simulate a payment in",
+      "summary": "Acts as if the user had sent money to the bank account of a payment in. Noah's sandbox only.",
+      "shape": "single",
+      "risk": "testnet",
+      "partner": "noah",
+      "requires": ["signedIn", "wallet", "role:noah"],
+      "inputs": [
+        { "name": "paymentMethodId", "title": "Payment method", "type": "text", "from": { "useCase": "noah.initiatePayin", "path": "bankDetails.paymentMethodId" } },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "100.00" },
+        { "name": "currency", "title": "Currency", "type": "text", "default": "USD" }
+      ],
+      "highlights": ["fiatDepositId"],
+      "checks": [
+        { "type": "notEmpty", "path": "fiatDepositId" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.noah.simulatePayin"],
+      "source": { "ios": "PortalSDK/NoahAPI.swift", "android": "portalsdk/NoahApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "noah.getPayoutCountries",
+      "group": "noah",
+      "title": "Get payout countries",
+      "summary": "The countries that Noah pays out in, each with its currencies.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "noah",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["countries.US"],
+      "checks": [
+        { "type": "hasData", "path": "countries" },
+        { "type": "contains", "path": "countries.US", "value": "USD" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.noah.getPayoutCountries"],
+      "source": { "ios": "PortalSDK/NoahAPI.swift", "android": "portalsdk/NoahApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "noah.getPayoutChannels",
+      "group": "noah",
+      "title": "Get payout channels",
+      "summary": "The ways to pay out in a country, like a bank transfer, each with its price.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "noah",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" },
+        { "name": "currency", "title": "Currency", "type": "text", "default": "USD" },
+        { "name": "amount", "title": "Amount to pay out", "type": "amount", "default": "0.01" },
+        { "name": "crypto", "title": "Crypto currency", "type": "text", "default": "USDC_TEST" }
+      ],
+      "highlights": ["channels.0.paymentMethodType", "channels.0.rate", "channels.0.calculated.totalFee"],
+      "checks": [
+        { "type": "hasData", "path": "channels" },
+        { "type": "notEmpty", "path": "channels.0.id" },
+        { "type": "matches", "path": "channels.0.rate", "value": "^[0-9]*[1-9][0-9.]*$|^0\\.0*[1-9]" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.noah.getPayoutChannels"],
+      "source": { "ios": "PortalSDK/NoahAPI.swift", "android": "portalsdk/NoahApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "noah.getPayoutChannelForm",
+      "group": "noah",
+      "title": "Get the form of a channel",
+      "summary": "What the user has to fill in to be paid through a channel, as a JSON schema.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "noah",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "channelId", "title": "Channel", "type": "text", "from": { "useCase": "noah.getPayoutChannels", "path": "channels.0.id" } }
+      ],
+      "highlights": ["formMetadata.contentHash"],
+      "checks": [
+        { "type": "notEmpty", "path": "formSchema" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.noah.getPayoutChannelForm"],
+      "source": { "ios": "PortalSDK/NoahAPI.swift", "android": "portalsdk/NoahApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "noah.getPayoutQuote",
+      "group": "noah",
+      "title": "Get a payout quote",
+      "summary": "Finds a bank channel, and asks what a payout through it costs.",
+      "shape": "flow",
+      "risk": "read",
+      "partner": "noah",
+      "requires": ["signedIn", "wallet", "role:noah"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" },
+        { "name": "currency", "title": "Currency", "type": "text", "default": "USD" },
+        { "name": "amount", "title": "Amount to pay out", "type": "amount", "default": "0.01" },
+        { "name": "crypto", "title": "Crypto currency", "type": "text", "default": "USDC_TEST" },
+        { "name": "form", "title": "Form", "type": "json", "default": "$NOAH_PAYOUT_FORM" }
+      ],
+      "highlights": ["payoutId", "totalFee", "cryptoAmountEstimate"],
+      "checks": [
+        { "type": "notEmpty", "path": "payoutId" },
+        { "type": "matches", "path": "cryptoAmountEstimate", "value": "^[0-9]*[1-9][0-9.]*$|^0\\.0*[1-9]" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.noah.getPayoutChannels", "portal.ramps.noah.getPayoutQuote"],
+      "source": { "ios": "PortalSDK/NoahAPI.swift", "android": "portalsdk/NoahApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "noah.initiatePayout",
+      "group": "noah",
+      "title": "Pay out",
+      "summary": "Gives the address to send crypto to. Noah pays the user's bank when it arrives there.",
+      "shape": "single",
+      "risk": "testnet",
+      "partner": "noah",
+      "requires": ["signedIn", "wallet", "role:noah"],
+      "inputs": [
+        { "name": "payoutId", "title": "Payout", "type": "text", "from": { "useCase": "noah.getPayoutQuote", "path": "payoutId" } },
+        { "name": "amount", "title": "Crypto to send at least", "type": "amount", "default": "100" },
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:11155111" }
+      ],
+      "highlights": ["destinationAddress"],
+      "checks": [
+        { "type": "matches", "path": "destinationAddress", "value": "^0x[0-9a-fA-F]{40}$" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.noah.initiatePayout"],
+      "source": { "ios": "PortalSDK/NoahAPI.swift", "android": "portalsdk/NoahApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.buyFlow",
+      "group": "meld",
+      "title": "Buy crypto",
+      "summary": "The whole purchase: what to suggest in a country, the first offer, the page where the user pays, and the transaction.",
+      "shape": "flow",
+      "risk": "assisted",
+      "partner": "meld",
+      "timeoutSeconds": 900,
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" },
+        { "name": "amount", "title": "Amount to pay", "type": "amount", "default": "100" },
+        { "name": "crypto", "title": "Buy", "type": "text", "default": "ETH" }
+      ],
+      "highlights": ["status", "sourceAmount", "destinationAmount"],
+      "checks": [
+        { "type": "notEmpty", "path": "id" },
+        { "type": "notEmpty", "path": "status" }
+      ],
+      "suites": ["assisted"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartnerCountryDefaults", "portal.ramps.meld.getNetworkPartnerCurrencies", "portal.ramps.meld.getRetailQuote", "portal.ramps.meld.createRetailWidget", "portal.ramps.meld.getRetailTransactionBySession"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.createCustomer",
+      "group": "meld",
+      "title": "Create a customer",
+      "summary": "Makes the user known to Meld. A second time fails, because each user has one customer.",
+      "shape": "single",
+      "risk": "testnet",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["id", "status"],
+      "checks": [
+        { "type": "notEmpty", "path": "id" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.createCustomer"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.searchCustomer",
+      "group": "meld",
+      "title": "Search the customer",
+      "summary": "The user as Meld knows them.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["customers.0.id", "customers.0.status"],
+      "checks": [
+        { "type": "hasData", "path": "customers" },
+        { "type": "notEmpty", "path": "customers.0.id" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.searchCustomer"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.getQuote",
+      "group": "meld",
+      "title": "Get a quote",
+      "summary": "What each provider offers for an amount. Nothing is bought.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "timeoutSeconds": 60,
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" },
+        { "name": "currency", "title": "Pay with", "type": "text", "default": "USD" },
+        { "name": "amount", "title": "Amount to pay", "type": "amount", "default": "100" },
+        { "name": "crypto", "title": "Buy", "type": "text", "default": "ETH" },
+        { "name": "paymentMethod", "title": "Payment method", "type": "text", "default": "CREDIT_DEBIT_CARD" }
+      ],
+      "highlights": ["quotes.0.serviceProvider", "quotes.0.destinationAmount", "quotes.0.totalFee"],
+      "checks": [
+        { "type": "hasData", "path": "quotes" },
+        { "type": "notEmpty", "path": "quotes.0.serviceProvider" },
+        { "type": "matches", "path": "quotes.0.destinationAmount", "value": "^[0-9]*[1-9][0-9.]*$|^0\\.0*[1-9]" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartnerCurrencies", "portal.ramps.meld.getRetailQuote"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.createWidget",
+      "group": "meld",
+      "title": "Prepare a payment page",
+      "summary": "Takes the first offer and prepares the page where the user pays. The page isn't opened.",
+      "shape": "flow",
+      "risk": "testnet",
+      "partner": "meld",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" },
+        { "name": "currency", "title": "Pay with", "type": "text", "default": "USD" },
+        { "name": "amount", "title": "Amount to pay", "type": "amount", "default": "100" },
+        { "name": "crypto", "title": "Buy", "type": "text", "default": "ETH" },
+        { "name": "paymentMethod", "title": "Payment method", "type": "text", "default": "CREDIT_DEBIT_CARD" }
+      ],
+      "highlights": ["id", "customerId"],
+      "checks": [
+        { "type": "notEmpty", "path": "id" },
+        { "type": "matches", "path": "widgetUrl", "value": "^https://" }
+      ],
+      "suites": ["full"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartnerCurrencies", "portal.ramps.meld.getRetailQuote", "portal.ramps.meld.createRetailWidget"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.openWidget",
+      "group": "meld",
+      "title": "Open the payment page",
+      "summary": "Prepares a payment page and opens it. Close it to go on.",
+      "shape": "flow",
+      "risk": "assisted",
+      "partner": "meld",
+      "timeoutSeconds": 900,
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" },
+        { "name": "currency", "title": "Pay with", "type": "text", "default": "USD" },
+        { "name": "amount", "title": "Amount to pay", "type": "amount", "default": "100" },
+        { "name": "crypto", "title": "Buy", "type": "text", "default": "ETH" },
+        { "name": "paymentMethod", "title": "Payment method", "type": "text", "default": "CREDIT_DEBIT_CARD" }
+      ],
+      "highlights": ["id", "customerId"],
+      "checks": [
+        { "type": "notEmpty", "path": "id" },
+        { "type": "matches", "path": "widgetUrl", "value": "^https://" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartnerCurrencies", "portal.ramps.meld.getRetailQuote", "portal.ramps.meld.createRetailWidget"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.getTransactionBySession",
+      "group": "meld",
+      "title": "Get the transaction of a payment page",
+      "summary": "Meld makes the transaction when the user starts to pay.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "sessionId", "title": "Session", "type": "text", "from": { "useCase": "meld.openWidget", "path": "id" } }
+      ],
+      "highlights": ["status", "sourceAmount", "destinationAmount"],
+      "checks": [
+        { "type": "notEmpty", "path": "id" },
+        { "type": "notEmpty", "path": "status" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getRetailTransactionBySession"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.searchTransactions",
+      "group": "meld",
+      "title": "Search transactions",
+      "summary": "The newest purchases of the user.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["totalCount", "transactions.0.status"],
+      "checks": [
+        { "type": "hasData", "path": "transactions" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.searchRetailTransactions"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.getTransaction",
+      "group": "meld",
+      "title": "Get a transaction",
+      "summary": "One purchase by its ID.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "transactionId", "title": "Transaction", "type": "text", "from": { "useCase": "meld.searchTransactions", "path": "transactions.0.id" } }
+      ],
+      "highlights": ["status", "sourceAmount", "destinationAmount"],
+      "checks": [
+        { "type": "notEmpty", "path": "id" },
+        { "type": "notEmpty", "path": "status" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getRetailTransaction"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.getCountries",
+      "group": "meld",
+      "title": "Get countries",
+      "summary": "Where Meld sells crypto.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [],
+      "highlights": ["countries.0.countryCode"],
+      "checks": [
+        { "type": "hasData", "path": "countries" },
+        { "type": "matches", "path": "countries.0.countryCode", "value": "^[A-Z]{2}$" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartnerCountries"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.getCurrencies",
+      "group": "meld",
+      "title": "Get crypto currencies",
+      "summary": "What the user can buy in a country.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" }
+      ],
+      "highlights": ["currencies.0.currencyCode", "currencies.0.chainCode"],
+      "checks": [
+        { "type": "hasData", "path": "currencies" },
+        { "type": "notEmpty", "path": "currencies.0.currencyCode" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartnerCurrencies"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.getFiatLimits",
+      "group": "meld",
+      "title": "Get limits of an amount",
+      "summary": "The smallest and largest amount that each provider takes.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" },
+        { "name": "currency", "title": "Currency", "type": "text", "default": "USD" }
+      ],
+      "highlights": ["fiatLimits.0.provider", "fiatLimits.0.min", "fiatLimits.0.max"],
+      "checks": [
+        { "type": "hasData", "path": "fiatLimits" },
+        { "type": "notEmpty", "path": "fiatLimits.0.provider" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartnerFiatLimits"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.getKycLimits",
+      "group": "meld",
+      "title": "Get limits of an identity check",
+      "summary": "How much a user can buy with each level of identity check.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" }
+      ],
+      "highlights": ["kycLimits.0.provider", "kycLimits.0.limitType"],
+      "checks": [
+        { "type": "hasData", "path": "kycLimits" },
+        { "type": "notEmpty", "path": "kycLimits.0.provider" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartnerKycLimits"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.getPartners",
+      "group": "meld",
+      "title": "Get providers",
+      "summary": "The companies that sell crypto in a country.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" }
+      ],
+      "highlights": ["partners.0.name", "partners.0.status"],
+      "checks": [
+        { "type": "hasData", "path": "partners" },
+        { "type": "notEmpty", "path": "partners.0.serviceProvider" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartners"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.getPaymentMethods",
+      "group": "meld",
+      "title": "Get payment methods",
+      "summary": "How a user can pay in a country.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" },
+        { "name": "currency", "title": "Currency", "type": "text", "default": "USD" }
+      ],
+      "highlights": ["paymentMethods.0.method", "paymentMethods.0.type"],
+      "checks": [
+        { "type": "hasData", "path": "paymentMethods" },
+        { "type": "notEmpty", "path": "paymentMethods.0.method" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartnerPaymentMethods"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.getRoutes",
+      "group": "meld",
+      "title": "Get routes",
+      "summary": "Which providers turn one currency into another.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" },
+        { "name": "currency", "title": "Pay with", "type": "text", "default": "USD" },
+        { "name": "crypto", "title": "Buy", "type": "text", "default": "ETH" }
+      ],
+      "highlights": ["routes.0.partner", "routes.0.source", "routes.0.destination"],
+      "checks": [
+        { "type": "hasData", "path": "routes" },
+        { "type": "notEmpty", "path": "routes.0.partner" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartnerRoutes"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "meld.getCountryDefaults",
+      "group": "meld",
+      "title": "Get what to suggest",
+      "summary": "The currency and the payment methods to suggest first in a country.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "meld",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "country", "title": "Country", "type": "text", "default": "US" }
+      ],
+      "highlights": ["currencyCode", "paymentMethods"],
+      "checks": [
+        { "type": "equals", "path": "currencyCode", "value": "USD" },
+        { "type": "hasData", "path": "paymentMethods" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.ramps.meld.getNetworkPartnerCountryDefaults"],
+      "source": { "ios": "PortalSDK/MeldAPI.swift", "android": "portalsdk/MeldApi.kt" },
+      "screen": "generic"
+    },
+    {
       "id": "hypernative.scanTransactions",
       "group": "hypernative",
       "title": "Scan transactions",
@@ -3829,6 +4446,56 @@
         "yield.getPositions",
         "yield.exit",
         "yield.manage"
+      ]
+    },
+    {
+      "id": "J5",
+      "title": "J5 Noah in and out",
+      "suites": ["full"],
+      "account": "normal",
+      "useCases": [
+        "noah.getPaymentMethods",
+        "noah.initiatePayin",
+        "noah.simulatePayin",
+        "noah.getPayoutQuote",
+        "noah.initiatePayout"
+      ]
+    },
+    {
+      "id": "J15",
+      "title": "J15 What Noah pays out",
+      "suites": ["full"],
+      "account": "normal",
+      "useCases": [
+        "noah.getPayoutCountries",
+        "noah.getPayoutChannels",
+        "noah.getPayoutChannelForm"
+      ]
+    },
+    {
+      "id": "J6",
+      "title": "J6 Buy crypto with Meld",
+      "suites": ["assisted"],
+      "account": "normal",
+      "useCases": [
+        "wallet.create",
+        "meld.createCustomer",
+        "meld.searchCustomer",
+        "meld.getQuote",
+        "meld.openWidget",
+        "meld.getTransactionBySession",
+        "meld.searchTransactions",
+        "meld.getTransaction"
+      ]
+    },
+    {
+      "id": "J16",
+      "title": "J16 Meld customer",
+      "suites": ["full"],
+      "account": "normal",
+      "useCases": [
+        "meld.createCustomer",
+        "meld.searchCustomer"
       ]
     }
   ]

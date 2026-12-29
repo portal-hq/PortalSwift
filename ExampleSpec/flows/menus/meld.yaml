@@ -1,0 +1,37 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-meld
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.meld" }, direction: DOWN }
+- tapOn: { id: "group.meld" }
+- scrollUntilVisible: { element: { id: "usecase.meld.buyFlow.row" }, direction: DOWN }
+- tapOn: { id: "usecase.meld.buyFlow.row" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.buyFlow.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.meld.buyFlow.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.meld.buyFlow.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.createCustomer.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.searchCustomer.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.getQuote.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.createWidget.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.openWidget.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.getTransactionBySession.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.searchTransactions.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.getTransaction.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.getCountries.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.getCurrencies.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.getFiatLimits.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.getKycLimits.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.getPartners.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.getPaymentMethods.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.getRoutes.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.meld.getCountryDefaults.row" }, direction: DOWN }
+- takeScreenshot: menu-meld
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.meld" }, direction: DOWN }

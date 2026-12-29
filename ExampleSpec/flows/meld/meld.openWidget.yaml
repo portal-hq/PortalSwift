@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: meld.openWidget
+---
+- launchApp:
+    arguments:
+      pe.open: "meld.openWidget"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.meld.openWidget.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.meld.openWidget.run" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.openWidget.done" }, timeout: 920000 }
+- takeScreenshot: meld.openWidget
+- assertVisible: { id: "usecase.meld.openWidget.passed" }

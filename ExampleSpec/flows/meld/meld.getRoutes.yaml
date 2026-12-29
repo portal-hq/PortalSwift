@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: meld.getRoutes
+---
+- launchApp:
+    arguments:
+      pe.open: "meld.getRoutes"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.meld.getRoutes.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.meld.getRoutes.run" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getRoutes.done" }, timeout: 50000 }
+- takeScreenshot: meld.getRoutes
+- assertVisible: { id: "usecase.meld.getRoutes.passed" }

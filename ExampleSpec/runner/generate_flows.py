@@ -72,7 +72,8 @@ def use_case_flow(use_case):
 
 
 def journey_flow(journey, spec):
-    start = "skip-sign-in" if journey["account"] == "none" else "sign-up"
+    prepared = "sign-in" if spec.role_of_journey(journey) else "sign-up"
+    start = "skip-sign-in" if journey["account"] == "none" else prepared
     steps = f"- runFlow: ../shared/{start}.yaml\n"
     # Home stays where it was left, so a group above the last one is found by scrolling up.
     order = [group["id"] for section in spec.catalog["sections"] for group in section["groups"]]
@@ -93,7 +94,9 @@ def menu_flow(group, use_cases):
     """Opens the first use case before it goes through the list, because a row that is scrolled back
     into view can stay half under the header, where a tap misses it."""
     first = use_cases[0]["id"]
-    steps = f"- launchApp:\n    arguments:\n{SDK_OPTIONS}" + find(f"group.{group}") + tap(f"group.{group}")
+    # A tap that comes while the app still opens is lost.
+    steps = f"- launchApp:\n    arguments:\n{SDK_OPTIONS}- waitForAnimationToEnd: {{ timeout: 10000 }}\n"
+    steps += find(f"group.{group}") + tap(f"group.{group}")
     steps += find(f"usecase.{first}.row") + tap(f"usecase.{first}.row")
     steps += wait_for(f"usecase.{first}.idle", 60) + f'- assertVisible: {{ id: "usecase.{first}.run" }}\n'
     steps += tap("nav.back")

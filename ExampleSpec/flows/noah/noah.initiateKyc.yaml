@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: noah.initiateKyc
+---
+- launchApp:
+    arguments:
+      pe.open: "noah.initiateKyc"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiateKyc.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.noah.initiateKyc.run" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiateKyc.done" }, timeout: 920000 }
+- takeScreenshot: noah.initiateKyc
+- assertVisible: { id: "usecase.noah.initiateKyc.passed" }

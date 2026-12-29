@@ -7,6 +7,7 @@ name: menu-send
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.send" }, direction: DOWN }
 - tapOn: { id: "group.send" }
 - scrollUntilVisible: { element: { id: "usecase.send.receiveTestnet.row" }, direction: DOWN }

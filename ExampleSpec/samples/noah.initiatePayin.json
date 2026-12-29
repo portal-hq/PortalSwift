@@ -1,0 +1,9 @@
+{
+  "madeUp": true,
+  "payinId": "i1",
+  "bankDetails": {
+    "paymentMethodId": "p1",
+    "accountNumber": "123",
+    "bankName": "Bank"
+  }
+}

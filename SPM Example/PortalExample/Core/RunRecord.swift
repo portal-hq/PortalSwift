@@ -92,4 +92,9 @@ struct RunRecord: Codable, Identifiable {
   /// What went wrong around the run without changing its outcome, like a blocked main thread.
   let warnings: [String]
   let config: ConfigSnapshot
+
+  /// The fields of the result again. A sensitive one has dots for its value.
+  var result: ResultTree? {
+    json.flatMap { try? JSONSerialization.jsonObject(with: Data($0.hidden.utf8)) }.map { ResultTree($0) }
+  }
 }

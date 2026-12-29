@@ -157,4 +157,12 @@ extension CatalogEntry {
     }
     return nil
   }
+
+  /// Why it can't run yet: a value that another use case gives is missing.
+  func missingResult(in inputs: [String: String]) -> String? {
+    self.inputs.lazy.compactMap { input in
+      guard let source = input.from, (inputs[input.name] ?? "").isEmpty else { return nil }
+      return "Run \(source.useCase) first, or enter a value for \(input.title)"
+    }.first
+  }
 }

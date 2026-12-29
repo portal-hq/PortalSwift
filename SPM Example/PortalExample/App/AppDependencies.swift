@@ -95,7 +95,7 @@ final class AppDependencies {
         lines: { @MainActor [connection] in
           await log.entries().filter { $0.source == .sdk && $0.date >= connection.connectedAt }.map(\.message.hidden)
         }
-      ), zeroXKey: configuration(.production, .portalManaged).zeroXKey, memory: ActionMemory(store: defaults), reviews: reviews) + clientAuthUseCases(
+      ), zeroXKey: configuration(.production, .portalManaged).zeroXKey, memory: ActionMemory(store: defaults), reviews: reviews, pages: SafariPages { [connection] in connection.window }) + clientAuthUseCases(
         auth: clientAuth, flow: portalSignIn, accounts: session, wallet: WalletAPI(connection: connection),
         redirectURL: { configuration(settings.options.environment, settings.options.backupMode).clientAuth.redirectUrl },
         openBrowser: { await UIApplication.shared.open($0) }
@@ -111,7 +111,11 @@ final class AppDependencies {
       runner: runner,
       session: session,
       appState: appState,
-      inputs: { try spec.defaultInputs(for: $0, environment: settings.options.environment, username: session.signIn?.name) },
+      inputs: { [runner] in
+        try spec.defaultInputs(
+          for: $0, environment: settings.options.environment, username: session.signIn?.name, earlier: runner.earlierResult
+        )
+      },
       config: config,
       log: log
     )
@@ -132,7 +136,7 @@ final class AppDependencies {
   /// Every use case that needs a signed-in user. The catalog says where each one appears.
   static func useCases(
     _ connection: PortalConnection, server: CipherTextStoring & EjectPermitting, sdkOptions: SDKOptionsInUse, zeroXKey: String?,
-    memory: ActionMemory, reviews: ActionReviews
+    memory: ActionMemory, reviews: ActionReviews, pages: PartnerPages
   ) -> [UseCase] {
     let wallet = WalletAPI(connection: connection)
     let signing = SigningAPI(connection: connection)
@@ -173,6 +177,8 @@ final class AppDependencies {
       + zeroXUseCases(ZeroXAPI(connection: connection, apiKey: zeroXKey), transactions)
       + perpsUseCases(PerpsAPI(connection: connection), memory: memory, reviews: reviews)
       + borrowUseCases(BorrowAPI(connection: connection), memory: memory, reviews: reviews)
+      + noahUseCases(NoahAPI(connection: connection), pages: pages)
+      + meldUseCases(MeldAPI(connection: connection), pages: pages)
       + [sdkOptions]
       + Drill.all
   }
@@ -317,7 +323,7 @@ extension AppDependencies {
   func useCase(_ id: String, inputs changes: [String: String] = [:]) -> UseCaseViewModel? {
     guard let entry = spec.catalog.entry(id) else { return nil }
     var defaults = (try? spec.defaultInputs(
-      for: entry, environment: settings.options.environment, username: session.signIn?.name
+      for: entry, environment: settings.options.environment, username: session.signIn?.name, earlier: runner.earlierResult
     )) ?? [:]
     // The runner can pass more than this use case asks for.
     if id == launch.screenToOpen { defaults.merge(launch.inputs.filter { defaults[$0.key] != nil }) { $1 } }

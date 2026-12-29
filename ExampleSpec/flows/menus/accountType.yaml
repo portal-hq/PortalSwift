@@ -7,6 +7,7 @@ name: menu-accountType
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.accountType" }, direction: DOWN }
 - tapOn: { id: "group.accountType" }
 - scrollUntilVisible: { element: { id: "usecase.accountType.getStatus.row" }, direction: DOWN }

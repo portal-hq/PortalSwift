@@ -95,12 +95,15 @@ final class Masker: @unchecked Sendable {
     "clientApiKey", "apiKey", "x-api-key", "authorization", "clientSessionToken", "accessToken", "refreshToken",
     "idToken", "userJwt", "totpLink", "secret", "password", "cipherText", "privateKey", "encryptionKey",
     "decryptionKey", "share", "orgShare", "signingShare", "backupShare", "dkgResult", "username", "email",
-    "redirectUrl"
+    "redirectUrl", "widgetUrl", "hostedUrl"
   ]
 
   /// `token` is a credential in one place and an asset in another. A symbol like `USDC`, an EVM
   /// address or an object with fields of its own is an asset.
   private static let asset = #"(?:0x[0-9a-fA-F]{40}|[A-Za-z0-9.]{1,12}|[\{\[]+)"#
+
+  /// A field with no value, or with fields of its own, has nothing to hide itself.
+  private static let nothing = #"(?:null|nil|[\{\[\]]+)"#
 
   /// A signing share is made of numbers this long. Amounts are shorter. Hex data can have as many
   /// digits in a row, so only a whole number counts.
@@ -118,7 +121,7 @@ final class Masker: @unchecked Sendable {
     let start = "(?<![A-Za-z0-9_-])"
     return try? NSRegularExpression(
       pattern: #"(\#(shareNumber))|(\#(cipherText))|\bBearer\s+([^\s"'\\,]+)"#
-        + #"|\#(start)(?:\#(names))\#(isField)(?:(?:Bearer|Basic)\s+)?(?:\\*"((?:[^"\\]|\\[^"])*)|([^\s"\\,}\)]+))"#
+        + #"|\#(start)(?:\#(names))\#(isField)(?:(?:Bearer|Basic)\s+)?(?:\\*"((?:[^"\\]|\\[^"])*)|(?!\#(nothing)(?:[\s"\\,}\)]|$))([^\s"\\,}\)]+))"#
         + #"|\#(start)token\#(isField)\\*"?(?!\#(asset)(?:[\s"\\,}\)]|$))([^\s"\\,}\)]+)"#,
       options: .caseInsensitive
     )

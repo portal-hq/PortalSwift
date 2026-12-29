@@ -1,0 +1,10 @@
+{
+  "madeUp": true,
+  "paymentMethods": [
+    {
+      "id": "p1",
+      "paymentMethodCategory": "Bank",
+      "country": "US"
+    }
+  ]
+}

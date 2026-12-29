@@ -366,17 +366,21 @@ extension AppState {
 }
 
 extension ConfigSnapshot {
-  static let sample = ConfigSnapshot(
-    options: AppOptions(),
-    signIn: "demoUser",
-    isAccountAbstracted: false,
-    user: MaskedText(parts: [.init(text: "ada-lovelace", isSensitive: true)]),
-    build: BuildInfo(
-      sdkVersion: "1", sdkCommit: "c", sdkBranch: "b", sdkHasUncommittedChanges: false,
-      sdkSource: "local", buildType: "debug", appBuild: "1"
-    ),
-    device: DeviceInfo(id: "udid", name: "iPhone", model: "iPhone", osVersion: "26")
-  )
+  static let sample = sample(user: MaskedText(parts: [.init(text: "ada-lovelace", isSensitive: true)]))
+
+  static func sample(user: MaskedText) -> ConfigSnapshot {
+    ConfigSnapshot(
+      options: AppOptions(),
+      signIn: "demoUser",
+      isAccountAbstracted: false,
+      user: user,
+      build: BuildInfo(
+        sdkVersion: "1", sdkCommit: "c", sdkBranch: "b", sdkHasUncommittedChanges: false,
+        sdkSource: "local", buildType: "debug", appBuild: "1"
+      ),
+      device: DeviceInfo(id: "udid", name: "iPhone", model: "iPhone", osVersion: "26")
+    )
+  }
 }
 
 extension RunRecord {

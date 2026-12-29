@@ -196,6 +196,28 @@ final class UseCaseRunnerTests: XCTestCase {
     XCTAssertEqual(record.inputs, ["to": "0x1"])
   }
 
+  /// A list can pick what the next use case reads, but only the list of the same user.
+  func testAnInputCanComeFromAnEarlierResult() async throws {
+    let from = #"{ "useCase": "test.case", "path": "items.0.id" }"#
+    let entry = try CatalogEntry.sample(inputs: "[{ \"name\": \"itemId\", \"title\": \"Item\", \"type\": \"text\", \"from\": \(from) }]")
+    let source = try XCTUnwrap(entry.inputs.first?.from)
+    var user = "ada"
+    let runner = UseCaseRunner(
+      useCases: [FakeUseCase { _ in UseCaseOutput(["items": [["id": "a1"], ["id": "a2"]]]) }], journal: RunJournal(folder: folder),
+      masker: masker, log: log, appState: { .ready }, config: { [masker] in .sample(user: masker.mask(user)) }
+    )
+    let early = try await record(runner, entry)
+    XCTAssertEqual(early.outcome, .notRun)
+    XCTAssertEqual(early.reason?.hidden, "Run test.case first, or enter a value for Item")
+    XCTAssertNil(runner.earlierResult(source))
+
+    let typed = try await record(runner, entry, inputs: ["itemId": "typed"])
+    XCTAssertEqual(typed.outcome, .passed)
+    XCTAssertEqual(runner.earlierResult(source), "a1")
+    user = "grace"
+    XCTAssertNil(runner.earlierResult(source))
+  }
+
   func testLabelsReadLikeWords() {
     XCTAssertEqual("transactionHash".asLabel, "Transaction hash")
     XCTAssertEqual("chainId".asLabel, "Chain ID")

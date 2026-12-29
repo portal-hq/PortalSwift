@@ -38,6 +38,13 @@ final class SuiteRunnerTests: XCTestCase {
     XCTAssertTrue(parts[2].entries.allSatisfy { $0.role == "read" })
   }
 
+  /// The whole journey needs the user that one of its use cases needs.
+  func testAJourneyNeedsTheUserOfItsUseCases() throws {
+    let journeys = try ExampleSpec(bundle: .main).catalog.parts(of: .full).filter(\.isJourney)
+    XCTAssertEqual(journeys.filter { $0.role != nil }.map(\.title), ["J5 Noah in and out"])
+    XCTAssertEqual(journeys.first { $0.title == "J5 Noah in and out" }?.role, "noah")
+  }
+
   func testFullAlsoRunsQuickAndFundsTheUserThatSpends() throws {
     let part = try XCTUnwrap(ExampleSpec(bundle: .main).catalog.parts(of: .full).first { $0.title == "Normal account" })
     let ids = part.entries.map(\.id)

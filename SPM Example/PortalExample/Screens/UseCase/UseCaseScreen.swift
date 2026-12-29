@@ -100,7 +100,10 @@ struct UseCaseScreen<Extra: View>: View {
     case .json:
       JSONInputRow(label: input.title, text: value)
     case .text, .secret, .address, .amount:
-      TextInputRow(label: input.title, text: value, isSecret: input.type == .secret, isCode: [.address, .amount].contains(input.type))
+      TextInputRow(
+        label: input.title, text: value, placeholder: input.from.map { "From \($0.useCase)" } ?? input.title,
+        isSecret: input.type == .secret, isCode: [.address, .amount].contains(input.type)
+      )
     }
   }
 

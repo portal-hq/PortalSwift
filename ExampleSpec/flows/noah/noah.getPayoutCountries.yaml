@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: noah.getPayoutCountries
+---
+- launchApp:
+    arguments:
+      pe.open: "noah.getPayoutCountries"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutCountries.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.noah.getPayoutCountries.run" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutCountries.done" }, timeout: 50000 }
+- takeScreenshot: noah.getPayoutCountries
+- assertVisible: { id: "usecase.noah.getPayoutCountries.passed" }

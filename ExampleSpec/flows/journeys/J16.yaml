@@ -1,0 +1,31 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: journey-J16
+---
+- runFlow: ../shared/sign-up.yaml
+
+# 1. Create a customer
+- scrollUntilVisible: { element: { id: "group.meld" }, direction: DOWN }
+- tapOn: { id: "group.meld" }
+- scrollUntilVisible: { element: { id: "usecase.meld.createCustomer.row" }, direction: DOWN }
+- tapOn: { id: "usecase.meld.createCustomer.row" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.createCustomer.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.meld.createCustomer.run" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.createCustomer.done" }, timeout: 80000 }
+- takeScreenshot: 01-meld.createCustomer
+- assertVisible: { id: "usecase.meld.createCustomer.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 2. Search the customer
+- scrollUntilVisible: { element: { id: "group.meld" }, direction: DOWN }
+- tapOn: { id: "group.meld" }
+- scrollUntilVisible: { element: { id: "usecase.meld.searchCustomer.row" }, direction: DOWN }
+- tapOn: { id: "usecase.meld.searchCustomer.row" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.searchCustomer.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.meld.searchCustomer.run" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.searchCustomer.done" }, timeout: 50000 }
+- takeScreenshot: 02-meld.searchCustomer
+- assertVisible: { id: "usecase.meld.searchCustomer.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

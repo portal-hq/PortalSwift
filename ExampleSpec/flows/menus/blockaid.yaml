@@ -7,6 +7,7 @@ name: menu-blockaid
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.blockaid" }, direction: DOWN }
 - tapOn: { id: "group.blockaid" }
 - scrollUntilVisible: { element: { id: "usecase.blockaid.scanEvmTx.row" }, direction: DOWN }

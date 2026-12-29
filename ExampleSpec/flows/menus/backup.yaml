@@ -7,6 +7,7 @@ name: menu-backup
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }
 - tapOn: { id: "group.backup" }
 - scrollUntilVisible: { element: { id: "usecase.backup.password.backup.row" }, direction: DOWN }

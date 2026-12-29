@@ -7,6 +7,7 @@ name: menu-provider
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.provider" }, direction: DOWN }
 - tapOn: { id: "group.provider" }
 - scrollUntilVisible: { element: { id: "usecase.provider.rpcBatch.row" }, direction: DOWN }

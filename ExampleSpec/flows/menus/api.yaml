@@ -7,6 +7,7 @@ name: menu-api
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.api" }, direction: DOWN }
 - tapOn: { id: "group.api" }
 - scrollUntilVisible: { element: { id: "usecase.api.getBalances.row" }, direction: DOWN }

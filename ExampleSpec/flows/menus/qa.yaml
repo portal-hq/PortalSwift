@@ -7,6 +7,7 @@ name: menu-qa
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.qa" }, direction: DOWN }
 - tapOn: { id: "group.qa" }
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.brokenCall.row" }, direction: DOWN }

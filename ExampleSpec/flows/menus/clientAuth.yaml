@@ -7,6 +7,7 @@ name: menu-clientAuth
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- waitForAnimationToEnd: { timeout: 10000 }
 - scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }
 - tapOn: { id: "group.clientAuth" }
 - scrollUntilVisible: { element: { id: "usecase.clientAuth.getMethods.row" }, direction: DOWN }

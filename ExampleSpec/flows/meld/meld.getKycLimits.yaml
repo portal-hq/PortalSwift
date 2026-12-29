@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: meld.getKycLimits
+---
+- launchApp:
+    arguments:
+      pe.open: "meld.getKycLimits"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.meld.getKycLimits.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.meld.getKycLimits.run" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getKycLimits.done" }, timeout: 50000 }
+- takeScreenshot: meld.getKycLimits
+- assertVisible: { id: "usecase.meld.getKycLimits.passed" }

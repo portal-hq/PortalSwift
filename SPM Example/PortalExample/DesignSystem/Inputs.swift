@@ -69,6 +69,8 @@ struct SearchField: View {
 struct TextInputRow: View {
   let label: String
   @Binding var text: String
+  /// Shown while it is empty. `nil` for the label.
+  var placeholder: String?
   var isSecret = false
   var isCode = false
   @FocusState private var isFocused: Bool
@@ -79,11 +81,12 @@ struct TextInputRow: View {
       Text(label).font(PortalFont.row).foregroundColor(PortalColor.muted).accessibilityHidden(true)
       Group {
         if isSecret {
-          SecureField(label, text: $text)
+          SecureField(placeholder ?? label, text: $text)
         } else {
-          TextField(label, text: $text)
+          TextField(placeholder ?? label, text: $text)
         }
       }
+      .accessibilityLabel(label)
       .font(isCode ? PortalFont.code : PortalFont.row)
       .foregroundColor(PortalColor.ink)
       .multilineTextAlignment(.trailing)

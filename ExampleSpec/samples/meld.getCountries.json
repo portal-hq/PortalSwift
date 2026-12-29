@@ -1,0 +1,10 @@
+{
+  "countries": [
+    {
+      "countryCode": "AD",
+      "name": "Andorra",
+      "flag": "https://cdn.meld.io/images-country/AD/flag.svg",
+      "subdivisions": []
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: meld.getCountries
+---
+- launchApp:
+    arguments:
+      pe.open: "meld.getCountries"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.meld.getCountries.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.meld.getCountries.run" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getCountries.done" }, timeout: 50000 }
+- takeScreenshot: meld.getCountries
+- assertVisible: { id: "usecase.meld.getCountries.passed" }

@@ -70,9 +70,17 @@ final class UseCaseRunner: UseCaseRunning {
 
   var isBusy: Bool { active != nil }
 
+  /// What another use case returned the last time it passed. A value of another user is no use to
+  /// this one.
+  func earlierResult(_ source: CatalogEntry.Input.Source) -> String? {
+    let user = config().user
+    let record = records.last { $0.useCaseID == source.useCase && $0.outcome == .passed && $0.config.user == user }
+    return record?.result?[source.path]?.leafText
+  }
+
   func start(_ entry: CatalogEntry, inputs: [String: String]) -> RunProgress {
     let progress = RunProgress(useCaseID: entry.id)
-    let reason = active == nil ? entry.lockReason(in: appState()) : "Another use case is running"
+    let reason = active == nil ? entry.lockReason(in: appState()) ?? entry.missingResult(in: inputs) : "Another use case is running"
     guard reason == nil, let useCase = useCases[entry.id] else {
       let ending = Ending(outcome: .notRun, reason: reason ?? "This use case has no code yet")
       // This line doesn't belong to the run that may be going on.

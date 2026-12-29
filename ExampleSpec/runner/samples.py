@@ -18,6 +18,8 @@ from spec import FOLDER, Spec
 
 ID = re.compile(r"c[a-z0-9]{24}")
 MOST_FIELDS = 12
+# These name our own account at a partner. The samples are public.
+LEFT_OUT = ("accountId", "externalId", "externalCustomerId", "externalSessionId")
 
 
 def shortened(value, used, texts=None, path=""):
@@ -26,7 +28,7 @@ def shortened(value, used, texts=None, path=""):
     list of objects, the first one with that text is enough."""
     texts = texts or {}
     if isinstance(value, dict):
-        names = list(value)
+        names = [name for name in value if name not in LEFT_OUT]
         if len(names) > MOST_FIELDS:
             first = names[:3]
             names = [name for name in names if name in first or any(one.startswith(f"{path}{name}") for one in used)]

@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: meld.getQuote
+---
+- launchApp:
+    arguments:
+      pe.open: "meld.getQuote"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.meld.getQuote.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.meld.getQuote.run" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getQuote.done" }, timeout: 80000 }
+- takeScreenshot: meld.getQuote
+- assertVisible: { id: "usecase.meld.getQuote.passed" }

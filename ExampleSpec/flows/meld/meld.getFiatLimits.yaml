@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: meld.getFiatLimits
+---
+- launchApp:
+    arguments:
+      pe.open: "meld.getFiatLimits"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.meld.getFiatLimits.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.meld.getFiatLimits.run" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getFiatLimits.done" }, timeout: 50000 }
+- takeScreenshot: meld.getFiatLimits
+- assertVisible: { id: "usecase.meld.getFiatLimits.passed" }

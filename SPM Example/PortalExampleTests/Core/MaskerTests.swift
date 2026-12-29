@@ -50,6 +50,7 @@ final class MaskerTests: XCTestCase {
     let texts = [
       "0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be on eip155:10143",
       #"{"backupSharePairId":"abc","tokenAddress":"0x1","sharePrice":"2"}"#,
+      #"{"email":null,"password" : null }"#, #"{"secret":{"id":"1"},"share":[]}"#,
       // The data of a contract call, which can be mostly zeros.
       "0x51945447" + String(repeating: "0", count: 128) + " and " + String(repeating: "0", count: 70) + "ff"
     ]

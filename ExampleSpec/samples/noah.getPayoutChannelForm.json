@@ -1,0 +1,155 @@
+{
+  "formSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+      "AccountHolderAddress": {
+        "properties": {
+          "city": {
+            "maxLength": 35,
+            "minLength": 1,
+            "title": "City",
+            "type": "string"
+          },
+          "countryCode": {
+            "oneOf": [
+              {
+                "const": "AF",
+                "title": "Afghanistan",
+                "type": "string",
+                "x-symbol": "🇦🇫"
+              }
+            ],
+            "title": "Country",
+            "type": "string"
+          },
+          "line1": {
+            "maxLength": 70,
+            "minLength": 3,
+            "title": "Address",
+            "type": "string"
+          },
+          "postalCode": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Postal code",
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 35,
+            "minLength": 1,
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line1"
+        ],
+        "title": "Account holder address",
+        "type": "object"
+      },
+      "AccountHolderName": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "AccountHolderType": {
+                  "const": "Individual"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "Name": {
+                  "properties": {
+                    "FirstName": {
+                      "errorMessage": "First name must be between 1 and 22 characters",
+                      "maxLength": 22,
+                      "minLength": 1,
+                      "title": "First name",
+                      "type": "string"
+                    },
+                    "LastName": {
+                      "errorMessage": "Last name must be between 1 and 22 characters",
+                      "maxLength": 22,
+                      "minLength": 1,
+                      "title": "Last name",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "FirstName"
+                  ],
+                  "title": "Full name",
+                  "type": "object",
+                  "x-total-max-length": 45,
+                  "x-validation-message": "Combined first and last name must not exceed 45 characters"
+                }
+              },
+              "required": [
+                "Name"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "AccountHolderType": {
+            "enum": [
+              "Individual"
+            ],
+            "title": "Account holder type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "AccountHolderType"
+        ],
+        "title": "Account holder name",
+        "type": "object"
+      },
+      "BankDetails": {
+        "properties": {
+          "AccountNumber": {
+            "maxLength": 34,
+            "minLength": 1,
+            "title": "Account number",
+            "type": "string"
+          },
+          "AccountType": {
+            "enum": [
+              "Checking"
+            ],
+            "title": "Account type",
+            "type": "string"
+          },
+          "RoutingNumber": {
+            "maxLength": 9,
+            "minLength": 9,
+            "title": "Routing number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "AccountNumber"
+        ],
+        "title": "Bank details",
+        "type": "object"
+      },
+      "Reference": {
+        "description": "This reference will appear on the beneficiary's bank statement",
+        "errorMessage": "Reference must be at most 140 characters",
+        "maxLength": 140,
+        "minLength": 0,
+        "pattern": "^[\\x20-\\x7E]*$",
+        "title": "Reference",
+        "type": "string"
+      }
+    },
+    "required": [
+      "AccountHolderName"
+    ],
+    "type": "object"
+  },
+  "formMetadata": {
+    "contentHash": "5015b19b248a91abd09513aa6a292569490b9c5e6374f4bf0756dbcb53e82f5e"
+  }
+}

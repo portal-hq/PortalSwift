@@ -21,6 +21,10 @@ class SampleTests(unittest.TestCase):
         names = [{"id": "aave"}, {"id": "compound"}, {"id": "morpho"}, {"id": "euler"}]
         self.assertEqual(samples.shortened({"names": names}, {"names"}, {"names": "morpho"}), {"names": [names[0], names[2]]})
 
+    def test_our_own_account_at_a_partner_is_left_out(self):
+        customer = {"id": "1", "accountId": "ours", "externalId": "ours"}
+        self.assertEqual(samples.shortened({"customers": [customer]}, set()), {"customers": [{"id": "1"}]})
+
 
 if __name__ == "__main__":
     unittest.main()

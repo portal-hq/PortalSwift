@@ -139,6 +139,12 @@
           "type": { "enum": ["text", "secret", "address", "amount", "network", "choice", "json"] },
           "default": { "type": "string" },
           "startsEmpty": { "enum": [true] },
+          "from": {
+            "type": "object",
+            "required": ["useCase", "path"],
+            "additionalProperties": false,
+            "properties": { "useCase": { "type": "string" }, "path": { "type": "string" } }
+          },
           "choices": { "type": "array", "items": { "type": "string" } }
         }
       }

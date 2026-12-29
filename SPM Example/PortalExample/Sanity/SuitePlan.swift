@@ -32,9 +32,10 @@ extension Catalog {
   /// a normal account, some a smart one and some a prepared user, so they are split between users.
   func parts(of suite: Suite) -> [SuitePart] {
     let journeys = journeys.filter { $0.suites.contains(suite) && $0.platforms?.contains("ios") != false }.map {
-      SuitePart(
+      let entries = $0.useCases.compactMap(entry)
+      return SuitePart(
         title: $0.title, isAccountAbstracted: $0.account == .smart, needsSignUp: $0.account != .none,
-        needsTwoUsers: $0.account == .pair, settings: $0.settings, entries: $0.useCases.compactMap(entry), isJourney: true
+        role: entries.lazy.compactMap(\.role).first, needsTwoUsers: $0.account == .pair, settings: $0.settings, entries: entries, isJourney: true
       )
     }
     let all = useCases.filter { !suite.included.isDisjoint(with: $0.suites) && $0.platforms == .available }

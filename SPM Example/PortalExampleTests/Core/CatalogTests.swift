@@ -28,7 +28,7 @@ final class CatalogTests: XCTestCase {
     let available = try spec.get().catalog.useCases.filter { $0.platforms == .available }.map(\.id)
     let withCode = AppDependencies.useCases(
       PortalConnection(), server: CipherTextStore { throw NotSignedIn() }, sdkOptions: SDKOptionsInUse(options: { AppOptions() }, lines: { [] }),
-      zeroXKey: nil, memory: ActionMemory(store: .standard), reviews: ActionReviews { true }
+      zeroXKey: nil, memory: ActionMemory(store: .standard), reviews: ActionReviews { true }, pages: SafariPages { nil }
     ) + clientAuthUseCases(
       auth: FakeClientAuth(), flow: ClientAuthFlow(), accounts: FakeSignIns(calls: Calls()), wallet: FakeWalletCalls(),
       redirectURL: { "" }, openBrowser: { _ in false }
@@ -85,12 +85,32 @@ final class CatalogTests: XCTestCase {
     }
   }
 
+  /// A value from another use case is there only after that one ran, so both are tested in a journey.
+  func testAnInputThatComesFromAnotherUseCaseIsTestedAfterIt() throws {
+    let catalog = try spec.get().catalog
+    let bundle = Bundle(for: Self.self)
+    for entry in catalog.useCases {
+      for source in entry.inputs.compactMap(\.from) {
+        XCTAssertEqual(entry.suites, [], entry.id)
+        let journeys = catalog.journeys.filter { $0.useCases.contains(entry.id) }
+        XCTAssertFalse(journeys.isEmpty, entry.id)
+        for journey in journeys {
+          let earlier = journey.useCases.prefix { $0 != entry.id }
+          XCTAssertTrue(earlier.contains(source.useCase), "\(journey.id) runs \(entry.id) without \(source.useCase)")
+        }
+        let url = try XCTUnwrap(bundle.url(forResource: source.useCase, withExtension: "json", subdirectory: "samples"), source.useCase)
+        let sample = try ResultTree(JSONSerialization.jsonObject(with: Data(contentsOf: url)))
+        XCTAssertNotNil(sample[source.path]?.leafText, "\(source.useCase) has no \(source.path)")
+      }
+    }
+  }
+
   func testEveryDefaultInputHasAValue() throws {
     let spec = try spec.get()
     for environment in PortalEnvironment.allCases {
       for entry in spec.catalog.useCases {
         let inputs = try spec.defaultInputs(for: entry, environment: environment)
-        for input in entry.inputs where input.type != .secret && input.startsEmpty != true {
+        for input in entry.inputs where input.type != .secret && input.startsEmpty != true && input.from == nil {
           XCTAssertFalse((inputs[input.name] ?? "").isEmpty, "\(entry.id).\(input.name) on \(environment)")
         }
         for input in entry.inputs where input.type == .network {
