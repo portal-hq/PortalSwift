@@ -8,7 +8,8 @@ import subprocess
 from pathlib import Path
 
 # [Failed] signing.personalSign (20s) (Assertion is false: id: … is visible)
-RESULT = re.compile(r"^\[(Passed|Failed)\] (.+?) \((?:\d+m ?)?\d+s\)(?: \((.*)\))?\s*$")
+# A round minute has no seconds: (1m).
+RESULT = re.compile(r"^\[(Passed|Failed)\] (.+?) \((?:\d+[hms] ?)+\)(?: \((.*)\))?\s*$")
 
 HIDDEN = "••••••••"
 

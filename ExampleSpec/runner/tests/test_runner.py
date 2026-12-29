@@ -21,7 +21,7 @@ import report
 import samples
 import sanity
 from app_session import AppSession
-from spec import Spec
+from spec import Part, Spec
 
 
 def record(id, outcome="passed", reason=None):
@@ -71,6 +71,8 @@ class MaestroTests(unittest.TestCase):
     def test_reads_the_result_of_each_flow(self):
         self.assertEqual(maestro.result("[Passed] wallet.create (8s)\n"), ("wallet.create", None))
         self.assertEqual(maestro.result("[Passed] journey-smoke (1m 8s)"), ("journey-smoke", None))
+        self.assertEqual(maestro.result("[Passed] journey-J15 (1m)"), ("journey-J15", None))
+        self.assertEqual(maestro.result("[Failed] journey-B1 (2m) (x)"), ("journey-B1", "x"))
         self.assertEqual(maestro.result("[Failed] a (20s) (Assertion is false: id: x (y))"), ("a", "Assertion is false: id: x (y)"))
         self.assertEqual(maestro.result("[Failed] a (20s)"), ("a", "The test failed"))
         self.assertIsNone(maestro.result("Waiting for flows to complete..."))
@@ -192,6 +194,29 @@ class SpecTests(unittest.TestCase):
             (part,) = self.spec.parts("selftest", platform)
             self.assertFalse(part.needs_user or part.needs_settings)
             self.assertEqual({use_case["id"] for use_case in part.use_cases}, set(sanity.DRILLS))
+
+
+class PartsTests(unittest.TestCase):
+    PARTS = [Part(name, "normal", [{"id": f"{name}.case"}]) for name in ("a", "b", "c")]
+
+    @staticmethod
+    def run_all_but(broken):
+        def run(part):
+            if part.title == broken:
+                raise maestro.MaestroError("Maestro ran no flow:\nits last lines")
+            return [report.Case(use_case["id"], part.title, "passed") for use_case in part.use_cases]
+
+        return run
+
+    def test_the_others_run_when_maestro_breaks_in_one(self):
+        cases = sanity.run_parts(self.PARTS, self.run_all_but("b"))
+        self.assertEqual([case.outcome for case in cases], ["passed", "notRun", "passed"])
+        self.assertEqual(cases[1].reason, "Maestro ran no flow")
+        self.assertNotEqual(sanity.exit_code(cases), 0)
+
+    def test_nothing_goes_on_when_maestro_never_worked(self):
+        with self.assertRaises(maestro.MaestroError):
+            sanity.run_parts(self.PARTS, self.run_all_but("a"))
 
 
 class SettingsTests(unittest.TestCase):

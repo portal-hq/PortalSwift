@@ -253,11 +253,26 @@ def run_suite(options):
     if options.suite == "mainnet":
         cases, money = mainnet.run(parts, spec, device, options, folder)
     else:
-        cases = [case for part in parts for case in run_part(part, spec, device, options, password, folder)]
+        cases = run_parts(parts, lambda part: run_part(part, spec, device, options, password, folder))
     write_report(folder, options.suite, cases, device, options, began, started, money)
     if options.suite == "selftest":
         return 0 if drills_are_right(cases) else 1, folder
     return exit_code(cases), folder
+
+
+def run_parts(parts, run):
+    """Runs the parts in order. When Maestro or the device breaks in one, the others still run and the report
+    is still written. When nothing ran before it, nothing will, so the error goes up."""
+    cases = []
+    for part in parts:
+        try:
+            cases += run(part)
+        except (DeviceError, maestro.MaestroError) as error:
+            if not cases:
+                raise
+            print(error)
+            cases += [report.Case(use_case["id"], part.title, "notRun", str(error).splitlines()[0].rstrip(":")) for use_case in part.use_cases]
+    return cases
 
 
 def exit_code(cases):
