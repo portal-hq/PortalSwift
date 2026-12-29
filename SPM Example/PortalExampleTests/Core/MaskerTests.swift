@@ -60,11 +60,14 @@ final class MaskerTests: XCTestCase {
 
   /// `token` names a credential in one API and an asset in another.
   func testTellsAnAssetFromACredential() {
-    let assets = [#"{"token":"USDC","amount":"1"}"#, #"{"token":"0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be"}"#, "token=USDC"]
+    let assets = [
+      #"{"token":"USDC","amount":"1"}"#, #"{"token":"0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be"}"#, "token=USDC",
+      #"{"token":{"symbol":"USDC"}}"#, #"{ "token" : [ { "symbol": "USDC" } ] }"#
+    ]
     for text in assets {
       XCTAssertEqual(masker.mask(text).hidden, text)
     }
-    let credentials = [#"{"token":"Made0Up1Token2For3Tests-Ab4Cd5Ef6"}"#, "auth?token=Made0Up1Token2For3Tests-Ab4Cd5Ef6", #"{"token":"USDC-but-longer"}"#]
+    let credentials = [#"{"token":"Made0Up1Token2For3Tests-Ab4Cd5Ef6"}"#, #"{"token":{"accessToken":"Made0Up1"}}"#, "auth?token=Made0Up1Token2For3Tests-Ab4Cd5Ef6", #"{"token":"USDC-but-longer"}"#]
     for text in credentials {
       XCTAssertTrue(masker.mask(text).hidden.contains(MaskedText.dots), text)
     }

@@ -98,9 +98,9 @@ final class Masker: @unchecked Sendable {
     "redirectUrl"
   ]
 
-  /// `token` is a credential in one place and an asset in another. A symbol like `USDC` or an EVM
-  /// address is an asset.
-  private static let asset = #"(?:0x[0-9a-fA-F]{40}|[A-Za-z0-9.]{1,12})"#
+  /// `token` is a credential in one place and an asset in another. A symbol like `USDC`, an EVM
+  /// address or an object with fields of its own is an asset.
+  private static let asset = #"(?:0x[0-9a-fA-F]{40}|[A-Za-z0-9.]{1,12}|[\{\[]+)"#
 
   /// A signing share is made of numbers this long. Amounts are shorter. Hex data can have as many
   /// digits in a row, so only a whole number counts.
