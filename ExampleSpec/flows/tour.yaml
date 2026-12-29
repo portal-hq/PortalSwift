@@ -80,12 +80,14 @@ name: tour
 # A failure, and the run behind it
 - scrollUntilVisible: { element: { id: "group.qa" }, direction: DOWN }
 - tapOn: { id: "group.qa" }
+- scrollUntilVisible: { element: { id: "usecase.qa.drill.wrongResult.row" }, direction: DOWN }
 - tapOn: { id: "usecase.qa.drill.wrongResult.row" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.idle" }, timeout: 10000 }
 - tapOn: { id: "usecase.qa.drill.wrongResult.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.done" }, timeout: 30000 }
 - takeScreenshot: 17-use-case-failed
 - tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.qa.drill.wrongResult.row" }, direction: DOWN }
 - tapOn: { id: "usecase.qa.drill.wrongResult.row" }
 - tapOn: { id: "usecase.qa.drill.wrongResult.lastRun" }
 - extendedWaitUntil: { visible: { id: "run.result" }, timeout: 10000 }
@@ -118,17 +120,66 @@ name: tour
 - takeScreenshot: 24-settings-end
 - tapOn: { id: "nav.back" }
 
+# The screens that only some use cases have
+- launchApp: { arguments: { pe.open: "clientAuth", pe.askBeforeSigning: "off" } }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.sendMagicLink.run" }, timeout: 60000 }
+- takeScreenshot: 25-client-auth
+- launchApp: { arguments: { pe.open: "dapp.browser", pe.inputs: "url=https://example.com", pe.askBeforeSigning: "off" } }
+- extendedWaitUntil: { visible: { id: "usecase.dapp.browser.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.dapp.browser.run" }
+- extendedWaitUntil: { visible: { id: "web.loaded" }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 26-web-page
+- tapOn: { id: "web.done" }
+- extendedWaitUntil: { visible: { id: "usecase.dapp.browser.done" }, timeout: 60000 }
+- launchApp: { arguments: { pe.open: "perps.anyAction", pe.askBeforeSigning: "off" } }
+- extendedWaitUntil: { visible: { id: "usecase.perps.anyAction.idle" }, timeout: 60000 }
+- extendedWaitUntil: { visible: { id: "builder.preset", enabled: true }, timeout: 60000 }
+- takeScreenshot: 27-action-builder
+
+# The sheets that ask first. Real funds are never sent: this only cancels, and the wallet is empty
+- launchApp: { arguments: { pe.open: "lifi.tradeAsset", pe.confirmRealFunds: "on", pe.askBeforeSigning: "off" } }
+- extendedWaitUntil: { visible: { id: "usecase.lifi.tradeAsset.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.lifi.tradeAsset.run" }
+- extendedWaitUntil: { visible: { id: "sheet.confirm.cancel" }, timeout: 120000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 28-real-funds
+- tapOn: { id: "sheet.confirm.cancel" }
+- launchApp: { arguments: { pe.open: "qa.approval.approve", pe.askBeforeSigning: "off" } }
+- extendedWaitUntil: { visible: { id: "usecase.qa.approval.approve.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.approval.approve.run" }
+- extendedWaitUntil: { visible: { id: "sheet.sign.approve" }, timeout: 60000 }
+- takeScreenshot: 29-signing-approval
+- tapOn: { id: "sheet.sign.approve" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.approval.approve.done" }, timeout: 80000 }
+
+# The keys of an ejected wallet, still hidden. This user is new and used only here
+- launchApp: { arguments: { pe.open: "eject.password.ethereum", pe.askBeforeSigning: "off" } }
+- extendedWaitUntil: { visible: { id: "usecase.eject.password.ethereum.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.eject.password.ethereum.run" }
+- extendedWaitUntil: { visible: { id: "sheet.password.input" }, timeout: 10000 }
+- tapOn: { id: "sheet.password.input" }
+- inputText: "${PASSWORD}"
+- tapOn: { id: "sheet.password.continue" }
+- extendedWaitUntil: { visible: { id: "usecase.eject.password.ethereum.done" }, timeout: 260000 }
+- scrollUntilVisible: { element: { id: "usecase.eject.password.ethereum.keys" }, direction: DOWN }
+- tapOn: { id: "usecase.eject.password.ethereum.keys" }
+- extendedWaitUntil: { visible: { id: "sheet.key.done" }, timeout: 10000 }
+- takeScreenshot: 30-private-keys
+- tapOn: { id: "sheet.key.done" }
+- tapOn: { id: "nav.back" }
+
 # A suite, stopped after its first case
 - scrollUntilVisible: { element: { id: "group.sanity" }, direction: DOWN }
 - tapOn: { id: "group.sanity" }
-- takeScreenshot: 25-sanity
+- takeScreenshot: 31-sanity
 - tapOn: { id: "sanity.start" }
 - extendedWaitUntil: { visible: { id: "sheet.signOut.continue" }, timeout: 10000 }
-- takeScreenshot: 26-sanity-asks
+- takeScreenshot: 32-sanity-asks
 - tapOn: { id: "sheet.signOut.continue" }
 - extendedWaitUntil: { visible: { id: "sanity.running" }, timeout: 30000 }
-- takeScreenshot: 27-sanity-running
+- takeScreenshot: 33-sanity-running
 - scrollUntilVisible: { element: { id: "sanity.stop" }, direction: DOWN }
 - tapOn: { id: "sanity.stop" }
 - extendedWaitUntil: { visible: { id: "sanity.done" }, timeout: 260000 }
-- takeScreenshot: 28-sanity-report
+- takeScreenshot: 34-sanity-report
