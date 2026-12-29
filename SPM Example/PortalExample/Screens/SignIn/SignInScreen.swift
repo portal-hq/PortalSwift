@@ -51,9 +51,8 @@ struct SignInScreen: View {
       }
       .disabled(!model.canSubmit)
 
-      Button("Sign in with Portal (not available yet)") {}
+      Button("Sign in with Portal") { model.signInWithPortal() }
         .buttonStyle(SecondaryButtonStyle())
-        .disabled(true)
         .accessibilityIdentifier("signin.clientAuth")
       Button("Skip for now") { model.skip() }
         .buttonStyle(LinkButtonStyle())

@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: clientAuth.unsolicitedRedirect
+---
+- launchApp:
+    arguments:
+      pe.open: "clientAuth.unsolicitedRedirect"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.unsolicitedRedirect.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.unsolicitedRedirect.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.unsolicitedRedirect.done" }, timeout: 50000 }
+- takeScreenshot: clientAuth.unsolicitedRedirect
+- assertVisible: { id: "usecase.clientAuth.unsolicitedRedirect.passed" }

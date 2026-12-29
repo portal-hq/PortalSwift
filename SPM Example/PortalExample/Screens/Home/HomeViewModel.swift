@@ -81,6 +81,7 @@ final class HomeViewModel: ObservableObject {
     case .logs: router.isShowingLogs = true
     case .sanity: router.open(.sanity)
     case .settings: router.open(.settings)
+    case .clientAuth: router.open(.clientAuth)
     case nil: router.open(.group(row.id))
     }
   }
@@ -93,16 +94,20 @@ final class HomeViewModel: ObservableObject {
   }
 
   private func row(for group: Catalog.Group) -> Row {
-    if let screen = group.screen {
-      return Row(id: group.id, title: group.title, detail: "", isAvailable: true, isOpen: true, screen: screen)
-    }
     let entries = catalog.entries(in: group.id)
     guard !entries.isEmpty else {
-      return Row(id: group.id, title: group.title, detail: "Not available yet", isAvailable: false, isOpen: false)
+      // A tool of the app itself has a screen and no use cases.
+      let isTool = group.screen != nil
+      return Row(
+        id: group.id, title: group.title, detail: isTool ? "" : "Not available yet", isAvailable: isTool, isOpen: isTool, screen: group.screen
+      )
     }
     let reasons = entries.compactMap { $0.lockReason(in: state) }
     let isLocked = reasons.count == entries.count
-    return Row(id: group.id, title: group.title, detail: isLocked ? reasons[0] : "\(entries.count)", isAvailable: true, isOpen: !isLocked)
+    return Row(
+      id: group.id, title: group.title, detail: isLocked ? reasons[0] : "\(entries.count)", isAvailable: true, isOpen: !isLocked,
+      screen: group.screen
+    )
   }
 
   /// A group matches by its own name, or by the name of something in it.

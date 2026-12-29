@@ -1,0 +1,8 @@
+{
+  "madeUp": true,
+  "signedIn": true,
+  "needsCode": false,
+  "endUserId": "user-1",
+  "clientId": "client-1",
+  "ethereum": "0x1111111111111111111111111111111111111111"
+}

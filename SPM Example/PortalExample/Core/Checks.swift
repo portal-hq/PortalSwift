@@ -39,7 +39,7 @@ extension CheckSpec {
 
   func evaluate(_ result: ResultTree) throws -> CheckResult {
     guard let kind = Kind(rawValue: type) else { throw InvalidCheck(reason: "unknown type \(type)") }
-    let path = path?.ios ?? ""
+    let path = path?.wrappedValue ?? ""
     guard let actual = result[path] else { throw InvalidCheck(reason: "the result has no field \(path)") }
 
     switch kind {

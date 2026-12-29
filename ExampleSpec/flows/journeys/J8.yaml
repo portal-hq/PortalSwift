@@ -1,0 +1,83 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: journey-J8
+---
+- runFlow: ../shared/skip-sign-in.yaml
+
+# 1. Send magic link
+- scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }
+- tapOn: { id: "group.clientAuth" }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.sendMagicLink.row" }, direction: DOWN }
+- tapOn: { id: "usecase.clientAuth.sendMagicLink.row" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.sendMagicLink.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.sendMagicLink.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.sendMagicLink.done" }, timeout: 80000 }
+- takeScreenshot: 01-clientAuth.sendMagicLink
+- assertVisible: { id: "usecase.clientAuth.sendMagicLink.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 2. Confirm magic link
+- scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }
+- tapOn: { id: "group.clientAuth" }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.confirmMagicLink.row" }, direction: DOWN }
+- tapOn: { id: "usecase.clientAuth.confirmMagicLink.row" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.confirmMagicLink.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.confirmMagicLink.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.confirmMagicLink.done" }, timeout: 620000 }
+- takeScreenshot: 02-clientAuth.confirmMagicLink
+- assertVisible: { id: "usecase.clientAuth.confirmMagicLink.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 3. Verify the TOTP code
+- scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }
+- tapOn: { id: "group.clientAuth" }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.totp.verify.row" }, direction: DOWN }
+- tapOn: { id: "usecase.clientAuth.totp.verify.row" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.totp.verify.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.totp.verify.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.totp.verify.done" }, timeout: 260000 }
+- takeScreenshot: 03-clientAuth.totp.verify
+- assertVisible: { id: "usecase.clientAuth.totp.verify.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 4. Personal sign
+- scrollUntilVisible: { element: { id: "group.signing" }, direction: UP }
+- tapOn: { id: "group.signing" }
+- scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
+- tapOn: { id: "usecase.signing.personalSign.row" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.signing.personalSign.run" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.done" }, timeout: 80000 }
+- takeScreenshot: 04-signing.personalSign
+- assertVisible: { id: "usecase.signing.personalSign.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 5. Restore the session
+- scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }
+- tapOn: { id: "group.clientAuth" }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.restoreSession.row" }, direction: DOWN }
+- tapOn: { id: "usecase.clientAuth.restoreSession.row" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.restoreSession.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.restoreSession.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.restoreSession.done" }, timeout: 50000 }
+- takeScreenshot: 05-clientAuth.restoreSession
+- assertVisible: { id: "usecase.clientAuth.restoreSession.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 6. Sign out of Portal
+- scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }
+- tapOn: { id: "group.clientAuth" }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.clearSession.row" }, direction: DOWN }
+- tapOn: { id: "usecase.clientAuth.clearSession.row" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.clearSession.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.clearSession.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.clearSession.done" }, timeout: 50000 }
+- takeScreenshot: 06-clientAuth.clearSession
+- assertVisible: { id: "usecase.clientAuth.clearSession.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

@@ -33,9 +33,7 @@ final class ActivityLog {
     follow(router.$root.combineLatest(router.$path, router.$isShowingLogs).map(Self.screen).removeDuplicates()) { [weak self] in
       self?.write("Screen: \($0)")
     }
-    follow(session.$signIn.map { $0?.user }.removeDuplicates()) { [weak self] user in
-      self?.write(user.map { "Signed in. username: \($0.username), client ID: \($0.clientId)" } ?? "Signed out")
-    }
+    follow(session.$signIn.map(Self.account).removeDuplicates()) { [weak self] in self?.write($0) }
     follow(connection.$wallet.filter(\.isLoaded)) { [weak self] in self?.walletLoaded($0) }
     watchTheScene()
   }
@@ -55,6 +53,12 @@ final class ActivityLog {
     if !changed.isEmpty { write("Options: " + changed.joined(separator: ", ")) }
   }
 
+  private static func account(_ user: SignedInUser?) -> String {
+    guard let user else { return "Signed out" }
+    let client = user.clientID.map { ", client ID: \($0)" } ?? ""
+    return "Signed in\(user.isPortalUser ? " with Portal" : ""). username: \(user.name)\(client)"
+  }
+
   private static func screen(_ root: AppRouter.Root, _ path: [Route], _ isShowingLogs: Bool) -> String {
     if isShowingLogs { return "Logs" }
     switch path.last {
@@ -66,6 +70,7 @@ final class ActivityLog {
     case .suiteRun: return "a suite"
     case .wallet: return "Wallet"
     case .settings: return "Settings"
+    case .clientAuth: return "Portal sign-in"
     case nil: return root == .signIn ? "Sign in" : "Home"
     }
   }

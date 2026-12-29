@@ -14,6 +14,8 @@ final class SessionStoreTests: XCTestCase {
   private let storage = FakeStorage()
   private let connection = FakeConnection()
   private let masker = Masker()
+  private let auth = FakeClientAuth()
+  private let log = FakeLog()
   private var settings: AppSettings!
 
   override func setUp() async throws {
@@ -24,7 +26,7 @@ final class SessionStoreTests: XCTestCase {
 
   private func session(_ backend: FakeBackend = FakeBackend()) -> SessionStore {
     SessionStore(
-      settings: settings, connection: connection, storage: storage, masker: masker,
+      settings: settings, connection: connection, storage: storage, portalAuth: auth, masker: masker, log: log,
       config: { AppConfig(environment: $0, backupMode: $1, buildValues: [:]) },
       backend: { _ in backend }
     )
@@ -35,7 +37,8 @@ final class SessionStoreTests: XCTestCase {
     let session = session()
     try await session.signIn(username: "ada")
 
-    XCTAssertEqual(session.signIn?.user, .sample)
+    XCTAssertEqual(session.signIn?.name, "ada")
+    XCTAssertEqual(session.signIn?.exchangeUserID, "42")
     XCTAssertEqual(connection.credentials, [.apiKey("client-key-123456")])
     XCTAssertEqual(connection.setups.first?.hosts, .of(.staging))
     XCTAssertEqual(storage.saved?.environment, .staging)
@@ -66,7 +69,7 @@ final class SessionStoreTests: XCTestCase {
     let session = session()
     try session.restore()
 
-    XCTAssertEqual(session.signIn?.user, .sample)
+    XCTAssertEqual(session.signIn?.name, "ada")
     XCTAssertEqual(settings.options.environment, .staging)
     XCTAssertEqual(settings.options.backupMode, .selfManaged)
   }
@@ -82,7 +85,7 @@ final class SessionStoreTests: XCTestCase {
     XCTAssertEqual(connection.setups.map(\.options.usePresignatures), [false, true])
     XCTAssertEqual(connection.setups.last?.options.useEnclave, true)
     XCTAssertEqual(connection.credentials.last, .apiKey("client-key-123456"))
-    XCTAssertEqual(session.signIn?.user, .sample)
+    XCTAssertEqual(session.signIn?.name, "ada")
   }
 
   func testSignOutForgetsTheUser() async throws {
@@ -93,6 +96,74 @@ final class SessionStoreTests: XCTestCase {
     XCTAssertNil(session.signIn)
     XCTAssertNil(storage.saved)
     XCTAssertEqual(connection.disconnects, 1)
+  }
+
+  // MARK: - Signing in with Portal
+
+  func testAPortalSessionTakesThePlaceOfAnAPIKey() async throws {
+    settings.set(\.backupMode, to: .selfManaged)
+    let session = session()
+    let user = FakeSession()
+    let account = try await session.signIn(with: user)
+
+    XCTAssertEqual(connection.credentials, [.session(user)])
+    XCTAssertTrue(session.isPortalUser)
+    XCTAssertEqual(session.signIn?.clientID, "client")
+    XCTAssertEqual(account, PortalAccount(clientID: "client", isAccountAbstracted: false, ethereum: "0x1", needsRegistration: true))
+    XCTAssertEqual(masker.mask("Bearer-less session-token-123").hidden, "Bearer-less ••••••••")
+    XCTAssertNil(storage.saved, "The SDK keeps the session itself")
+
+    try await session.registerPortalUser(account)
+    XCTAssertEqual(session.signIn?.exchangeUserID, "42 for user-1 with session-token-123")
+  }
+
+  /// Each backup mode has an auth environment of its own.
+  func testKeysOfTheOtherBackupModeSignNobodyIn() async throws {
+    settings.set(\.backupMode, to: .selfManaged)
+    connection.isPortalManaged = true
+    let session = session()
+    do {
+      _ = try await session.signIn(with: FakeSession())
+      XCTFail("Expected an error")
+    } catch {
+      XCTAssertTrue(error is WrongAuthEnvironment)
+      XCTAssertNil(session.signIn)
+      XCTAssertEqual(connection.disconnects, 1)
+    }
+  }
+
+  func testASavedSessionComesBackAtLaunch() async throws {
+    settings.set(\.backupMode, to: .selfManaged)
+    let session = session()
+    await session.restorePortalUser()
+    XCTAssertNil(session.signIn)
+
+    auth.saved = FakeSession()
+    await session.restorePortalUser()
+    XCTAssertTrue(session.isPortalUser)
+    for await user in session.$signIn.values where user?.exchangeUserID != nil { break }
+  }
+
+  /// Without a network the user stays signed in, and the log says what is missing.
+  func testASavedSessionComesBackWithoutANetwork() async throws {
+    auth.saved = FakeSession()
+    connection.problem = URLError(.notConnectedToInternet)
+    let session = session()
+    await session.restorePortalUser()
+    while log.lines.isEmpty { await Task.yield() }
+    XCTAssertTrue(session.isPortalUser)
+    XCTAssertTrue(log.texts[0].hasPrefix("Couldn't load the account."), log.texts[0])
+  }
+
+  func testSigningOutOfPortalEndsTheSession() async throws {
+    settings.set(\.backupMode, to: .selfManaged)
+    auth.saved = FakeSession()
+    let session = session()
+    _ = try await session.signIn(with: FakeSession())
+    try await session.signOutOfPortal()
+    XCTAssertNil(session.signIn)
+    XCTAssertNil(auth.saved)
+    XCTAssertEqual(connection.clearedSessions, 1)
   }
 
   /// Uses the real Keychain, which only answers an app that is signed.

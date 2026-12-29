@@ -17,12 +17,12 @@ struct Catalog: Decodable {
   }
 
   struct Group: Decodable, Identifiable, Hashable {
-    /// The tools of the app itself.
-    enum Screen: String, Decodable { case sanity, logs, settings }
+    /// The tools of the app itself, and the groups that have a screen of their own.
+    enum Screen: String, Decodable { case sanity, logs, settings, clientAuth }
 
     let id: String
     let title: String
-    /// The screen this group opens. `nil` for a group of use cases.
+    /// The screen this group opens. `nil` for the one that lists its use cases.
     let screen: Screen?
   }
 
@@ -56,7 +56,8 @@ enum Suite: String, Decodable {
 
 /// Use cases that run in order with one user, each one building on those before it.
 struct Journey: Decodable, Identifiable {
-  enum Account: String, Decodable { case normal, smart }
+  /// `none` for a journey that signs in itself.
+  enum Account: String, Decodable { case normal, smart, none }
 
   /// The SDK options it runs with.
   struct Settings: Decodable, Equatable {
@@ -90,6 +91,8 @@ struct CatalogEntry: Decodable, Identifiable {
     let type: Kind
     let `default`: String?
     let choices: [String]?
+    /// True for a value that only the person can give, so it has no default.
+    let startsEmpty: Bool?
     var id: String { name }
   }
 
@@ -100,14 +103,15 @@ struct CatalogEntry: Decodable, Identifiable {
   let shape: Shape
   let risk: Risk
   let requires: [Requirement]
-  let inputs: [Input]
+  /// A provider's sign-in page can open inside an iOS app, so some inputs exist on one platform only.
+  @PerPlatform var inputs: [Input]
   let highlights: [String]
   let checks: [CheckSpec]
   /// The suites that run it on its own. A journey names its use cases itself.
   let suites: [Suite]
-  let platforms: PerPlatform<Availability>
-  let sdkCalls: PerPlatform<[String]>
-  let source: PerPlatform<String>
+  @PerPlatform var platforms: Availability
+  @PerPlatform var sdkCalls: [String]
+  @PerPlatform var source: String
   let timeoutSeconds: Double?
   /// The outside company it depends on. `nil` for Portal's own features.
   let partner: String?
@@ -119,17 +123,18 @@ struct CatalogEntry: Decodable, Identifiable {
 }
 
 /// A value the two apps don't share. Written as `{ "ios": …, "android": … }`, or as one value
-/// when it is the same on both.
+/// when it is the same on both. This is the one for iOS.
+@propertyWrapper
 struct PerPlatform<Value: Decodable>: Decodable {
-  let ios: Value
+  let wrappedValue: Value
 
   private enum CodingKeys: String, CodingKey { case ios }
 
   init(from decoder: Decoder) throws {
     if let shared = try? decoder.singleValueContainer().decode(Value.self) {
-      ios = shared
+      wrappedValue = shared
     } else {
-      ios = try decoder.container(keyedBy: CodingKeys.self).decode(Value.self, forKey: .ios)
+      wrappedValue = try decoder.container(keyedBy: CodingKeys.self).decode(Value.self, forKey: .ios)
     }
   }
 }

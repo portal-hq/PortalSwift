@@ -12,7 +12,9 @@ from generate_flows import FLOWS
 
 # What the flows call the settings of a journey.
 SETTINGS = {"enclave": "ENCLAVE", "presignatures": "PRESIGNATURES", "preGeneratedWallet": "PRE_GENERATED_WALLET"}
-SIGN_UP, SIGN_IN = "shared/sign-up.yaml", "shared/sign-in.yaml"
+SIGN_UP, SIGN_IN, SKIP_SIGN_IN = "shared/sign-up.yaml", "shared/sign-in.yaml", "shared/skip-sign-in.yaml"
+# Without this one the others make no sense.
+START = {Path(flow).stem: flow for flow in (SIGN_UP, SIGN_IN, SKIP_SIGN_IN)}
 
 
 def now():
@@ -81,7 +83,7 @@ class AppSession:
         started = now()
         values = flow_values(self.device, self.options, self.username, self.password, self.account)
         values |= {SETTINGS[name]: on_or_off(value) for name, value in (self.settings or {}).items()} | more
-        needed = Path(flows[0]).stem if flows[0] in (SIGN_UP, SIGN_IN) else None
+        needed = Path(flows[0]).stem if flows[0] in START.values() else None
         with tempfile.TemporaryDirectory() as output:
             errors = maestro.run(self.device, [FLOWS / flow for flow in flows], values, Path(output), needed)
             if self.pictures:

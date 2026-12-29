@@ -23,7 +23,10 @@ struct UseCaseScreen: View {
     AppScreen(title: model.groupTitle) {
       BackButton()
     } pinned: {
-      statusStrip
+      RunStatusStrip(
+        id: id, record: model.record, startedAt: model.startedAt, steps: model.steps.count,
+        idleText: model.lockReason ?? "Ready", isLoading: model.state.isLoading
+      )
     } content: {
       ScreenTitle(title: model.entry.title, subtitle: model.entry.summary)
       requirements
@@ -56,41 +59,6 @@ struct UseCaseScreen: View {
     .sheet(isPresented: $isShowingKeys) { PrivateKeySheet(keys: model.ejectedKeys) }
     .sheet(item: $model.missingSecret) { input in
       PasswordSheet { model.run(with: $0, for: input) }
-    }
-  }
-
-  // MARK: - Status
-
-  /// Tests wait for `done` and then look for `passed`, so these IDs are the app's promise to them.
-  @ViewBuilder private var statusStrip: some View {
-    if let record = model.record {
-      StatusStrip(
-        tone: record.outcome.tone,
-        text: record.outcome.title,
-        detail: [checkCount(record), record.outcome == .notRun ? nil : record.duration.asSeconds].compactMap { $0 }.joined(separator: " · "),
-        textID: "\(id).\(record.outcome.rawValue)"
-      )
-      .accessibilityIdentifier("\(id).done")
-    } else if let startedAt = model.startedAt {
-      TimelineView(.periodic(from: startedAt, by: 1)) { timeline in
-        let seconds = "\(max(0, Int(timeline.date.timeIntervalSince(startedAt)))) s"
-        StatusStrip(tone: .running, text: "Running", detail: model.steps.isEmpty ? seconds : "Step \(model.steps.count) · \(seconds)")
-      }
-      .accessibilityIdentifier("\(id).running")
-    } else if model.state.isLoading {
-      StatusStrip(tone: .neutral, text: "Loading the wallet")
-        .accessibilityIdentifier("\(id).loading")
-    } else {
-      StatusStrip(tone: .neutral, text: model.lockReason ?? "Ready")
-        .accessibilityIdentifier("\(id).idle")
-    }
-  }
-
-  private func checkCount(_ record: RunRecord) -> String? {
-    switch record.checks.count {
-    case 0: return nil
-    case 1: return "1 check"
-    default: return "\(record.checks.count) checks"
     }
   }
 
@@ -165,11 +133,11 @@ struct UseCaseScreen: View {
 
   private var source: some View {
     Card {
-      ForEach(model.entry.sdkCalls.ios, id: \.self) { call in
+      ForEach(model.entry.sdkCalls, id: \.self) { call in
         KeyValueRow(label: "SDK call", value: call, isCode: true)
         RowDivider()
       }
-      KeyValueRow(label: "Source file", value: model.entry.source.ios, isCode: true)
+      KeyValueRow(label: "Source file", value: model.entry.source, isCode: true)
     }
   }
 }

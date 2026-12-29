@@ -64,6 +64,22 @@ final class RunContext {
     }
   }
 
+  /// A step in which the app waits for the person. Stop ends it at once, because it may never end
+  /// by itself.
+  func wait<Value: Sendable>(_ name: String, _ work: @escaping @Sendable () async throws -> Value) async throws -> Value {
+    try await step(name) {
+      let waiting = Task { try await work() }
+      let stop = progress.$isStopRequested.sink { if $0 { waiting.cancel() } }
+      defer { stop.cancel() }
+      do {
+        return try await withTaskCancellationHandler { try await waiting.value } onCancel: { waiting.cancel() }
+      } catch {
+        if progress.isStopRequested { throw StoppedByUser() }
+        throw error
+      }
+    }
+  }
+
   /// Runs steps that don't depend on each other. All of them run, and one failure fails the use
   /// case at the end.
   func each(_ steps: [(name: String, work: () async throws -> Void)]) async throws {

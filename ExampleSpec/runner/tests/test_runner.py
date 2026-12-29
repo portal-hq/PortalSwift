@@ -145,10 +145,23 @@ class SpecTests(unittest.TestCase):
         self.assertIn('{ id: "group.qa" }, direction: DOWN', flow)
         self.assertIn('{ id: "group.backup" }, direction: UP', flow)
 
+    def test_a_use_case_that_signs_in_starts_signed_out(self):
+        (part,) = self.spec.parts("full", "ios", ["clientAuth.cancelSignIn"])
+        self.assertEqual((part.account, part.needs_user, [u["id"] for u in part.use_cases]), ("none", False, ["clientAuth.cancelSignIn"]))
+        journey = self.spec.parts("assisted", "ios", ["J12"])[0]
+        self.assertFalse(journey.needs_user)
+        flow = generate_flows.flows(self.spec)["journeys/J12.yaml"]
+        self.assertIn("skip-sign-in.yaml", flow)
+        self.assertNotIn("sign-up.yaml", flow)
+
+    def test_what_only_needs_the_keys_of_the_app_needs_no_user(self):
+        (part,) = self.spec.parts("full", "ios", ["clientAuth.getMethods"])
+        self.assertEqual((part.needs_user, part.needs_settings, len(part.use_cases)), (False, True, 1))
+
     def test_the_drills_need_no_user(self):
         for platform in devices.DEVICES:
             (part,) = self.spec.parts("selftest", platform)
-            self.assertFalse(part.needs_user)
+            self.assertFalse(part.needs_user or part.needs_settings)
             self.assertEqual({use_case["id"] for use_case in part.use_cases}, set(sanity.DRILLS))
 
 

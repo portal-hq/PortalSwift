@@ -9,6 +9,8 @@
 struct SuitePart {
   let title: String
   let isAccountAbstracted: Bool
+  /// False for a journey that signs in itself.
+  var needsSignUp = true
   /// The prepared test user that runs it. `nil` when a new user does.
   var role: String?
   /// The SDK options it runs with. `nil` for the ones that are set.
@@ -29,11 +31,11 @@ extension Catalog {
   func parts(of suite: Suite) -> [SuitePart] {
     let journeys = journeys.filter { $0.suites.contains(suite) && $0.platforms?.contains("ios") != false }.map {
       SuitePart(
-        title: $0.title, isAccountAbstracted: $0.account == .smart, settings: $0.settings,
+        title: $0.title, isAccountAbstracted: $0.account == .smart, needsSignUp: $0.account != .none, settings: $0.settings,
         entries: $0.useCases.compactMap(entry), isJourney: true
       )
     }
-    let all = useCases.filter { !suite.included.isDisjoint(with: $0.suites) && $0.platforms.ios == .available }
+    let all = useCases.filter { !suite.included.isDisjoint(with: $0.suites) && $0.platforms == .available }
     let prepared = Dictionary(grouping: all.filter { $0.role != nil }) { $0.role ?? "" }
     let alone = all.filter { $0.role == nil }
     let normal = alone.filter { !$0.requires.contains(.abstractedAccount) }

@@ -94,7 +94,8 @@ final class Masker: @unchecked Sendable {
   private static let fields = [
     "clientApiKey", "apiKey", "x-api-key", "authorization", "clientSessionToken", "accessToken", "refreshToken",
     "idToken", "userJwt", "totpLink", "secret", "password", "cipherText", "privateKey", "encryptionKey",
-    "decryptionKey", "share", "orgShare", "signingShare", "backupShare", "dkgResult", "username"
+    "decryptionKey", "share", "orgShare", "signingShare", "backupShare", "dkgResult", "username", "email",
+    "redirectUrl"
   ]
 
   /// `token` is a credential in one place and an asset in another. A symbol like `USDC` or an EVM

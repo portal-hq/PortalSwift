@@ -20,6 +20,8 @@ enum Route: Hashable {
   case suiteRun(UUID)
   case wallet
   case settings
+  /// Signing in with Portal itself.
+  case clientAuth
 }
 
 extension Route {
@@ -29,6 +31,7 @@ extension Route {
     case "wallet": self = .wallet
     case "sanity": self = .sanity
     case "settings": self = .settings
+    case "clientAuth": self = .clientAuth
     default: return nil
     }
   }

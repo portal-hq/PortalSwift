@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: clientAuth.google
+---
+- launchApp:
+    arguments:
+      pe.open: "clientAuth.google"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.google.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.google.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.google.done" }, timeout: 620000 }
+- takeScreenshot: clientAuth.google
+- assertVisible: { id: "usecase.clientAuth.google.passed" }

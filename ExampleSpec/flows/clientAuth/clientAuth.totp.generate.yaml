@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: clientAuth.totp.generate
+---
+- launchApp:
+    arguments:
+      pe.open: "clientAuth.totp.generate"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.totp.generate.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.totp.generate.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.totp.generate.done" }, timeout: 50000 }
+- takeScreenshot: clientAuth.totp.generate
+- assertVisible: { id: "usecase.clientAuth.totp.generate.passed" }

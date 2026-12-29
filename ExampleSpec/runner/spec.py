@@ -11,6 +11,8 @@ CREATE_WALLET = "wallet.create"
 FUND_WALLET = "send.fundWallet"
 # The suites whose use cases a suite runs on their own. Full runs all that Quick does, and more.
 INCLUDED = {"full": {"quick", "full"}}
+# What a use case can ask for although nobody is signed in.
+WITHOUT_USER = {"clientAuth", "signedOut"}
 
 
 @dataclass(frozen=True)
@@ -18,6 +20,7 @@ class Part:
     """The part of a suite that one user runs."""
 
     title: str
+    # "none" for one that starts signed out.
     account: str
     use_cases: list
     # The journey it is. In a journey the first use case that doesn't pass ends it.
@@ -28,8 +31,13 @@ class Part:
     settings: dict = None
 
     @property
-    def needs_user(self):
+    def needs_settings(self):
+        """False for a drill, which works in every environment."""
         return any(use_case["requires"] for use_case in self.use_cases)
+
+    @property
+    def needs_user(self):
+        return self.account != "none" and any(needs_user(use_case) for use_case in self.use_cases)
 
 
 class Spec:
@@ -55,13 +63,15 @@ class Spec:
         every = [u for u in self.use_cases.values() if suites & set(u["suites"]) and u["platforms"][platform] == "available"]
         if only:
             every = [u for u in self.use_cases.values() if u["platforms"][platform] == "available" and {u["id"], u["group"]} & set(only)]
-        alone = [u for u in every if not role_of(u)]
+        signed_out = [u for u in every if "signedOut" in u["requires"]]
+        alone = [u for u in every if not role_of(u) and u not in signed_out]
         smart = [u for u in alone if "aaClient" in u["requires"]]
         normal = [u for u in alone if u not in smart]
         users = [("Normal account", "normal", normal), ("Smart account", "smart", smart)]
         return (
             journeys
             + [Part(title, account, self._with_wallet(cases)) for title, account, cases in users if cases]
+            + ([Part("Signed out", "none", signed_out)] if signed_out else [])
             + [
                 Part(f"{role.capitalize()} user", "normal", [u for u in every if role_of(u) == role], role=role)
                 for role in sorted({role_of(u) for u in every} - {None})
@@ -70,7 +80,7 @@ class Spec:
 
     def _with_wallet(self, use_cases):
         """Each user starts without a wallet and without funds, so getting them comes first."""
-        if not any(use_case["requires"] for use_case in use_cases):
+        if not any(needs_user(use_case) for use_case in use_cases):
             return use_cases
         first = [CREATE_WALLET]
         if any(need.startswith("funds:") for use_case in use_cases for need in use_case["requires"]):
@@ -89,6 +99,16 @@ class Spec:
         for journey in self.catalog["journeys"]:
             found += [f"journey {journey['id']}: there is no use case {id}" for id in journey["useCases"] if id not in self.use_cases]
         return found
+
+
+def needs_user(use_case):
+    return bool(set(use_case["requires"]) - WITHOUT_USER)
+
+
+def fields_of(use_case):
+    """The inputs that it has on either platform."""
+    inputs = use_case["inputs"]
+    return [field for platform in inputs.values() for field in platform] if isinstance(inputs, dict) else inputs
 
 
 def role_of(use_case):

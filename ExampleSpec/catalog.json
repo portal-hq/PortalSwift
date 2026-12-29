@@ -37,6 +37,7 @@
     {
       "title": "Tools",
       "groups": [
+        { "id": "clientAuth", "title": "Client Auth", "screen": "clientAuth" },
         { "id": "dapp", "title": "dApp browser" },
         { "id": "qa", "title": "QA lab" },
         { "id": "sanity", "title": "Sanity", "screen": "sanity" },
@@ -1323,6 +1324,296 @@
       "screen": "generic"
     },
     {
+      "id": "clientAuth.getMethods",
+      "group": "clientAuth",
+      "title": "Get sign-in methods",
+      "summary": "Which ways to sign in are turned on.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["clientAuth"],
+      "inputs": [],
+      "highlights": ["allowedAuthMethods", "autoCreateWallet"],
+      "checks": [
+        { "type": "notEmpty", "path": "allowedAuthMethods" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["auth.getMethods"],
+      "source": {
+        "ios": "PortalSDK/ClientAuthAPI.swift",
+        "android": "portalsdk/ClientAuthApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "clientAuth.sendMagicLink",
+      "group": "clientAuth",
+      "title": "Send magic link",
+      "summary": "Emails a link that signs the user in.",
+      "shape": "single",
+      "risk": "assisted",
+      "timeoutSeconds": 60,
+      "requires": ["clientAuth", "signedOut"],
+      "inputs": [
+        { "name": "email", "title": "Email", "type": "text", "startsEmpty": true }
+      ],
+      "highlights": ["sentTo"],
+      "checks": [
+        { "type": "notEmpty", "path": "sentTo" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["auth.sendMagicLink"],
+      "source": {
+        "ios": "PortalSDK/ClientAuthAPI.swift",
+        "android": "portalsdk/ClientAuthApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "clientAuth.confirmMagicLink",
+      "group": "clientAuth",
+      "title": "Confirm magic link",
+      "summary": "Open the link from the email. The app asks if it's you, then signs you in.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 600,
+      "requires": ["clientAuth", "signedOut"],
+      "inputs": [
+        { "name": "redirectUrl", "title": "Link, or empty to wait for it", "type": "text", "startsEmpty": true }
+      ],
+      "highlights": ["signedIn", "needsCode", "endUserId", "ethereum"],
+      "checks": [
+        { "type": "notEmpty", "path": "endUserId" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["auth.parseRedirect", "auth.getMagicLinkDetails", "auth.confirmMagicLink"],
+      "source": {
+        "ios": "PortalSDK/ClientAuthAPI.swift",
+        "android": "portalsdk/ClientAuthApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "clientAuth.google",
+      "group": "clientAuth",
+      "title": "Sign in with Google",
+      "summary": "Opens Google's sign-in page, then signs the user in.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 600,
+      "requires": ["clientAuth", "signedOut"],
+      "inputs": {
+        "ios": [{ "name": "browser", "title": "Sign-in page", "type": "choice", "default": "In the app", "choices": ["In the app", "External browser"] }],
+        "android": []
+      },
+      "highlights": ["signedIn", "needsCode", "endUserId", "ethereum"],
+      "checks": [
+        { "type": "notEmpty", "path": "endUserId" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["auth.signInWithGoogle", "auth.loginWithGoogle"],
+        "android": ["auth.loginWithGoogle", "auth.completeOAuthLogin"]
+      },
+      "source": {
+        "ios": "PortalSDK/ClientAuthAPI.swift",
+        "android": "portalsdk/ClientAuthApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "clientAuth.apple",
+      "group": "clientAuth",
+      "title": "Sign in with Apple",
+      "summary": "Opens Apple's sign-in page, then signs the user in.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 600,
+      "requires": ["clientAuth", "signedOut"],
+      "inputs": {
+        "ios": [{ "name": "browser", "title": "Sign-in page", "type": "choice", "default": "In the app", "choices": ["In the app", "External browser"] }],
+        "android": []
+      },
+      "highlights": ["signedIn", "needsCode", "endUserId", "ethereum"],
+      "checks": [
+        { "type": "notEmpty", "path": "endUserId" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["auth.signInWithApple", "auth.loginWithApple"],
+        "android": ["auth.loginWithApple", "auth.completeOAuthLogin"]
+      },
+      "source": {
+        "ios": "PortalSDK/ClientAuthAPI.swift",
+        "android": "portalsdk/ClientAuthApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "clientAuth.completeRedirect",
+      "group": "clientAuth",
+      "title": "Complete redirect",
+      "summary": "Finishes a sign-in with the link that opened the app.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 600,
+      "requires": ["clientAuth", "signedOut"],
+      "inputs": [
+        { "name": "redirectUrl", "title": "Link, or empty to wait for it", "type": "text", "startsEmpty": true }
+      ],
+      "highlights": ["signedIn", "needsCode", "endUserId", "ethereum"],
+      "checks": [
+        { "type": "notEmpty", "path": "endUserId" }
+      ],
+      "suites": ["onDemand"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["auth.parseRedirect", "auth.completeOAuthLogin"],
+      "source": {
+        "ios": "PortalSDK/ClientAuthAPI.swift",
+        "android": "portalsdk/ClientAuthApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "clientAuth.unsolicitedRedirect",
+      "group": "clientAuth",
+      "title": "Try an unsolicited redirect",
+      "summary": "A redirect that nobody asked for has to sign nobody in.",
+      "shape": "flow",
+      "risk": "read",
+      "requires": ["clientAuth"],
+      "inputs": [],
+      "highlights": ["refusedBy"],
+      "checks": [
+        { "type": "notEmpty", "path": "refusedBy" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["auth.parseRedirect", "auth.completeOAuthLogin"],
+      "source": {
+        "ios": "PortalSDK/ClientAuthAPI.swift",
+        "android": "portalsdk/ClientAuthApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "clientAuth.cancelSignIn",
+      "group": "clientAuth",
+      "title": "Cancel the sign-in in progress",
+      "summary": "A sign-in with Google or Apple that is open in the browser no longer counts.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["clientAuth", "signedOut"],
+      "inputs": [],
+      "highlights": ["cancelled"],
+      "checks": [
+        { "type": "equals", "path": "cancelled", "value": "true" }
+      ],
+      "suites": ["onDemand"],
+      "platforms": { "ios": "available", "android": "later" },
+      "sdkCalls": ["auth.clearPersistedSession"],
+      "source": {
+        "ios": "PortalSDK/ClientAuthAPI.swift",
+        "android": "portalsdk/ClientAuthApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "clientAuth.totp.generate",
+      "group": "clientAuth",
+      "title": "Generate a TOTP code",
+      "summary": "Makes the code that an authenticator app would show.",
+      "shape": "single",
+      "risk": "read",
+      "requires": [],
+      "inputs": [
+        { "name": "secret", "title": "Secret or setup link", "type": "text", "default": "JBSWY3DPEHPK3PXP" }
+      ],
+      "highlights": ["code", "secondsRemaining"],
+      "checks": [
+        { "type": "matches", "path": "code", "value": "^\\d{6}$" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": [],
+      "source": {
+        "ios": "Auth/ClientAuth/TotpCodes.swift",
+        "android": "auth/clientauth/TotpCodes.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "clientAuth.totp.verify",
+      "group": "clientAuth",
+      "title": "Verify the TOTP code",
+      "summary": "The second step of a sign-in. Left empty, the app makes the code itself.",
+      "shape": "flow",
+      "risk": "assisted",
+      "timeoutSeconds": 240,
+      "requires": ["clientAuth", "signedOut"],
+      "inputs": [
+        { "name": "code", "title": "Code, or empty to make one", "type": "text", "startsEmpty": true }
+      ],
+      "highlights": ["signedIn", "endUserId", "ethereum"],
+      "checks": [
+        { "type": "equals", "path": "signedIn", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["auth.verifyTotp"],
+      "source": {
+        "ios": "PortalSDK/ClientAuthAPI.swift",
+        "android": "portalsdk/ClientAuthApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "clientAuth.restoreSession",
+      "group": "clientAuth",
+      "title": "Restore the session",
+      "summary": "Reads the session that the SDK saved, as the app does at launch.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["clientAuth"],
+      "inputs": [],
+      "highlights": ["found"],
+      "checks": [],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["auth.restoreSession"],
+      "source": {
+        "ios": "PortalSDK/ClientAuthAPI.swift",
+        "android": "portalsdk/ClientAuthApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "clientAuth.clearSession",
+      "group": "clientAuth",
+      "title": "Sign out of Portal",
+      "summary": "Ends the session and forgets it on this device.",
+      "shape": "flow",
+      "risk": "read",
+      "requires": ["clientAuthSession"],
+      "inputs": [],
+      "highlights": ["found"],
+      "checks": [
+        { "type": "equals", "path": "found", "value": "false" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.clearSession"],
+      "source": {
+        "ios": "PortalSDK/PortalConnection.swift",
+        "android": "portalsdk/PortalConnection.kt"
+      },
+      "screen": "generic"
+    },
+    {
       "id": "qa.drill.brokenCall",
       "group": "qa",
       "title": "Drill: broken call",
@@ -1642,6 +1933,42 @@
         "wallet.create",
         "backup.passkey.backup",
         "eject.passkey.all"
+      ]
+    },
+    {
+      "id": "J8",
+      "title": "J8 Sign in with a magic link",
+      "suites": ["assisted"],
+      "account": "none",
+      "useCases": [
+        "clientAuth.sendMagicLink",
+        "clientAuth.confirmMagicLink",
+        "clientAuth.totp.verify",
+        "signing.personalSign",
+        "clientAuth.restoreSession",
+        "clientAuth.clearSession"
+      ]
+    },
+    {
+      "id": "J12",
+      "title": "J12 Sign in with Google",
+      "suites": ["assisted"],
+      "account": "none",
+      "useCases": [
+        "clientAuth.google",
+        "clientAuth.restoreSession",
+        "clientAuth.clearSession"
+      ]
+    },
+    {
+      "id": "J13",
+      "title": "J13 Sign in with Apple",
+      "suites": ["assisted"],
+      "account": "none",
+      "useCases": [
+        "clientAuth.apple",
+        "clientAuth.restoreSession",
+        "clientAuth.clearSession"
       ]
     }
   ]

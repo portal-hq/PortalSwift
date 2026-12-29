@@ -15,7 +15,7 @@ by their ID, so a flow can become a native test line by line.
 
 import sys
 
-from spec import FOLDER, Spec, time_limit
+from spec import FOLDER, Spec, fields_of, time_limit
 
 FLOWS = FOLDER / "flows"
 WRITTEN_BY_HAND = ("shared/", "tour.yaml")
@@ -54,7 +54,7 @@ def run(use_case, screenshot):
     """From the open screen of a use case to its result."""
     id = f"usecase.{use_case['id']}"
     steps = wait_for(f"{id}.idle", 60) + tap(f"{id}.run")
-    if any(field["type"] == "secret" for field in use_case["inputs"]):
+    if any(field["type"] == "secret" for field in fields_of(use_case)):
         steps += wait_for("sheet.password.input", 10)
         steps += tap("sheet.password.input") + '- inputText: "${PASSWORD}"\n' + tap("sheet.password.continue")
     steps += wait_for(f"{id}.done", time_limit(use_case) + MARGIN)
@@ -68,7 +68,8 @@ def use_case_flow(use_case):
 
 
 def journey_flow(journey, spec):
-    steps = "- runFlow: ../shared/sign-up.yaml\n"
+    start = "skip-sign-in" if journey["account"] == "none" else "sign-up"
+    steps = f"- runFlow: ../shared/{start}.yaml\n"
     # Home stays where it was left, so a group above the last one is found by scrolling up.
     order = [group["id"] for section in spec.catalog["sections"] for group in section["groups"]]
     last = 0

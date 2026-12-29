@@ -61,7 +61,7 @@ final class PortalConnection: ObservableObject, WalletStatus {
   private var invalidation: PortalSessionInvalidationHandle?
   /// Where Google and passkey prompts appear. It doesn't exist yet when a saved session is
   /// restored at launch, so it is applied again once it does.
-  private weak var window: UIWindow?
+  private(set) weak var window: UIWindow?
 
   /// The `Portal` object of the signed-in user.
   func portal() throws -> Portal {
@@ -92,6 +92,20 @@ final class PortalConnection: ObservableObject, WalletStatus {
     current = nil
     wallet = WalletState()
   }
+
+  func client() async throws -> ClientResponse {
+    guard let client = try await portal().client else { throw NoClient() }
+    return client
+  }
+
+  // docs:start clearSession
+  /// Ends the session of a user who signed in with Portal, and forgets it on this device. Create a
+  /// new `Portal` after the next sign-in.
+  func clearSession() async throws {
+    try await portal().clearSession()
+  }
+
+  // docs:end clearSession
 
   func refreshWallet() async {
     guard let portal = current else { return }
@@ -212,6 +226,10 @@ extension BackupMethods {
     @unknown default: return "Unknown"
     }
   }
+}
+
+struct NoClient: LocalizedError {
+  var errorDescription: String? { "Portal didn't return this user's client" }
 }
 
 struct NotSignedIn: LocalizedError {

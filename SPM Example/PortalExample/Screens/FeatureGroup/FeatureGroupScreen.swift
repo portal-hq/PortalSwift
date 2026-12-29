@@ -17,20 +17,29 @@ struct FeatureGroupScreen: View {
   var body: some View {
     AppScreen {
       ScreenTitle(title: model.title, subtitle: model.rows.count == 1 ? "1 use case" : "\(model.rows.count) use cases")
-      Card {
-        ForEach(model.rows) { row in
-          if row.id != model.rows.first?.id { RowDivider() }
-          Button { model.open(row) } label: {
-            NavigationRow(title: row.entry.title, subtitle: row.entry.summary) { detail(of: row) }
-          }
-          .accessibilityIdentifier("usecase.\(row.id).row")
+      UseCaseList(model: model)
+    }
+  }
+}
+
+/// The use cases of a group, each with its last result or the reason it can't run.
+struct UseCaseList: View {
+  @ObservedObject var model: FeatureGroupViewModel
+
+  var body: some View {
+    Card {
+      ForEach(model.rows) { row in
+        if row.id != model.rows.first?.id { RowDivider() }
+        Button { model.open(row) } label: {
+          NavigationRow(title: row.entry.title, subtitle: row.entry.summary) { detail(of: row) }
         }
+        .accessibilityIdentifier("usecase.\(row.id).row")
       }
-      Text("Each row shows the last result on this device.")
-        .font(PortalFont.caption)
-        .foregroundColor(PortalColor.faint)
     }
     .onAppear { model.load() }
+    Text("Each row shows the last result on this device.")
+      .font(PortalFont.caption)
+      .foregroundColor(PortalColor.faint)
   }
 
   @ViewBuilder private func detail(of row: FeatureGroupViewModel.Row) -> some View {

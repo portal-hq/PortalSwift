@@ -1,0 +1,16 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: clientAuth.getMethods
+---
+- launchApp:
+    arguments:
+      pe.open: "clientAuth.getMethods"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.getMethods.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.getMethods.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.getMethods.done" }, timeout: 50000 }
+- takeScreenshot: clientAuth.getMethods
+- assertVisible: { id: "usecase.clientAuth.getMethods.passed" }

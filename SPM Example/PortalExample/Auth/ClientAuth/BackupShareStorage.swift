@@ -253,3 +253,10 @@ func fetchOrganizationShareFromCustodian(
 
   return try await fetch(byMethodPath)
 }
+
+/// The sentence for a wrong backup mode, built from the two flags that disagree.
+func backupConfigMismatchMessage(environmentFlag: Bool, isBuiltWithBackupWithPortal: Bool) -> String {
+  "BACKUP_CONFIG_MISMATCH: the client's environment has backupWithPortalEnabled=\(environmentFlag), "
+    + "but the app is set to \(isBuiltWithBackupWithPortal ? "Portal-managed" : "self-managed") backups. "
+    + "Sign out and pick the other backup mode."
+}

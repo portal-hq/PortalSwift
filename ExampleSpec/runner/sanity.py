@@ -37,7 +37,7 @@ import generate_flows
 import maestro
 import report
 import treasury
-from app_session import SIGN_IN, SIGN_UP, AppSession, now, on_or_off
+from app_session import SIGN_IN, SIGN_UP, SKIP_SIGN_IN, START, AppSession, now, on_or_off
 from devices import DEVICES, OWN_PLATFORM, REPO, DeviceError, find_device
 from spec import Spec
 from test_users import TestUsers
@@ -94,8 +94,8 @@ def run_alone(part, spec, session):
     """The use cases of one user that don't need each other, and the menus once in each suite."""
     options, ids = session.options, [use_case["id"] for use_case in part.use_cases]
     menus = list(spec.groups()) if options.suite in ("quick", "full") and part.title == "Normal account" and not options.only else []
-    start = SIGN_IN if part.role else SIGN_UP
-    flows = [start] if part.needs_user else []
+    start = SIGN_IN if part.role else SIGN_UP if part.needs_user else SKIP_SIGN_IN if part.needs_settings else None
+    flows = [start] if start else []
     flows += [flow_of(use_case) for use_case in part.use_cases] + [f"menus/{group}.yaml" for group in menus]
     records, errors, unfunded = [], {}, {}
     if sends := treasury.sends_for(part.use_cases, options.environment):
@@ -106,7 +106,7 @@ def run_alone(part, spec, session):
     if not errors.get("sign-up"):
         result = session.run(flows)
         records, errors = records + result.records, errors | result.errors
-    if error := errors.get("sign-up") or errors.get("sign-in"):
+    if error := next((errors[name] for name in START if errors.get(name)), None):
         return [report.Case(id, part.title, "notRun", f"Sign-in failed: {session.device.last_error(session.started) or error}") for id in ids]
     cases = report.judge_alone([id for id in ids if id not in unfunded], part.title, records, errors)
     cases += [report.Case(id, part.title, "notRun", reason) for id, reason in unfunded.items()]

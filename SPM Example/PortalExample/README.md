@@ -19,6 +19,7 @@ Everything that calls Portal is in `PortalSDK/`, one file for each feature. Thes
 | `PortalSDK/SigningAPI.swift` | Signing messages, typed data, hashes, transactions and user operations |
 | `PortalSDK/BackupAPI.swift` | Backing up and recovering, with every backup method |
 | `PortalSDK/EjectAPI.swift` | Taking the private keys out of Portal |
+| `PortalSDK/ClientAuthAPI.swift` | Signing in with Portal: magic link, Google, Apple and the second factor |
 | `PortalSDK/AssetsAPI.swift` | Balances, tokens, NFTs and the testnet faucet |
 | `PortalSDK/SDKLogs.swift` | Receiving the SDK's log lines |
 
@@ -31,7 +32,7 @@ In the app, every use case names its SDK call and its source file at the bottom 
 This is "Personal sign". The others work the same way.
 
 1. **The catalog describes it.** `ExampleSpec/catalog.json` has an entry with the ID `signing.personalSign`: its title, what it needs, its inputs, and the checks on its result.
-2. **One screen shows it.** `Screens/UseCase/UseCaseScreen.swift` shows any use case in the catalog, and `Screens/UseCase/UseCaseViewModel.swift` holds the screen's state. No use case has a screen of its own.
+2. **One screen shows it.** `Screens/UseCase/UseCaseScreen.swift` shows any use case in the catalog, and `Screens/UseCase/UseCaseViewModel.swift` holds the screen's state. Signing in with Portal also has a screen that puts its use cases together.
 3. **The runner runs it.** `Core/UseCaseRunner.swift` checks that a user is signed in and has a wallet, sets a time limit, and decides if the result passes.
 4. **The use case does the work.** `UseCases/Signing/PersonalSign.swift` signs the message, then asks the network who signed it.
 5. **The SDK is called.** `PortalSDK/SigningAPI.swift` has the call itself.
@@ -49,7 +50,7 @@ Each layer knows only the next one, through a small protocol, so each can be tes
 | `UseCases/` | One small type for each use case |
 | `Core/` | Runs a use case, checks its result and records it |
 | `PortalSDK/` | The calls to the SDK |
-| `Auth/` | Helpers for signing in with Portal Client Auth |
+| `Auth/` | What signing in with Portal and with Firebase keeps while it goes on |
 | `DemoBackend/` | The demo server's client |
 | `DesignSystem/` | Colors, fonts, and components such as buttons and rows |
 | `Logging/` | The log you see in the app |

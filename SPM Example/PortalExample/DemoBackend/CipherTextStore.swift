@@ -5,6 +5,7 @@
 //  Created by Ahmed Ragab
 //
 
+import Foundation
 import PortalSwift
 
 /// Keeps the cipher text of a backup. The client's environment decides who does it: Portal, or
@@ -12,9 +13,15 @@ import PortalSwift
 struct CipherTextStore: CipherTextStoring {
   /// The signed-in user, as the demo backend knows them.
   struct Account {
-    let exchangeUserID: String
+    /// `nil` for a user who signed in with Portal and isn't registered there.
+    let exchangeUserID: String?
     let backupMode: BackupMode
     let backend: DemoBackendClient
+
+    func userID() throws -> String {
+      guard let exchangeUserID else { throw UnknownToDemoBackend() }
+      return exchangeUserID
+    }
   }
 
   let account: () async throws -> Account
@@ -34,7 +41,7 @@ struct CipherTextStore: CipherTextStoring {
     let account = try await account()
     try await storeCipherTextAtCustodian(
       backup.cipherText, backupMethod: method, backupSharePairIds: backup.backupSharePairIds,
-      exchangeUserId: account.exchangeUserID, backend: account.backend
+      exchangeUserId: account.userID(), backend: account.backend
     )
   }
 
@@ -44,6 +51,10 @@ struct CipherTextStore: CipherTextStoring {
       storage: place(for: client), backupMethod: method, client: client, backend: account().backend
     )
   }
+}
+
+struct UnknownToDemoBackend: LocalizedError {
+  var errorDescription: String? { "The demo backend doesn't know this user" }
 }
 
 /// What the backup use cases need to keep a cipher text. Tests replace it with a fake.

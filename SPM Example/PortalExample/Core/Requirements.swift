@@ -23,6 +23,8 @@ struct AppState: Equatable {
   var backupMethods: [String] = []
   /// False when the build has no Firebase file.
   var isFirebaseSetUp = true
+  /// False when the build has no keys for signing in with Portal.
+  var isClientAuthSetUp = true
   var osMajorVersion = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
 }
 
@@ -38,12 +40,12 @@ final class AppStateStore: ObservableObject {
 
 /// Something a use case needs before it can run.
 enum Requirement: Equatable {
-  case signedIn, demoUser, clientAuthSession
+  case signedIn, signedOut, demoUser, clientAuthSession
   case wallet, walletOnDevice
   case abstractedAccount, normalAccount
   case osVersion(Int)
   case backup(method: String)
-  case firebase
+  case firebase, clientAuth
   /// Needs that only a run can settle: funds, or a prepared test user.
   case funds(chainID: String), role(String)
 
@@ -57,6 +59,7 @@ enum Requirement: Equatable {
   var title: String {
     switch self {
     case .signedIn: return "Signed in"
+    case .signedOut: return "Signed out"
     case .demoUser: return "Demo user"
     case .clientAuthSession: return "Portal sign-in"
     case .wallet: return "Wallet"
@@ -66,6 +69,7 @@ enum Requirement: Equatable {
     case let .osVersion(version): return "iOS \(version)"
     case let .backup(method): return "\(Self.name(ofMethod: method)) backup"
     case .firebase: return "Firebase"
+    case .clientAuth: return "Portal sign-in set up"
     case .funds: return "Funds"
     case let .role(role): return "\(role.capitalized) user"
     }
@@ -89,6 +93,7 @@ enum Requirement: Equatable {
 
     switch self {
     case .signedIn: return met(state.account != .none, else: "Needs sign in")
+    case .signedOut: return met(state.account == .none, else: "Sign out first")
     case .demoUser: return met(state.account == .demoUser, else: "Needs a demo user")
     case .clientAuthSession: return met(state.account == .clientAuth, else: "Needs a Portal sign-in")
     case .wallet: return met(state.hasWallet, else: noWallet)
@@ -100,6 +105,7 @@ enum Requirement: Equatable {
       let hasBackup = state.backupMethods.contains { $0.filter { $0 != " " }.caseInsensitiveCompare(method) == .orderedSame }
       return met(hasBackup, else: state.hasWallet ? "Needs a backup with \(Self.name(ofMethod: method))" : noWallet)
     case .firebase: return met(state.isFirebaseSetUp, else: "Firebase isn't set up")
+    case .clientAuth: return met(state.isClientAuthSetUp, else: "Portal sign-in isn't set up")
     case .funds, .role: return .unknown
     }
   }
@@ -115,6 +121,7 @@ extension Requirement: Decodable {
 
     switch (parts.first ?? "", parts.count > 1 ? parts[1] : nil) {
     case ("signedIn", nil): self = .signedIn
+    case ("signedOut", nil): self = .signedOut
     case ("demoUser", nil): self = .demoUser
     case ("clientAuthSession", nil): self = .clientAuthSession
     case ("wallet", nil): self = .wallet
@@ -122,6 +129,7 @@ extension Requirement: Decodable {
     case ("aaClient", nil): self = .abstractedAccount
     case ("nonAaClient", nil): self = .normalAccount
     case ("firebase", nil): self = .firebase
+    case ("clientAuth", nil): self = .clientAuth
     case let ("backup", method?): self = .backup(method: method)
     case let ("funds", chainID?): self = .funds(chainID: chainID)
     case let ("role", role?): self = .role(role)
@@ -134,7 +142,7 @@ extension Requirement: Decodable {
 extension CatalogEntry {
   /// Why the use case can't run right now, or `nil` when it can.
   func lockReason(in state: AppState) -> String? {
-    switch platforms.ios {
+    switch platforms {
     case .later: return "Not available yet"
     case .never: return "Not available on iOS"
     case .available: break

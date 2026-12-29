@@ -15,6 +15,7 @@ final class AppDependencies {
   let session: SessionStore
   let connection = PortalConnection()
   let router = AppRouter()
+  let portalSignIn = ClientAuthFlow()
   let visibility = LogVisibility()
 
   private let spec: ExampleSpec
@@ -26,6 +27,7 @@ final class AppDependencies {
   private let suites: SuiteRunner
   private let balances: BalanceStore
   private let build: BuildInfo
+  private let portalAuth: PortalAuthSource
   private let appState = AppStateStore()
   private var subscriptions: Set<AnyCancellable> = []
 
@@ -37,12 +39,21 @@ final class AppDependencies {
     let log = LogStore(folder: .applicationSupportDirectory.appendingPathComponent("Logs"), masker: masker)
 
     let settings = AppSettings(store: defaults, launch: launch, firstLaunch: AppOptions(buildValues: buildValues))
+    let configuration = { AppConfig(environment: $0, backupMode: $1, buildValues: buildValues) }
+    let portalAuth = PortalAuthSource {
+      let options = settings.options
+      let config = configuration(options.environment, options.backupMode)
+      return PortalAuthSetup(config: config.clientAuth, apiHost: config.hosts.api, isAccountAbstracted: options.isAccountAbstracted)
+    }
+    let clientAuth = ClientAuthAPI(source: portalAuth) { [connection] in connection.window }
     let session = SessionStore(
       settings: settings,
       connection: connection,
       storage: KeychainSignInStorage(defaults: defaults),
+      portalAuth: clientAuth,
       masker: masker,
-      config: { AppConfig(environment: $0, backupMode: $1, buildValues: buildValues) },
+      log: log,
+      config: configuration,
       backend: { DemoBackendClient(baseURL: $0.demoBackendURL, apiKey: $0.demoBackendKey) }
     )
     let config = { [appState] in
@@ -50,22 +61,23 @@ final class AppDependencies {
         options: settings.options,
         signIn: appState.state.account.rawValue,
         isAccountAbstracted: appState.state.isAccountAbstracted,
-        user: session.signIn.map { masker.mask($0.user.username, in: "username") },
+        user: session.signIn.map { masker.mask($0.name, in: "username") },
         build: build,
         device: .current
       )
     }
     let cipherTexts = CipherTextStore { [weak session] in
       guard let signIn = session?.signIn else { throw NotSignedIn() }
-      let config = AppConfig(environment: signIn.environment, backupMode: signIn.backupMode, buildValues: buildValues)
+      let config = configuration(signIn.environment, signIn.backupMode)
       return CipherTextStore.Account(
-        exchangeUserID: signIn.user.exchangeUserId,
+        exchangeUserID: signIn.exchangeUserID,
         backupMode: signIn.backupMode,
         backend: DemoBackendClient(baseURL: config.demoBackendURL, apiKey: config.demoBackendKey)
       )
     }
     self.settings = settings
     self.session = session
+    self.portalAuth = portalAuth
     self.log = log
     self.config = config
     self.build = build
@@ -80,7 +92,11 @@ final class AppDependencies {
         lines: { @MainActor [connection] in
           await log.entries().filter { $0.source == .sdk && $0.date >= connection.connectedAt }.map(\.message.hidden)
         }
-      )),
+      )) + clientAuthUseCases(
+        auth: clientAuth, flow: portalSignIn, accounts: session, wallet: WalletAPI(connection: connection),
+        redirectURL: { configuration(settings.options.environment, settings.options.backupMode).clientAuth.redirectUrl },
+        openBrowser: { await UIApplication.shared.open($0) }
+      ),
       journal: RunJournal(folder: .applicationSupportDirectory.appendingPathComponent("Runs")),
       masker: masker,
       log: log,
@@ -92,7 +108,7 @@ final class AppDependencies {
       runner: runner,
       session: session,
       appState: appState,
-      inputs: { try spec.defaultInputs(for: $0, environment: settings.options.environment, username: session.signIn?.user.username) },
+      inputs: { try spec.defaultInputs(for: $0, environment: settings.options.environment, username: session.signIn?.name) },
       config: config,
       log: log
     )
@@ -110,7 +126,7 @@ final class AppDependencies {
     start(launch)
   }
 
-  /// Every use case that has code. The catalog says where each one appears.
+  /// Every use case that needs a signed-in user. The catalog says where each one appears.
   static func useCases(
     _ connection: PortalConnection, server: CipherTextStoring & EjectPermitting, sdkOptions: SDKOptionsInUse
   ) -> [UseCase] {
@@ -156,22 +172,24 @@ final class AppDependencies {
   }
 
   private func followSession(_ masker: Masker) {
-    Publishers.CombineLatest(session.$signIn, connection.$wallet)
-      .map { signIn, wallet in
+    // Another environment or backup mode can have no keys for signing in with Portal.
+    Publishers.CombineLatest3(session.$signIn, connection.$wallet, settings.$options)
+      .map { [portalAuth] signIn, wallet, _ in
         AppState(
-          account: signIn == nil ? .none : .demoUser,
+          account: signIn.map { $0.isPortalUser ? .clientAuth : .demoUser } ?? .none,
           isLoading: signIn != nil && !wallet.isLoaded,
           walletProblem: wallet.problem.map { masker.mask($0.displayMessage).hidden },
           isAccountAbstracted: wallet.isAccountAbstracted,
           hasWallet: !wallet.addresses.isEmpty,
           isWalletOnDevice: wallet.isOnDevice,
           backupMethods: wallet.backupMethods,
-          isFirebaseSetUp: FirebaseAccount.isSetUp
+          isFirebaseSetUp: FirebaseAccount.isSetUp,
+          isClientAuthSetUp: portalAuth.isSetUp
         )
       }
       .assign(to: &appState.$state)
 
-    session.$signIn.map { $0?.user }.removeDuplicates()
+    session.$signIn.map { $0?.name }.removeDuplicates()
       .sink { [balances] _ in balances.clear() }
       .store(in: &subscriptions)
 
@@ -185,6 +203,19 @@ final class AppDependencies {
     if launch.shouldSignOut { session.signOut() }
     try? session.restore()
     router.show(session.signIn == nil ? .signIn : .home)
+    guard session.signIn == nil else { return openScreen(of: launch) }
+    Task {
+      if launch.shouldSignOut {
+        await session.forgetSavedSession()
+      } else {
+        await session.restorePortalUser()
+      }
+      if session.signIn != nil { router.show(.home) }
+      openScreen(of: launch)
+    }
+  }
+
+  private func openScreen(of launch: LaunchOptions) {
     guard let name = launch.screenToOpen else { return }
     if name == "logs" {
       router.isShowingLogs = true
@@ -193,6 +224,17 @@ final class AppDependencies {
       router.open(route)
     }
   }
+
+  /// A link opened the app. Only the ones of a sign-in with Portal are for the app itself.
+  func open(_ link: URL) {
+    let scheme = redirectScheme(of: portalAuth.redirectURL)
+    guard let scheme, link.scheme?.lowercased() == scheme, !portalSignIn.receive(link.absoluteString) else { return }
+    // Nothing waits for it, so it starts a sign-in of its own.
+    guard let entry = spec.catalog.entry("clientAuth.completeRedirect") else { return }
+    _ = runner.start(entry, inputs: ["redirectUrl": link.absoluteString])
+    router.show(session.signIn == nil ? .signIn : .home)
+    router.open(.clientAuth)
+  }
 }
 
 // MARK: - View models
@@ -200,6 +242,15 @@ final class AppDependencies {
 extension AppDependencies {
   func signIn() -> SignInViewModel {
     SignInViewModel(session: session, router: router, log: log)
+  }
+
+  func clientAuth() -> ClientAuthViewModel {
+    let entries = spec.catalog.entries(in: "clientAuth")
+    let group = Catalog.Group(id: "clientAuth", title: "Client Auth", screen: .clientAuth)
+    return ClientAuthViewModel(
+      list: FeatureGroupViewModel(group: group, entries: entries, appState: appState, runner: runner, router: router),
+      entries: entries, flow: portalSignIn, appState: appState, runner: runner, router: router
+    )
   }
 
   func logs() -> LogsViewModel {
@@ -250,7 +301,7 @@ extension AppDependencies {
   func useCase(_ id: String, inputs changes: [String: String] = [:]) -> UseCaseViewModel? {
     guard let entry = spec.catalog.entry(id) else { return nil }
     var defaults = (try? spec.defaultInputs(
-      for: entry, environment: settings.options.environment, username: session.signIn?.user.username
+      for: entry, environment: settings.options.environment, username: session.signIn?.name
     )) ?? [:]
     if id == launch.screenToOpen { defaults.merge(launch.inputs) { $1 } }
     return UseCaseViewModel(

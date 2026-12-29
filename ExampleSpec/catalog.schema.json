@@ -21,7 +21,7 @@
               "properties": {
                 "id": { "type": "string", "pattern": "^[a-zA-Z0-9]+$" },
                 "title": { "type": "string" },
-                "screen": { "enum": ["sanity", "logs", "settings"] }
+                "screen": { "enum": ["sanity", "logs", "settings", "clientAuth"] }
               }
             }
           }
@@ -50,24 +50,10 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(signedIn|demoUser|clientAuthSession|wallet|walletOnDevice|aaClient|nonAaClient|firebase|backup:.+|funds:.+|role:.+|os:[0-9]+)$"
+              "pattern": "^(signedIn|demoUser|clientAuthSession|clientAuth|signedOut|wallet|walletOnDevice|aaClient|nonAaClient|firebase|backup:.+|funds:.+|role:.+|os:[0-9]+)$"
             }
           },
-          "inputs": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": ["name", "title", "type"],
-              "additionalProperties": false,
-              "properties": {
-                "name": { "type": "string" },
-                "title": { "type": "string" },
-                "type": { "enum": ["text", "secret", "address", "amount", "network", "choice", "json"] },
-                "default": { "type": "string" },
-                "choices": { "type": "array", "items": { "type": "string" } }
-              }
-            }
-          },
+          "inputs": { "$ref": "#/definitions/inputsPerPlatform" },
           "highlights": { "type": "array", "items": { "type": "string" } },
           "checks": {
             "type": "array",
@@ -111,7 +97,7 @@
           "id": { "type": "string", "pattern": "^[a-zA-Z0-9]+$" },
           "title": { "type": "string" },
           "suites": { "type": "array", "items": { "$ref": "#/definitions/suite" } },
-          "account": { "enum": ["normal", "smart"] },
+          "account": { "enum": ["normal", "smart", "none"] },
           "platforms": { "type": "array", "items": { "enum": ["ios", "android"] } },
           "settings": {
             "type": "object",
@@ -138,6 +124,33 @@
           "required": ["ios", "android"],
           "additionalProperties": false,
           "properties": { "ios": { "type": "string" }, "android": { "type": "string" } }
+        }
+      ]
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "title", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "title": { "type": "string" },
+          "type": { "enum": ["text", "secret", "address", "amount", "network", "choice", "json"] },
+          "default": { "type": "string" },
+          "startsEmpty": { "enum": [true] },
+          "choices": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "inputsPerPlatform": {
+      "anyOf": [
+        { "$ref": "#/definitions/inputs" },
+        {
+          "type": "object",
+          "required": ["ios", "android"],
+          "additionalProperties": false,
+          "properties": { "ios": { "$ref": "#/definitions/inputs" }, "android": { "$ref": "#/definitions/inputs" } }
         }
       ]
     },

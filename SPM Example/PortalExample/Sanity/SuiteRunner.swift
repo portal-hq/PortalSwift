@@ -107,6 +107,7 @@ final class SuiteRunner: ObservableObject {
     if let role = part.role { return "Not run on a phone: needs the \(role) user" }
     session.signOut()
     session.useSDKOptions(part.settings)
+    guard part.needsSignUp else { return nil }
     let day = Date().formatted(.verbatim("\(month: .twoDigits)\(day: .twoDigits)", timeZone: .current, calendar: .current))
     let username = "sanity-ios-\(day)-\(UUID().uuidString.prefix(6).lowercased())"
     do {

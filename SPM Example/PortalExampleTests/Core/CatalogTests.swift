@@ -25,11 +25,14 @@ final class CatalogTests: XCTestCase {
   }
 
   func testEveryAvailableUseCaseHasCodeAndEveryCodeHasAnEntry() throws {
-    let available = try spec.get().catalog.useCases.filter { $0.platforms.ios == .available }.map(\.id)
+    let available = try spec.get().catalog.useCases.filter { $0.platforms == .available }.map(\.id)
     let withCode = AppDependencies.useCases(
       PortalConnection(), server: CipherTextStore { throw NotSignedIn() }, sdkOptions: SDKOptionsInUse(options: { AppOptions() }, lines: { [] })
-    ).map(\.id)
-    XCTAssertEqual(Set(available), Set(withCode))
+    ) + clientAuthUseCases(
+      auth: FakeClientAuth(), flow: ClientAuthFlow(), accounts: FakeSignIns(calls: Calls()), wallet: FakeWalletCalls(),
+      redirectURL: { "" }, openBrowser: { _ in false }
+    )
+    XCTAssertEqual(Set(available), Set(withCode.map(\.id)))
   }
 
   /// A use case that no suite and no journey runs has to say so, or it is forgotten.
@@ -37,7 +40,7 @@ final class CatalogTests: XCTestCase {
     let catalog = try spec.get().catalog
     let inJourneys = Set(catalog.journeys.flatMap(\.useCases))
     XCTAssertTrue(inJourneys.allSatisfy { catalog.entry($0) != nil })
-    for entry in catalog.useCases where entry.platforms.ios == .available {
+    for entry in catalog.useCases where entry.platforms == .available {
       XCTAssertTrue(!entry.suites.isEmpty || inJourneys.contains(entry.id), entry.id)
     }
   }
@@ -60,15 +63,15 @@ final class CatalogTests: XCTestCase {
 
   func testEverySourceFileExists() throws {
     for entry in try spec.get().catalog.useCases {
-      let file = appSources.appendingPathComponent(entry.source.ios).path
-      XCTAssertTrue(FileManager.default.fileExists(atPath: file), "\(entry.id) names \(entry.source.ios)")
+      let file = appSources.appendingPathComponent(entry.source).path
+      XCTAssertTrue(FileManager.default.fileExists(atPath: file), "\(entry.id) names \(entry.source)")
     }
   }
 
   /// Runs every check and highlight against a saved result, so a wrong path or pattern is found here.
   func testEveryCheckPassesOnItsSample() throws {
     let bundle = Bundle(for: Self.self)
-    for entry in try spec.get().catalog.useCases where entry.platforms.ios == .available {
+    for entry in try spec.get().catalog.useCases where entry.platforms == .available {
       let url = try XCTUnwrap(bundle.url(forResource: entry.id, withExtension: "json", subdirectory: "samples"), "\(entry.id) has no sample")
       let sample = try ResultTree(JSONSerialization.jsonObject(with: Data(contentsOf: url)))
       for check in entry.checks {
@@ -86,7 +89,7 @@ final class CatalogTests: XCTestCase {
     for environment in PortalEnvironment.allCases {
       for entry in spec.catalog.useCases {
         let inputs = try spec.defaultInputs(for: entry, environment: environment)
-        for input in entry.inputs where input.type != .secret {
+        for input in entry.inputs where input.type != .secret && input.startsEmpty != true {
           XCTAssertFalse((inputs[input.name] ?? "").isEmpty, "\(entry.id).\(input.name) on \(environment)")
         }
         for input in entry.inputs where input.type == .network {

@@ -110,7 +110,7 @@ final class UseCaseRunner: UseCaseRunning {
   // MARK: - The run in the log
 
   private func begin(_ progress: RunProgress, _ entry: CatalogEntry, _ inputs: [String: String]) {
-    for input in entry.inputs where input.type == .secret {
+    for input in entry.inputs where isHidden(input) {
       masker.add(secret: inputs[input.name] ?? "")
     }
     log.follow(RunTag(id: progress.id, useCaseID: entry.id))
@@ -132,9 +132,12 @@ final class UseCaseRunner: UseCaseRunning {
     log.write(level, .useCase, reason.isEmpty ? end : "\(end). \(reason)")
   }
 
+  /// A password, or a value like an email address.
+  private func isHidden(_ input: CatalogEntry.Input) -> Bool { input.type == .secret || masker.isSensitive(field: input.name) }
+
   /// The inputs that may be shown.
   private func visible(_ inputs: [String: String], of entry: CatalogEntry) -> [String: String] {
-    inputs.filter { name, _ in entry.inputs.contains { $0.name == name && $0.type != .secret } }
+    inputs.filter { name, _ in entry.inputs.contains { $0.name == name && !isHidden($0) } }
   }
 
   // MARK: - One run

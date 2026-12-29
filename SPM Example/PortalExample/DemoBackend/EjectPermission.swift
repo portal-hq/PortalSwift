@@ -24,7 +24,7 @@ extension CipherTextStore: EjectPermitting {
     func share(on curve: PortalCurve) async throws -> String? {
       guard curves.contains(curve) else { return nil }
       return try await fetchOrganizationShareFromCustodian(
-        exchangeUserId: account.exchangeUserID, backupMethod: method, curve: curve, client: client, backend: account.backend
+        exchangeUserId: account.userID(), backupMethod: method, curve: curve, client: client, backend: account.backend
       )
     }
     return try await EjectShares(
@@ -33,7 +33,7 @@ extension CipherTextStore: EjectPermitting {
   }
 
   private func allowEject(of walletID: String, _ account: Account) async throws {
-    let _: String = try await account.backend.post("/mobile/\(account.exchangeUserID)/prepare-eject", ["walletId": walletID])
+    let _: String = try await account.backend.post("/mobile/\(account.userID())/prepare-eject", ["walletId": walletID])
   }
 
   /// Only a wallet with a completed backup can be ejected.

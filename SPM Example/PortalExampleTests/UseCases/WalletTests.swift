@@ -29,20 +29,3 @@ final class WalletTests: XCTestCase {
     XCTAssertEqual(kept.outcome, .failed)
   }
 }
-
-private struct FakeWalletCalls: WalletCalls {
-  var ethereum = "0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be"
-  var isOnDevice = true
-
-  func createWallet() async throws -> CreatedWallet {
-    CreatedWallet(ethereum: ethereum, solana: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU")
-  }
-
-  func createSolanaWallet() async throws -> String { "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU" }
-
-  func walletReport() async throws -> WalletReport {
-    WalletReport(walletExists: true, onDevice: isOnDevice, backedUp: false, recoverable: false, recoveryMethods: [], addresses: [:])
-  }
-
-  func deleteFromDevice() async throws {}
-}

@@ -25,7 +25,7 @@ struct PortalExampleApp: App {
     WindowGroup {
       switch launch {
       case let .success(dependencies):
-        RootView(dependencies: dependencies, router: dependencies.router)
+        RootView(dependencies: dependencies, router: dependencies.router, flow: dependencies.portalSignIn)
           .environmentObject(dependencies.settings)
           .environmentObject(dependencies.router)
           .environmentObject(dependencies.visibility)
@@ -43,6 +43,7 @@ struct PortalExampleApp: App {
 private struct RootView: View {
   let dependencies: AppDependencies
   @ObservedObject var router: AppRouter
+  @ObservedObject var flow: ClientAuthFlow
 
   var body: some View {
     ZStack {
@@ -53,6 +54,12 @@ private struct RootView: View {
     }
     .animation(.default, value: router.isShowingLogs)
     .background(WindowReader { dependencies.connection.showPrompts(in: $0) })
+    .onOpenURL { dependencies.open($0) }
+    // Here and not on a screen, because a link can open the app anywhere.
+    .alert(flow.question?.title ?? "", isPresented: Binding { flow.question != nil } set: { _ in }, presenting: flow.question) { question in
+      Button(question.yes) { flow.answer(true) }.accessibilityIdentifier("alert.yes")
+      Button("Cancel", role: .cancel) { flow.answer(false) }.accessibilityIdentifier("alert.no")
+    } message: { Text($0.message) }
   }
 
   private var screens: some View {
@@ -78,6 +85,7 @@ private struct RootView: View {
           if let model = dependencies.suiteRun(id) { SuiteRunScreen(model: model) }
         case .wallet: WalletScreen(model: dependencies.wallet())
         case .settings: SettingsScreen(model: dependencies.settingsScreen())
+        case .clientAuth: ClientAuthScreen(model: dependencies.clientAuth())
         }
       }
     }

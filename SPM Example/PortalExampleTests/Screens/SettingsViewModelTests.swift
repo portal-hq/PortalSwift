@@ -16,7 +16,7 @@ final class SettingsViewModelTests: XCTestCase {
 
   private func model(_ settings: AppSettings) throws -> SettingsViewModel {
     let session = SessionStore(
-      settings: settings, connection: FakeConnection(), storage: FakeStorage(), masker: Masker(),
+      settings: settings, connection: FakeConnection(), storage: FakeStorage(), portalAuth: FakeClientAuth(), masker: Masker(), log: FakeLog(),
       config: { AppConfig(environment: $0, backupMode: $1, buildValues: [:]) }, backend: { _ in FakeBackend() }
     )
     return SettingsViewModel(

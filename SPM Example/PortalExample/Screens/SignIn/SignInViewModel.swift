@@ -33,6 +33,8 @@ final class SignInViewModel: ObservableObject {
     await submit { try await self.session.signUp(username: self.trimmedUsername, isAccountAbstracted: isAccountAbstracted) }
   }
 
+  func signInWithPortal() { router.open(.clientAuth) }
+
   func skip() { router.show(.home) }
 
   private var trimmedUsername: String { username.trimmingCharacters(in: .whitespacesAndNewlines) }

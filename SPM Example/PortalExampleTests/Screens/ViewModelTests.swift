@@ -43,6 +43,11 @@ final class ViewModelTests: XCTestCase {
     XCTAssertEqual(log.lines.map(\.level), [.error])
   }
 
+  func testSignInWithPortalHasItsOwnScreen() throws {
+    try SignInViewModel(session: .fake(), router: router, log: log).signInWithPortal()
+    XCTAssertEqual(router.path, [.clientAuth])
+  }
+
   func testSkipGoesHomeSignedOut() throws {
     try SignInViewModel(session: .fake(), router: router, log: log).skip()
     XCTAssertEqual(router.root, .home)

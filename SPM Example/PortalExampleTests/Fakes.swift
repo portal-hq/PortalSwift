@@ -139,6 +139,25 @@ extension WalletCalls {
   func capabilities() async throws -> WalletCapabilitiesResponse { throw NotFaked() }
 }
 
+struct FakeWalletCalls: WalletCalls {
+  var ethereum = "0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be"
+  var isOnDevice = true
+  var calls = Calls()
+
+  func createWallet() async throws -> CreatedWallet {
+    calls.names.append("create")
+    return CreatedWallet(ethereum: ethereum, solana: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU")
+  }
+
+  func createSolanaWallet() async throws -> String { "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU" }
+
+  func walletReport() async throws -> WalletReport {
+    WalletReport(walletExists: true, onDevice: isOnDevice, backedUp: false, recoverable: false, recoveryMethods: [], addresses: [:])
+  }
+
+  func deleteFromDevice() async throws {}
+}
+
 /// Answers for every network in `assets`, and fails for the others.
 struct FakeAssets: AssetCalls {
   var assets: [String: NetworkAssets] = [:]
@@ -219,6 +238,17 @@ final class FakeConnection: PortalConnecting {
   }
 
   func disconnect() { disconnects += 1 }
+
+  var isPortalManaged = false
+  var problem: Error?
+  private(set) var clearedSessions = 0
+
+  func client() async throws -> ClientResponse {
+    if let problem { throw problem }
+    return try .sample(ethereum: "0x1", solana: "", isPortalManaged: isPortalManaged)
+  }
+
+  func clearSession() async throws { clearedSessions += 1 }
 }
 
 struct FakeBackend: DemoBackend {
@@ -226,13 +256,17 @@ struct FakeBackend: DemoBackend {
 
   func signUp(username _: String, isAccountAbstracted _: Bool) async throws -> UserResult { try result.get() }
   func signIn(username _: String) async throws -> UserResult { try result.get() }
+  func register(_ client: ClientRegistrationRequest, session: String) async throws -> String {
+    "\(try result.get().exchangeUserId) for \(client.username) with \(session)"
+  }
 }
 
 extension SessionStore {
   /// A session with fakes around it, and settings of its own.
   static func fake(_ backend: FakeBackend = FakeBackend(), connection: FakeConnection? = nil) throws -> SessionStore {
     try SessionStore(
-      settings: .fake(), connection: connection ?? FakeConnection(), storage: FakeStorage(), masker: Masker(),
+      settings: .fake(), connection: connection ?? FakeConnection(), storage: FakeStorage(), portalAuth: FakeClientAuth(),
+      masker: Masker(), log: FakeLog(),
       config: { AppConfig(environment: $0, backupMode: $1, buildValues: [:]) },
       backend: { _ in backend }
     )
@@ -302,10 +336,11 @@ extension UserResult {
 
 extension ClientResponse {
   /// The client of a user whose wallet has these addresses.
-  static func sample(ethereum: String, solana: String) throws -> ClientResponse {
+  static func sample(ethereum: String, solana: String, isPortalManaged: Bool = false) throws -> ClientResponse {
     try JSONDecoder().decode(ClientResponse.self, from: Data("""
     {
-      "id": "client", "custodian": { "id": "1", "name": "Demo" }, "createdAt": "", "isAccountAbstracted": false, "wallets": [],
+      "id": "client", "custodian": { "id": "1", "name": "Demo" }, "createdAt": "",
+      "environment": { "id": "1", "name": "Demo", "backupWithPortalEnabled": \(isPortalManaged) }, "isAccountAbstracted": false, "wallets": [],
       "metadata": { "namespaces": {
         "eip155": { "address": "\(ethereum)", "curve": "SECP256K1" },
         "solana": { "address": "\(solana)", "curve": "ED25519" }
