@@ -21,6 +21,23 @@ Everything that calls Portal is in `PortalSDK/`, one file for each feature. Thes
 | `PortalSDK/EjectAPI.swift` | Taking the private keys out of Portal |
 | `PortalSDK/ClientAuthAPI.swift` | Signing in with Portal: magic link, Google, Apple and the second factor |
 | `PortalSDK/AssetsAPI.swift` | Balances, tokens, NFTs and the testnet faucet |
+| `PortalSDK/TransactionsAPI.swift` | Sending tokens, building and sending transactions, checking them first, and looking them up |
+| `PortalSDK/ProviderAPI.swift` | Calling a network's node through Portal |
+| `PortalSDK/AccountTypeAPI.swift` | Smart accounts, and the upgrade to EIP-7702 |
+| `PortalSDK/GasAPI.swift` | Transactions with the gas paid for the user |
+| `PortalSDK/DelegationsAPI.swift` | Letting someone else move a token, on EVM networks and Solana |
+| `PortalSDK/HypernativeAPI.swift` | Security scans with Hypernative |
+| `PortalSDK/BlockaidAPI.swift` | Security scans with Blockaid |
+| `PortalSDK/YieldAPI.swift` | Earning with Yield.xyz |
+| `PortalSDK/PerpsAPI.swift` | Perpetual futures with Yield.xyz |
+| `PortalSDK/BorrowAPI.swift` | Borrowing with Yield.xyz |
+| `PortalSDK/LifiAPI.swift` | Swaps and bridges with LiFi |
+| `PortalSDK/ZeroXAPI.swift` | Swaps with 0x |
+| `PortalSDK/NoahAPI.swift` | Paying in and out with Noah |
+| `PortalSDK/MeldAPI.swift` | Buying crypto with Meld |
+| `PortalSDK/AggAPI.swift` | Prediction markets with Agg |
+| `PortalSDK/DappBrowserAPI.swift` | Opening a dApp that can use the wallet |
+| `PortalSDK/SeparatePortalAPI.swift` | A second `Portal` object, for errors such as a wrong API key |
 | `PortalSDK/SDKLogs.swift` | Receiving the SDK's log lines |
 
 `DemoBackend/DemoBackendClient.swift` stands in for your own server, which creates a Portal client for each user and gives your app its key. `Auth/FirebaseAccount.swift` is the Firebase account that a Firebase backup needs.
@@ -32,7 +49,7 @@ In the app, every use case names its SDK call and its source file at the bottom 
 This is "Personal sign". The others work the same way.
 
 1. **The catalog describes it.** `ExampleSpec/catalog.json` has an entry with the ID `signing.personalSign`: its title, what it needs, its inputs, and the checks on its result.
-2. **One screen shows it.** `Screens/UseCase/UseCaseScreen.swift` shows any use case in the catalog, and `Screens/UseCase/UseCaseViewModel.swift` holds the screen's state. Signing in with Portal also has a screen that puts its use cases together.
+2. **One screen shows it.** `Screens/UseCase/UseCaseScreen.swift` shows any use case in the catalog, and `Screens/UseCase/UseCaseViewModel.swift` holds the screen's state. Signing in with Portal, and building a Perps or Borrow action, have a screen of their own on top.
 3. **The runner runs it.** `Core/UseCaseRunner.swift` checks that a user is signed in and has a wallet, sets a time limit, and decides if the result passes.
 4. **The use case does the work.** `UseCases/Signing/PersonalSign.swift` signs the message, then asks the network who signed it.
 5. **The SDK is called.** `PortalSDK/SigningAPI.swift` has the call itself.
