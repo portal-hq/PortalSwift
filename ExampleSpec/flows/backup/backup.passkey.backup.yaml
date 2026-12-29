@@ -15,4 +15,4 @@ name: backup.passkey.backup
 - tapOn: { id: "usecase.backup.passkey.backup.run" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.passkey.backup.done" }, timeout: 260000 }
 - takeScreenshot: backup.passkey.backup
-- assertVisible: { id: "usecase.backup.passkey.backup.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.passkey.backup.passed" }, timeout: 2000 }

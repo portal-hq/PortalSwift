@@ -15,4 +15,4 @@ name: meld.getCountries
 - tapOn: { id: "usecase.meld.getCountries.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getCountries.done" }, timeout: 50000 }
 - takeScreenshot: meld.getCountries
-- assertVisible: { id: "usecase.meld.getCountries.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getCountries.passed" }, timeout: 2000 }

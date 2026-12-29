@@ -13,7 +13,7 @@ name: journey-B7
 - tapOn: { id: "usecase.wallet.create.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
 - takeScreenshot: 01-wallet.create
-- assertVisible: { id: "usecase.wallet.create.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -26,7 +26,7 @@ name: journey-B7
 - tapOn: { id: "usecase.send.fundWallet.run" }
 - extendedWaitUntil: { visible: { id: "usecase.send.fundWallet.done" }, timeout: 260000 }
 - takeScreenshot: 02-send.fundWallet
-- assertVisible: { id: "usecase.send.fundWallet.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.send.fundWallet.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -39,7 +39,7 @@ name: journey-B7
 - tapOn: { id: "usecase.signing.personalSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.done" }, timeout: 80000 }
 - takeScreenshot: 03-signing.personalSign
-- assertVisible: { id: "usecase.signing.personalSign.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -52,7 +52,7 @@ name: journey-B7
 - tapOn: { id: "usecase.send.asset.run" }
 - extendedWaitUntil: { visible: { id: "usecase.send.asset.done" }, timeout: 140000 }
 - takeScreenshot: 04-send.asset
-- assertVisible: { id: "usecase.send.asset.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.send.asset.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -65,7 +65,7 @@ name: journey-B7
 - tapOn: { id: "usecase.backup.gdrive.backup.run" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.gdrive.backup.done" }, timeout: 260000 }
 - takeScreenshot: 05-backup.gdrive.backup
-- assertVisible: { id: "usecase.backup.gdrive.backup.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.gdrive.backup.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -78,7 +78,7 @@ name: journey-B7
 - tapOn: { id: "usecase.wallet.deleteKeychain.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.deleteKeychain.done" }, timeout: 50000 }
 - takeScreenshot: 06-wallet.deleteKeychain
-- assertVisible: { id: "usecase.wallet.deleteKeychain.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.deleteKeychain.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -91,7 +91,7 @@ name: journey-B7
 - tapOn: { id: "usecase.backup.gdrive.recover.run" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.gdrive.recover.done" }, timeout: 260000 }
 - takeScreenshot: 07-backup.gdrive.recover
-- assertVisible: { id: "usecase.backup.gdrive.recover.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.gdrive.recover.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -104,7 +104,7 @@ name: journey-B7
 - tapOn: { id: "usecase.signing.personalSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.done" }, timeout: 80000 }
 - takeScreenshot: 08-signing.personalSign
-- assertVisible: { id: "usecase.signing.personalSign.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -117,6 +117,6 @@ name: journey-B7
 - tapOn: { id: "usecase.qa.sdkOptions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.done" }, timeout: 50000 }
 - takeScreenshot: 09-qa.sdkOptions
-- assertVisible: { id: "usecase.qa.sdkOptions.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }

@@ -15,4 +15,4 @@ name: hypernative.scanUrl
 - tapOn: { id: "usecase.hypernative.scanUrl.run" }
 - extendedWaitUntil: { visible: { id: "usecase.hypernative.scanUrl.done" }, timeout: 50000 }
 - takeScreenshot: hypernative.scanUrl
-- assertVisible: { id: "usecase.hypernative.scanUrl.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.hypernative.scanUrl.passed" }, timeout: 2000 }

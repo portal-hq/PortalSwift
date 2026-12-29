@@ -15,4 +15,4 @@ name: yield.withdraw
 - tapOn: { id: "usecase.yield.withdraw.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.withdraw.done" }, timeout: 320000 }
 - takeScreenshot: yield.withdraw
-- assertVisible: { id: "usecase.yield.withdraw.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.withdraw.passed" }, timeout: 2000 }

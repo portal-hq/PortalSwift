@@ -19,4 +19,4 @@ name: backup.firebase.signUp
 - tapOn: { id: "sheet.password.continue" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.firebase.signUp.done" }, timeout: 80000 }
 - takeScreenshot: backup.firebase.signUp
-- assertVisible: { id: "usecase.backup.firebase.signUp.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.signUp.passed" }, timeout: 2000 }

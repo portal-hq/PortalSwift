@@ -13,7 +13,7 @@ name: journey-J6
 - tapOn: { id: "usecase.wallet.create.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
 - takeScreenshot: 01-wallet.create
-- assertVisible: { id: "usecase.wallet.create.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -26,7 +26,7 @@ name: journey-J6
 - tapOn: { id: "usecase.meld.createCustomer.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.createCustomer.done" }, timeout: 80000 }
 - takeScreenshot: 02-meld.createCustomer
-- assertVisible: { id: "usecase.meld.createCustomer.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.createCustomer.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -39,7 +39,7 @@ name: journey-J6
 - tapOn: { id: "usecase.meld.searchCustomer.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.searchCustomer.done" }, timeout: 50000 }
 - takeScreenshot: 03-meld.searchCustomer
-- assertVisible: { id: "usecase.meld.searchCustomer.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.searchCustomer.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -52,7 +52,7 @@ name: journey-J6
 - tapOn: { id: "usecase.meld.getQuote.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getQuote.done" }, timeout: 80000 }
 - takeScreenshot: 04-meld.getQuote
-- assertVisible: { id: "usecase.meld.getQuote.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getQuote.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -65,7 +65,7 @@ name: journey-J6
 - tapOn: { id: "usecase.meld.openWidget.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.openWidget.done" }, timeout: 920000 }
 - takeScreenshot: 05-meld.openWidget
-- assertVisible: { id: "usecase.meld.openWidget.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.openWidget.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -78,7 +78,7 @@ name: journey-J6
 - tapOn: { id: "usecase.meld.getTransactionBySession.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getTransactionBySession.done" }, timeout: 50000 }
 - takeScreenshot: 06-meld.getTransactionBySession
-- assertVisible: { id: "usecase.meld.getTransactionBySession.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getTransactionBySession.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -91,7 +91,7 @@ name: journey-J6
 - tapOn: { id: "usecase.meld.searchTransactions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.searchTransactions.done" }, timeout: 50000 }
 - takeScreenshot: 07-meld.searchTransactions
-- assertVisible: { id: "usecase.meld.searchTransactions.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.searchTransactions.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -104,6 +104,6 @@ name: journey-J6
 - tapOn: { id: "usecase.meld.getTransaction.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getTransaction.done" }, timeout: 50000 }
 - takeScreenshot: 08-meld.getTransaction
-- assertVisible: { id: "usecase.meld.getTransaction.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getTransaction.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }

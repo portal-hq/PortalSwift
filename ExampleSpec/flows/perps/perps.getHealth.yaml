@@ -15,4 +15,4 @@ name: perps.getHealth
 - tapOn: { id: "usecase.perps.getHealth.run" }
 - extendedWaitUntil: { visible: { id: "usecase.perps.getHealth.done" }, timeout: 50000 }
 - takeScreenshot: perps.getHealth
-- assertVisible: { id: "usecase.perps.getHealth.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.perps.getHealth.passed" }, timeout: 2000 }

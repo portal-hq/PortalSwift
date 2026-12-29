@@ -15,4 +15,4 @@ name: zeroX.getSources
 - tapOn: { id: "usecase.zeroX.getSources.run" }
 - extendedWaitUntil: { visible: { id: "usecase.zeroX.getSources.done" }, timeout: 50000 }
 - takeScreenshot: zeroX.getSources
-- assertVisible: { id: "usecase.zeroX.getSources.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.zeroX.getSources.passed" }, timeout: 2000 }

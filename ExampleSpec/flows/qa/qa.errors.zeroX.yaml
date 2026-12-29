@@ -15,4 +15,4 @@ name: qa.errors.zeroX
 - tapOn: { id: "usecase.qa.errors.zeroX.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.errors.zeroX.done" }, timeout: 140000 }
 - takeScreenshot: qa.errors.zeroX
-- assertVisible: { id: "usecase.qa.errors.zeroX.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.zeroX.passed" }, timeout: 2000 }

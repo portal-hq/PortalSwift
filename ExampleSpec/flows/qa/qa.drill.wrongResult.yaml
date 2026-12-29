@@ -15,4 +15,4 @@ name: qa.drill.wrongResult
 - tapOn: { id: "usecase.qa.drill.wrongResult.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.done" }, timeout: 50000 }
 - takeScreenshot: qa.drill.wrongResult
-- assertVisible: { id: "usecase.qa.drill.wrongResult.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.wrongResult.passed" }, timeout: 2000 }

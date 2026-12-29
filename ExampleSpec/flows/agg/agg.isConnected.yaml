@@ -15,4 +15,4 @@ name: agg.isConnected
 - tapOn: { id: "usecase.agg.isConnected.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.isConnected.done" }, timeout: 50000 }
 - takeScreenshot: agg.isConnected
-- assertVisible: { id: "usecase.agg.isConnected.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.isConnected.passed" }, timeout: 2000 }

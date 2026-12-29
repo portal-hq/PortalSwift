@@ -15,4 +15,4 @@ name: qa.failures.badApiKey
 - tapOn: { id: "usecase.qa.failures.badApiKey.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.failures.badApiKey.done" }, timeout: 50000 }
 - takeScreenshot: qa.failures.badApiKey
-- assertVisible: { id: "usecase.qa.failures.badApiKey.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.badApiKey.passed" }, timeout: 2000 }

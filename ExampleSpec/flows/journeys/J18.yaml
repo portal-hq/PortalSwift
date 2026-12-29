@@ -13,7 +13,7 @@ name: journey-J18
 - tapOn: { id: "usecase.wallet.create.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
 - takeScreenshot: 01-wallet.create
-- assertVisible: { id: "usecase.wallet.create.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -30,7 +30,7 @@ name: journey-J18
 - tapOn: { id: "sheet.password.continue" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.password.backup.done" }, timeout: 260000 }
 - takeScreenshot: 02-backup.password.backup
-- assertVisible: { id: "usecase.backup.password.backup.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.password.backup.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -43,7 +43,7 @@ name: journey-J18
 - tapOn: { id: "usecase.qa.failures.wrongPassword.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.failures.wrongPassword.done" }, timeout: 260000 }
 - takeScreenshot: 03-qa.failures.wrongPassword
-- assertVisible: { id: "usecase.qa.failures.wrongPassword.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.wrongPassword.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -60,7 +60,7 @@ name: journey-J18
 - tapOn: { id: "sheet.password.continue" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.failures.walletChangeInProgress.done" }, timeout: 260000 }
 - takeScreenshot: 04-qa.failures.walletChangeInProgress
-- assertVisible: { id: "usecase.qa.failures.walletChangeInProgress.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.walletChangeInProgress.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -73,6 +73,6 @@ name: journey-J18
 - tapOn: { id: "usecase.signing.personalSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.done" }, timeout: 80000 }
 - takeScreenshot: 05-signing.personalSign
-- assertVisible: { id: "usecase.signing.personalSign.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }

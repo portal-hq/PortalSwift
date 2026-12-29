@@ -15,4 +15,4 @@ name: backup.gdrive.backup
 - tapOn: { id: "usecase.backup.gdrive.backup.run" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.gdrive.backup.done" }, timeout: 260000 }
 - takeScreenshot: backup.gdrive.backup
-- assertVisible: { id: "usecase.backup.gdrive.backup.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.gdrive.backup.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: blockaid.scanTronTx
 - tapOn: { id: "usecase.blockaid.scanTronTx.run" }
 - extendedWaitUntil: { visible: { id: "usecase.blockaid.scanTronTx.done" }, timeout: 50000 }
 - takeScreenshot: blockaid.scanTronTx
-- assertVisible: { id: "usecase.blockaid.scanTronTx.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanTronTx.passed" }, timeout: 2000 }

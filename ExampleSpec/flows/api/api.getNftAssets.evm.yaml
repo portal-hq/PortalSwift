@@ -15,4 +15,4 @@ name: api.getNftAssets.evm
 - tapOn: { id: "usecase.api.getNftAssets.evm.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.getNftAssets.evm.done" }, timeout: 50000 }
 - takeScreenshot: api.getNftAssets.evm
-- assertVisible: { id: "usecase.api.getNftAssets.evm.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getNftAssets.evm.passed" }, timeout: 2000 }

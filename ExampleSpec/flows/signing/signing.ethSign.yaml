@@ -15,4 +15,4 @@ name: signing.ethSign
 - tapOn: { id: "usecase.signing.ethSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.ethSign.done" }, timeout: 80000 }
 - takeScreenshot: signing.ethSign
-- assertVisible: { id: "usecase.signing.ethSign.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.ethSign.passed" }, timeout: 2000 }

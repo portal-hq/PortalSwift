@@ -15,4 +15,4 @@ name: backup.firebase.signOut
 - tapOn: { id: "usecase.backup.firebase.signOut.run" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.firebase.signOut.done" }, timeout: 80000 }
 - takeScreenshot: backup.firebase.signOut
-- assertVisible: { id: "usecase.backup.firebase.signOut.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.signOut.passed" }, timeout: 2000 }

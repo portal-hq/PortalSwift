@@ -15,4 +15,4 @@ name: agg.listOrders
 - tapOn: { id: "usecase.agg.listOrders.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.listOrders.done" }, timeout: 50000 }
 - takeScreenshot: agg.listOrders
-- assertVisible: { id: "usecase.agg.listOrders.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.listOrders.passed" }, timeout: 2000 }

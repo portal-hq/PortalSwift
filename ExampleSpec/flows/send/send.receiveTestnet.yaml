@@ -15,4 +15,4 @@ name: send.receiveTestnet
 - tapOn: { id: "usecase.send.receiveTestnet.run" }
 - extendedWaitUntil: { visible: { id: "usecase.send.receiveTestnet.done" }, timeout: 80000 }
 - takeScreenshot: send.receiveTestnet
-- assertVisible: { id: "usecase.send.receiveTestnet.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.send.receiveTestnet.passed" }, timeout: 2000 }

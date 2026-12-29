@@ -13,7 +13,7 @@ name: journey-J14
 - tapOn: { id: "usecase.wallet.create.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
 - takeScreenshot: 01-wallet.create
-- assertVisible: { id: "usecase.wallet.create.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -26,7 +26,7 @@ name: journey-J14
 - tapOn: { id: "usecase.yield.fundWallet.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.fundWallet.done" }, timeout: 260000 }
 - takeScreenshot: 02-yield.fundWallet
-- assertVisible: { id: "usecase.yield.fundWallet.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.fundWallet.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -39,7 +39,7 @@ name: journey-J14
 - tapOn: { id: "usecase.yield.enter.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.enter.done" }, timeout: 320000 }
 - takeScreenshot: 03-yield.enter
-- assertVisible: { id: "usecase.yield.enter.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.enter.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -52,7 +52,7 @@ name: journey-J14
 - tapOn: { id: "usecase.yield.getPositions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.getPositions.done" }, timeout: 80000 }
 - takeScreenshot: 04-yield.getPositions
-- assertVisible: { id: "usecase.yield.getPositions.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.getPositions.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -65,7 +65,7 @@ name: journey-J14
 - tapOn: { id: "usecase.yield.exit.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.exit.done" }, timeout: 320000 }
 - takeScreenshot: 05-yield.exit
-- assertVisible: { id: "usecase.yield.exit.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.exit.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -78,6 +78,6 @@ name: journey-J14
 - tapOn: { id: "usecase.yield.manage.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.manage.done" }, timeout: 320000 }
 - takeScreenshot: 06-yield.manage
-- assertVisible: { id: "usecase.yield.manage.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.manage.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }

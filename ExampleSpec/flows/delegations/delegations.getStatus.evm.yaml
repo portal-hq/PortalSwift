@@ -15,4 +15,4 @@ name: delegations.getStatus.evm
 - tapOn: { id: "usecase.delegations.getStatus.evm.run" }
 - extendedWaitUntil: { visible: { id: "usecase.delegations.getStatus.evm.done" }, timeout: 50000 }
 - takeScreenshot: delegations.getStatus.evm
-- assertVisible: { id: "usecase.delegations.getStatus.evm.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.getStatus.evm.passed" }, timeout: 2000 }

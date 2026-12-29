@@ -15,4 +15,4 @@ name: meld.buyFlow
 - tapOn: { id: "usecase.meld.buyFlow.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.buyFlow.done" }, timeout: 920000 }
 - takeScreenshot: meld.buyFlow
-- assertVisible: { id: "usecase.meld.buyFlow.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.buyFlow.passed" }, timeout: 2000 }

@@ -13,7 +13,7 @@ name: journey-J5
 - tapOn: { id: "usecase.noah.getPaymentMethods.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.getPaymentMethods.done" }, timeout: 50000 }
 - takeScreenshot: 01-noah.getPaymentMethods
-- assertVisible: { id: "usecase.noah.getPaymentMethods.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPaymentMethods.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -26,7 +26,7 @@ name: journey-J5
 - tapOn: { id: "usecase.noah.initiatePayin.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayin.done" }, timeout: 80000 }
 - takeScreenshot: 02-noah.initiatePayin
-- assertVisible: { id: "usecase.noah.initiatePayin.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayin.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -39,7 +39,7 @@ name: journey-J5
 - tapOn: { id: "usecase.noah.simulatePayin.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.simulatePayin.done" }, timeout: 80000 }
 - takeScreenshot: 03-noah.simulatePayin
-- assertVisible: { id: "usecase.noah.simulatePayin.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.simulatePayin.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -52,7 +52,7 @@ name: journey-J5
 - tapOn: { id: "usecase.noah.getPayoutQuote.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutQuote.done" }, timeout: 50000 }
 - takeScreenshot: 04-noah.getPayoutQuote
-- assertVisible: { id: "usecase.noah.getPayoutQuote.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutQuote.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -65,6 +65,6 @@ name: journey-J5
 - tapOn: { id: "usecase.noah.initiatePayout.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayout.done" }, timeout: 80000 }
 - takeScreenshot: 05-noah.initiatePayout
-- assertVisible: { id: "usecase.noah.initiatePayout.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayout.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }

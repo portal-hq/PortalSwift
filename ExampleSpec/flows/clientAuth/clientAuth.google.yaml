@@ -15,4 +15,4 @@ name: clientAuth.google
 - tapOn: { id: "usecase.clientAuth.google.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.google.done" }, timeout: 620000 }
 - takeScreenshot: clientAuth.google
-- assertVisible: { id: "usecase.clientAuth.google.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.google.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: agg.getOutcomeOrderbook
 - tapOn: { id: "usecase.agg.getOutcomeOrderbook.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.getOutcomeOrderbook.done" }, timeout: 50000 }
 - takeScreenshot: agg.getOutcomeOrderbook
-- assertVisible: { id: "usecase.agg.getOutcomeOrderbook.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getOutcomeOrderbook.passed" }, timeout: 2000 }

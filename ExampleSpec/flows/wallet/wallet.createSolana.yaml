@@ -15,4 +15,4 @@ name: wallet.createSolana
 - tapOn: { id: "usecase.wallet.createSolana.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.createSolana.done" }, timeout: 260000 }
 - takeScreenshot: wallet.createSolana
-- assertVisible: { id: "usecase.wallet.createSolana.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.createSolana.passed" }, timeout: 2000 }

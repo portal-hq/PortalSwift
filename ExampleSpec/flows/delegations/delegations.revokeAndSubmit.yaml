@@ -15,4 +15,4 @@ name: delegations.revokeAndSubmit
 - tapOn: { id: "usecase.delegations.revokeAndSubmit.run" }
 - extendedWaitUntil: { visible: { id: "usecase.delegations.revokeAndSubmit.done" }, timeout: 200000 }
 - takeScreenshot: delegations.revokeAndSubmit
-- assertVisible: { id: "usecase.delegations.revokeAndSubmit.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.revokeAndSubmit.passed" }, timeout: 2000 }

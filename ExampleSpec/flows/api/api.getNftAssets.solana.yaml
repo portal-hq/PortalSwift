@@ -15,4 +15,4 @@ name: api.getNftAssets.solana
 - tapOn: { id: "usecase.api.getNftAssets.solana.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.getNftAssets.solana.done" }, timeout: 50000 }
 - takeScreenshot: api.getNftAssets.solana
-- assertVisible: { id: "usecase.api.getNftAssets.solana.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getNftAssets.solana.passed" }, timeout: 2000 }

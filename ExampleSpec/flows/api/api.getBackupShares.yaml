@@ -15,4 +15,4 @@ name: api.getBackupShares
 - tapOn: { id: "usecase.api.getBackupShares.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.getBackupShares.done" }, timeout: 50000 }
 - takeScreenshot: api.getBackupShares
-- assertVisible: { id: "usecase.api.getBackupShares.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getBackupShares.passed" }, timeout: 2000 }

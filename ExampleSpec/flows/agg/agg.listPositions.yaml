@@ -15,4 +15,4 @@ name: agg.listPositions
 - tapOn: { id: "usecase.agg.listPositions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.listPositions.done" }, timeout: 50000 }
 - takeScreenshot: agg.listPositions
-- assertVisible: { id: "usecase.agg.listPositions.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.listPositions.passed" }, timeout: 2000 }

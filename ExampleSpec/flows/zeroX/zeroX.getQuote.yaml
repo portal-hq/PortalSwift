@@ -15,4 +15,4 @@ name: zeroX.getQuote
 - tapOn: { id: "usecase.zeroX.getQuote.run" }
 - extendedWaitUntil: { visible: { id: "usecase.zeroX.getQuote.done" }, timeout: 50000 }
 - takeScreenshot: zeroX.getQuote
-- assertVisible: { id: "usecase.zeroX.getQuote.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.zeroX.getQuote.passed" }, timeout: 2000 }

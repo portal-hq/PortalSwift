@@ -15,4 +15,4 @@ name: meld.createCustomer
 - tapOn: { id: "usecase.meld.createCustomer.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.createCustomer.done" }, timeout: 80000 }
 - takeScreenshot: meld.createCustomer
-- assertVisible: { id: "usecase.meld.createCustomer.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.createCustomer.passed" }, timeout: 2000 }

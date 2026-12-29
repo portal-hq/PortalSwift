@@ -15,4 +15,4 @@ name: clientAuth.totp.verify
 - tapOn: { id: "usecase.clientAuth.totp.verify.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.totp.verify.done" }, timeout: 260000 }
 - takeScreenshot: clientAuth.totp.verify
-- assertVisible: { id: "usecase.clientAuth.totp.verify.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.totp.verify.passed" }, timeout: 2000 }

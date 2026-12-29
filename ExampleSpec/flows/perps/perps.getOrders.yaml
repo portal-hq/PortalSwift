@@ -15,4 +15,4 @@ name: perps.getOrders
 - tapOn: { id: "usecase.perps.getOrders.run" }
 - extendedWaitUntil: { visible: { id: "usecase.perps.getOrders.done" }, timeout: 50000 }
 - takeScreenshot: perps.getOrders
-- assertVisible: { id: "usecase.perps.getOrders.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.perps.getOrders.passed" }, timeout: 2000 }

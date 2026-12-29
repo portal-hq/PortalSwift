@@ -15,4 +15,4 @@ name: qa.idempotencyRejection
 - tapOn: { id: "usecase.qa.idempotencyRejection.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.idempotencyRejection.done" }, timeout: 200000 }
 - takeScreenshot: qa.idempotencyRejection
-- assertVisible: { id: "usecase.qa.idempotencyRejection.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.idempotencyRejection.passed" }, timeout: 2000 }

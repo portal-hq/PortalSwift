@@ -15,4 +15,4 @@ name: zeroX.getPrice
 - tapOn: { id: "usecase.zeroX.getPrice.run" }
 - extendedWaitUntil: { visible: { id: "usecase.zeroX.getPrice.done" }, timeout: 50000 }
 - takeScreenshot: zeroX.getPrice
-- assertVisible: { id: "usecase.zeroX.getPrice.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.zeroX.getPrice.passed" }, timeout: 2000 }

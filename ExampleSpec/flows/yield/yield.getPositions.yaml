@@ -15,4 +15,4 @@ name: yield.getPositions
 - tapOn: { id: "usecase.yield.getPositions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.getPositions.done" }, timeout: 80000 }
 - takeScreenshot: yield.getPositions
-- assertVisible: { id: "usecase.yield.getPositions.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.getPositions.passed" }, timeout: 2000 }

@@ -13,7 +13,7 @@ name: journey-smoke
 - tapOn: { id: "usecase.wallet.create.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
 - takeScreenshot: 01-wallet.create
-- assertVisible: { id: "usecase.wallet.create.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -26,7 +26,7 @@ name: journey-smoke
 - tapOn: { id: "usecase.wallet.state.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.state.done" }, timeout: 50000 }
 - takeScreenshot: 02-wallet.state
-- assertVisible: { id: "usecase.wallet.state.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.state.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -39,7 +39,7 @@ name: journey-smoke
 - tapOn: { id: "usecase.signing.personalSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.done" }, timeout: 80000 }
 - takeScreenshot: 03-signing.personalSign
-- assertVisible: { id: "usecase.signing.personalSign.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -56,7 +56,7 @@ name: journey-smoke
 - tapOn: { id: "sheet.password.continue" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.password.backup.done" }, timeout: 260000 }
 - takeScreenshot: 04-backup.password.backup
-- assertVisible: { id: "usecase.backup.password.backup.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.password.backup.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -69,7 +69,7 @@ name: journey-smoke
 - tapOn: { id: "usecase.wallet.deleteKeychain.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.deleteKeychain.done" }, timeout: 50000 }
 - takeScreenshot: 05-wallet.deleteKeychain
-- assertVisible: { id: "usecase.wallet.deleteKeychain.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.deleteKeychain.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -86,7 +86,7 @@ name: journey-smoke
 - tapOn: { id: "sheet.password.continue" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.password.recover.done" }, timeout: 260000 }
 - takeScreenshot: 06-backup.password.recover
-- assertVisible: { id: "usecase.backup.password.recover.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.password.recover.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -99,7 +99,7 @@ name: journey-smoke
 - tapOn: { id: "usecase.signing.personalSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.done" }, timeout: 80000 }
 - takeScreenshot: 07-signing.personalSign
-- assertVisible: { id: "usecase.signing.personalSign.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -112,7 +112,7 @@ name: journey-smoke
 - tapOn: { id: "usecase.blockaid.scanEvmTx.run" }
 - extendedWaitUntil: { visible: { id: "usecase.blockaid.scanEvmTx.done" }, timeout: 50000 }
 - takeScreenshot: 08-blockaid.scanEvmTx
-- assertVisible: { id: "usecase.blockaid.scanEvmTx.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanEvmTx.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -125,6 +125,6 @@ name: journey-smoke
 - tapOn: { id: "usecase.lifi.getQuote.run" }
 - extendedWaitUntil: { visible: { id: "usecase.lifi.getQuote.done" }, timeout: 50000 }
 - takeScreenshot: 09-lifi.getQuote
-- assertVisible: { id: "usecase.lifi.getQuote.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.lifi.getQuote.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }

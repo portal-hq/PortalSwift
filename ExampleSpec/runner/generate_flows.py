@@ -61,7 +61,8 @@ def run(use_case, screenshot):
     if answer := use_case.get("answer"):
         steps += wait_for(answer["after"], 60) + tap(answer["tap"])
     steps += wait_for(f"{id}.done", time_limit(use_case) + MARGIN)
-    return steps + f"- takeScreenshot: {screenshot}\n" + f'- assertVisible: {{ id: "{id}.passed" }}\n'
+    # An assertion would wait for 17 seconds after a failure, although how a run ended doesn't change any more.
+    return steps + f"- takeScreenshot: {screenshot}\n" + wait_for(f"{id}.passed", 2)
 
 
 def path_of(use_case):

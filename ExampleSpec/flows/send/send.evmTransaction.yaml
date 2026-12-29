@@ -15,4 +15,4 @@ name: send.evmTransaction
 - tapOn: { id: "usecase.send.evmTransaction.run" }
 - extendedWaitUntil: { visible: { id: "usecase.send.evmTransaction.done" }, timeout: 140000 }
 - takeScreenshot: send.evmTransaction
-- assertVisible: { id: "usecase.send.evmTransaction.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.send.evmTransaction.passed" }, timeout: 2000 }

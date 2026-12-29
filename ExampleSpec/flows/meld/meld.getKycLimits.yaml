@@ -15,4 +15,4 @@ name: meld.getKycLimits
 - tapOn: { id: "usecase.meld.getKycLimits.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getKycLimits.done" }, timeout: 50000 }
 - takeScreenshot: meld.getKycLimits
-- assertVisible: { id: "usecase.meld.getKycLimits.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getKycLimits.passed" }, timeout: 2000 }

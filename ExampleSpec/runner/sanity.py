@@ -17,8 +17,9 @@
     sanity.py users setup <role>   makes a long-lived test user, or tops it up. See TEST_USERS.md
     sanity.py doctor               checks what a run depends on
 
-Each run signs up its own users and leaves a folder in sanity-runs/ with report.md, report.json, the
-app's log and the screenshots. Sensitive values are left out. The backup password is made up for each
+Each run signs up its own users and leaves a folder in sanity-runs/. Read report.md first: it has each
+failure with its last log lines and its picture. report.json and junit.xml are the same for programs,
+and config.json says what the run was started with. Sensitive values are left out. The backup password is made up for each
 run. Set SANITY_PASSWORD to choose it, for example to look at a wallet again later.
 
 It needs Maestro (https://docs.maestro.dev), the simulator or emulator, and a network that the demo
@@ -36,6 +37,7 @@ from pathlib import Path
 import generate_flows
 import maestro
 import pairs
+import releases
 import report
 import treasury
 from app_session import SIGN_IN, SIGN_UP, SKIP_SIGN_IN, START, AppSession, now, on_or_off
@@ -51,6 +53,8 @@ DRILLS = {
     "qa.drill.hang": ("failed", "Timed out"),
     "qa.drill.partnerDown": ("blocked", "Broken on purpose"),
 }
+# How long to wait after a server said "too many requests".
+SLOW_DOWN = 60
 
 
 def new_user(device):
@@ -66,7 +70,7 @@ def new_folder(device, what):
 def run_part(part, spec, device, options, password, folder):
     """One user's part of a suite."""
     ids = [use_case["id"] for use_case in part.use_cases]
-    pictures = folder / "screenshots" / part.title.replace(" ", "-").replace(",", "").lower()
+    pictures = folder / "screenshots" / report.folder_of(part.title)
     if part.account == "pair":
         names = {"owner": new_user(device), "delegate": new_user(device)}
         print(f"{part.title}, as {names['owner']} and its delegate {names['delegate']}")
@@ -114,11 +118,26 @@ def run_alone(part, spec, session):
     if error := next((errors[name] for name in START if errors.get(name)), None):
         return [report.Case(id, part.title, "notRun", f"Sign-in failed: {session.device.last_error(session.started) or error}") for id in ids]
     cases = report.judge_alone([id for id in ids if id not in unfunded], part.title, records, errors)
+    cases = run_again(cases, spec, session)
     cases += [report.Case(id, part.title, "notRun", reason) for id, reason in unfunded.items()]
     for menu in (f"menu-{group}" for group in menus):
         error = errors.get(menu, "The test didn't run")
         cases.append(report.Case(menu, "Menus", "failed" if error else "passed", error or ""))
     return cases
+
+
+def run_again(cases, spec, session):
+    """One more try for each read that didn't pass, because a network fails now and then. A case that
+    changes something gets none, and a crash is never hidden."""
+    again = [case for case in cases if case.outcome in ("failed", "blocked") and spec.use_cases[case.id]["risk"] == "read"]
+    if not again or session.options.suite == "selftest":
+        return cases
+    print(f"Once more: {', '.join(case.id for case in again)}")
+    if any("429" in case.reason for case in again):
+        time.sleep(SLOW_DOWN)
+    result = session.run([path_of(spec.use_cases[case.id]) for case in again])
+    second = {case.id: case for case in report.judge_alone([case.id for case in again], again[0].part, result.records, result.errors)}
+    return [report.judge_again(case, second[case.id]) if case in again else case for case in cases]
 
 
 def fund_from_treasury(use_cases, sends, start, spec, session):
@@ -159,6 +178,12 @@ def facts(cases, device, seconds):
         ("Device ID", device.id),
         ("Duration", f"{int(seconds // 60)} min {int(seconds % 60)} s"),
     ]
+
+
+def config_of(cases, options):
+    """What the run was started with, and the config that the app saved with its first case."""
+    asked = {name: value for name, value in vars(options).items() if name != "app"}
+    return {"options": asked, "app": next((case.record["config"] for case in cases if case.record), None)}
 
 
 def drills_are_right(cases):
@@ -217,7 +242,10 @@ def main():
         for part in spec.parts(options.suite, options.platform, options.only):
             cases += run_part(part, spec, device, options, password, folder)
         title = f"Sanity: {options.suite.capitalize()} on {device.system}"
-        report.write(folder, title, cases, facts(cases, device, time.time() - began), device.log(started))
+        report.write(
+            folder, title, cases, facts(cases, device, time.time() - began), device.log(started), config_of(cases, options),
+            releases.last(options.platform),
+        )
         device.copy_crash_reports(began, folder)
     except (DeviceError, maestro.MaestroError) as error:
         print(error)

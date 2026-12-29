@@ -15,4 +15,4 @@ name: agg.paperQuote
 - tapOn: { id: "usecase.agg.paperQuote.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.paperQuote.done" }, timeout: 80000 }
 - takeScreenshot: agg.paperQuote
-- assertVisible: { id: "usecase.agg.paperQuote.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.paperQuote.passed" }, timeout: 2000 }

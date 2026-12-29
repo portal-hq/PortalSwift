@@ -15,4 +15,4 @@ name: yield.discover
 - tapOn: { id: "usecase.yield.discover.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.discover.done" }, timeout: 50000 }
 - takeScreenshot: yield.discover
-- assertVisible: { id: "usecase.yield.discover.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.discover.passed" }, timeout: 2000 }

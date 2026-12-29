@@ -15,4 +15,4 @@ name: meld.getRoutes
 - tapOn: { id: "usecase.meld.getRoutes.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getRoutes.done" }, timeout: 50000 }
 - takeScreenshot: meld.getRoutes
-- assertVisible: { id: "usecase.meld.getRoutes.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getRoutes.passed" }, timeout: 2000 }

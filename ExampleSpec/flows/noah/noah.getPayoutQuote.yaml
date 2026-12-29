@@ -15,4 +15,4 @@ name: noah.getPayoutQuote
 - tapOn: { id: "usecase.noah.getPayoutQuote.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutQuote.done" }, timeout: 50000 }
 - takeScreenshot: noah.getPayoutQuote
-- assertVisible: { id: "usecase.noah.getPayoutQuote.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutQuote.passed" }, timeout: 2000 }

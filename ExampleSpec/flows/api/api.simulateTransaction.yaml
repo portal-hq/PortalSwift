@@ -15,4 +15,4 @@ name: api.simulateTransaction
 - tapOn: { id: "usecase.api.simulateTransaction.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.simulateTransaction.done" }, timeout: 50000 }
 - takeScreenshot: api.simulateTransaction
-- assertVisible: { id: "usecase.api.simulateTransaction.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.simulateTransaction.passed" }, timeout: 2000 }

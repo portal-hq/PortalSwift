@@ -19,4 +19,4 @@ name: backup.solanaAndBackup
 - tapOn: { id: "sheet.password.continue" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.solanaAndBackup.done" }, timeout: 260000 }
 - takeScreenshot: backup.solanaAndBackup
-- assertVisible: { id: "usecase.backup.solanaAndBackup.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.solanaAndBackup.passed" }, timeout: 2000 }

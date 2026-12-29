@@ -15,4 +15,4 @@ name: borrow.getHealth
 - tapOn: { id: "usecase.borrow.getHealth.run" }
 - extendedWaitUntil: { visible: { id: "usecase.borrow.getHealth.done" }, timeout: 50000 }
 - takeScreenshot: borrow.getHealth
-- assertVisible: { id: "usecase.borrow.getHealth.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.borrow.getHealth.passed" }, timeout: 2000 }

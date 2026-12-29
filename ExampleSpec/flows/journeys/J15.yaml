@@ -13,7 +13,7 @@ name: journey-J15
 - tapOn: { id: "usecase.noah.getPayoutCountries.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutCountries.done" }, timeout: 50000 }
 - takeScreenshot: 01-noah.getPayoutCountries
-- assertVisible: { id: "usecase.noah.getPayoutCountries.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutCountries.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -26,7 +26,7 @@ name: journey-J15
 - tapOn: { id: "usecase.noah.getPayoutChannels.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannels.done" }, timeout: 50000 }
 - takeScreenshot: 02-noah.getPayoutChannels
-- assertVisible: { id: "usecase.noah.getPayoutChannels.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannels.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -39,6 +39,6 @@ name: journey-J15
 - tapOn: { id: "usecase.noah.getPayoutChannelForm.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannelForm.done" }, timeout: 50000 }
 - takeScreenshot: 03-noah.getPayoutChannelForm
-- assertVisible: { id: "usecase.noah.getPayoutChannelForm.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannelForm.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }

@@ -15,4 +15,4 @@ name: lifi.getQuote
 - tapOn: { id: "usecase.lifi.getQuote.run" }
 - extendedWaitUntil: { visible: { id: "usecase.lifi.getQuote.done" }, timeout: 50000 }
 - takeScreenshot: lifi.getQuote
-- assertVisible: { id: "usecase.lifi.getQuote.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.lifi.getQuote.passed" }, timeout: 2000 }

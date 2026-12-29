@@ -15,4 +15,4 @@ name: perps.getCandles
 - tapOn: { id: "usecase.perps.getCandles.run" }
 - extendedWaitUntil: { visible: { id: "usecase.perps.getCandles.done" }, timeout: 80000 }
 - takeScreenshot: perps.getCandles
-- assertVisible: { id: "usecase.perps.getCandles.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.perps.getCandles.passed" }, timeout: 2000 }

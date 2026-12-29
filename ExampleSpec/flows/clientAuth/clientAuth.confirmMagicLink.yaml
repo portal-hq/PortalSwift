@@ -15,4 +15,4 @@ name: clientAuth.confirmMagicLink
 - tapOn: { id: "usecase.clientAuth.confirmMagicLink.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.confirmMagicLink.done" }, timeout: 620000 }
 - takeScreenshot: clientAuth.confirmMagicLink
-- assertVisible: { id: "usecase.clientAuth.confirmMagicLink.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.confirmMagicLink.passed" }, timeout: 2000 }

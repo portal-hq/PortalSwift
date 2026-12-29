@@ -15,4 +15,4 @@ name: gas.sponsorMatrix
 - tapOn: { id: "usecase.gas.sponsorMatrix.run" }
 - extendedWaitUntil: { visible: { id: "usecase.gas.sponsorMatrix.done" }, timeout: 620000 }
 - takeScreenshot: gas.sponsorMatrix
-- assertVisible: { id: "usecase.gas.sponsorMatrix.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.gas.sponsorMatrix.passed" }, timeout: 2000 }

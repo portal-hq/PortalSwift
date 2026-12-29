@@ -15,4 +15,4 @@ name: agg.previewWithdrawal
 - tapOn: { id: "usecase.agg.previewWithdrawal.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.previewWithdrawal.done" }, timeout: 50000 }
 - takeScreenshot: agg.previewWithdrawal
-- assertVisible: { id: "usecase.agg.previewWithdrawal.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.previewWithdrawal.passed" }, timeout: 2000 }

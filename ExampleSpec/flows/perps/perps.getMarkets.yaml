@@ -15,4 +15,4 @@ name: perps.getMarkets
 - tapOn: { id: "usecase.perps.getMarkets.run" }
 - extendedWaitUntil: { visible: { id: "usecase.perps.getMarkets.done" }, timeout: 50000 }
 - takeScreenshot: perps.getMarkets
-- assertVisible: { id: "usecase.perps.getMarkets.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.perps.getMarkets.passed" }, timeout: 2000 }

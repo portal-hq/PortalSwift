@@ -15,4 +15,4 @@ name: clientAuth.unsolicitedRedirect
 - tapOn: { id: "usecase.clientAuth.unsolicitedRedirect.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.unsolicitedRedirect.done" }, timeout: 50000 }
 - takeScreenshot: clientAuth.unsolicitedRedirect
-- assertVisible: { id: "usecase.clientAuth.unsolicitedRedirect.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.unsolicitedRedirect.passed" }, timeout: 2000 }

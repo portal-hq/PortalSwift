@@ -15,4 +15,4 @@ name: api.getAssets.evm
 - tapOn: { id: "usecase.api.getAssets.evm.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.getAssets.evm.done" }, timeout: 50000 }
 - takeScreenshot: api.getAssets.evm
-- assertVisible: { id: "usecase.api.getAssets.evm.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getAssets.evm.passed" }, timeout: 2000 }

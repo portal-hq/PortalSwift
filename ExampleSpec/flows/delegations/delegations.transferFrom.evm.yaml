@@ -15,4 +15,4 @@ name: delegations.transferFrom.evm
 - tapOn: { id: "usecase.delegations.transferFrom.evm.run" }
 - extendedWaitUntil: { visible: { id: "usecase.delegations.transferFrom.evm.done" }, timeout: 200000 }
 - takeScreenshot: delegations.transferFrom.evm
-- assertVisible: { id: "usecase.delegations.transferFrom.evm.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.transferFrom.evm.passed" }, timeout: 2000 }

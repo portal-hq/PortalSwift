@@ -15,4 +15,4 @@ name: clientAuth.restoreSession
 - tapOn: { id: "usecase.clientAuth.restoreSession.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.restoreSession.done" }, timeout: 50000 }
 - takeScreenshot: clientAuth.restoreSession
-- assertVisible: { id: "usecase.clientAuth.restoreSession.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.restoreSession.passed" }, timeout: 2000 }

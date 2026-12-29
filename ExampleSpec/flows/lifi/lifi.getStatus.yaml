@@ -15,4 +15,4 @@ name: lifi.getStatus
 - tapOn: { id: "usecase.lifi.getStatus.run" }
 - extendedWaitUntil: { visible: { id: "usecase.lifi.getStatus.done" }, timeout: 50000 }
 - takeScreenshot: lifi.getStatus
-- assertVisible: { id: "usecase.lifi.getStatus.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.lifi.getStatus.passed" }, timeout: 2000 }

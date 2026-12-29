@@ -15,4 +15,4 @@ name: hypernative.scanNfts
 - tapOn: { id: "usecase.hypernative.scanNfts.run" }
 - extendedWaitUntil: { visible: { id: "usecase.hypernative.scanNfts.done" }, timeout: 50000 }
 - takeScreenshot: hypernative.scanNfts
-- assertVisible: { id: "usecase.hypernative.scanNfts.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.hypernative.scanNfts.passed" }, timeout: 2000 }

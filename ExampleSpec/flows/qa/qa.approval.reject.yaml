@@ -17,4 +17,4 @@ name: qa.approval.reject
 - tapOn: { id: "sheet.sign.reject" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.approval.reject.done" }, timeout: 80000 }
 - takeScreenshot: qa.approval.reject
-- assertVisible: { id: "usecase.qa.approval.reject.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.approval.reject.passed" }, timeout: 2000 }

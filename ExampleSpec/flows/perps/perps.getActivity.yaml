@@ -15,4 +15,4 @@ name: perps.getActivity
 - tapOn: { id: "usecase.perps.getActivity.run" }
 - extendedWaitUntil: { visible: { id: "usecase.perps.getActivity.done" }, timeout: 50000 }
 - takeScreenshot: perps.getActivity
-- assertVisible: { id: "usecase.perps.getActivity.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.perps.getActivity.passed" }, timeout: 2000 }

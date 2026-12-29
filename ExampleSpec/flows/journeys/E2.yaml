@@ -13,7 +13,7 @@ name: journey-E2
 - tapOn: { id: "usecase.wallet.create.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
 - takeScreenshot: 01-wallet.create
-- assertVisible: { id: "usecase.wallet.create.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -26,7 +26,7 @@ name: journey-E2
 - tapOn: { id: "usecase.backup.passkey.backup.run" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.passkey.backup.done" }, timeout: 260000 }
 - takeScreenshot: 02-backup.passkey.backup
-- assertVisible: { id: "usecase.backup.passkey.backup.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.passkey.backup.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -39,6 +39,6 @@ name: journey-E2
 - tapOn: { id: "usecase.eject.passkey.all.run" }
 - extendedWaitUntil: { visible: { id: "usecase.eject.passkey.all.done" }, timeout: 260000 }
 - takeScreenshot: 03-eject.passkey.all
-- assertVisible: { id: "usecase.eject.passkey.all.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.eject.passkey.all.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }

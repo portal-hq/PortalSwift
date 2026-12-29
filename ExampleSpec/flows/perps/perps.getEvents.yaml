@@ -15,4 +15,4 @@ name: perps.getEvents
 - tapOn: { id: "usecase.perps.getEvents.run" }
 - extendedWaitUntil: { visible: { id: "usecase.perps.getEvents.done" }, timeout: 50000 }
 - takeScreenshot: perps.getEvents
-- assertVisible: { id: "usecase.perps.getEvents.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.perps.getEvents.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: blockaid.scanEvmTx
 - tapOn: { id: "usecase.blockaid.scanEvmTx.run" }
 - extendedWaitUntil: { visible: { id: "usecase.blockaid.scanEvmTx.done" }, timeout: 50000 }
 - takeScreenshot: blockaid.scanEvmTx
-- assertVisible: { id: "usecase.blockaid.scanEvmTx.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanEvmTx.passed" }, timeout: 2000 }

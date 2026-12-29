@@ -15,4 +15,4 @@ name: lifi.getRoutes
 - tapOn: { id: "usecase.lifi.getRoutes.run" }
 - extendedWaitUntil: { visible: { id: "usecase.lifi.getRoutes.done" }, timeout: 50000 }
 - takeScreenshot: lifi.getRoutes
-- assertVisible: { id: "usecase.lifi.getRoutes.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.lifi.getRoutes.passed" }, timeout: 2000 }

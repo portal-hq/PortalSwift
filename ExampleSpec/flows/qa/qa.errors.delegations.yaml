@@ -15,4 +15,4 @@ name: qa.errors.delegations
 - tapOn: { id: "usecase.qa.errors.delegations.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.errors.delegations.done" }, timeout: 140000 }
 - takeScreenshot: qa.errors.delegations
-- assertVisible: { id: "usecase.qa.errors.delegations.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.delegations.passed" }, timeout: 2000 }

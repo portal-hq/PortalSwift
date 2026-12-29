@@ -15,4 +15,4 @@ name: agg.getChartBars
 - tapOn: { id: "usecase.agg.getChartBars.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.getChartBars.done" }, timeout: 50000 }
 - takeScreenshot: agg.getChartBars
-- assertVisible: { id: "usecase.agg.getChartBars.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getChartBars.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: yield.manage
 - tapOn: { id: "usecase.yield.manage.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.manage.done" }, timeout: 320000 }
 - takeScreenshot: yield.manage
-- assertVisible: { id: "usecase.yield.manage.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.manage.passed" }, timeout: 2000 }

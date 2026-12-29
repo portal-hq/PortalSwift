@@ -15,4 +15,4 @@ name: qa.errors.lifi
 - tapOn: { id: "usecase.qa.errors.lifi.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.errors.lifi.done" }, timeout: 140000 }
 - takeScreenshot: qa.errors.lifi
-- assertVisible: { id: "usecase.qa.errors.lifi.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.lifi.passed" }, timeout: 2000 }

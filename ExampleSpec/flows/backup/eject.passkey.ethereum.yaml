@@ -15,4 +15,4 @@ name: eject.passkey.ethereum
 - tapOn: { id: "usecase.eject.passkey.ethereum.run" }
 - extendedWaitUntil: { visible: { id: "usecase.eject.passkey.ethereum.done" }, timeout: 260000 }
 - takeScreenshot: eject.passkey.ethereum
-- assertVisible: { id: "usecase.eject.passkey.ethereum.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.eject.passkey.ethereum.passed" }, timeout: 2000 }

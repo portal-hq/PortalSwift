@@ -15,4 +15,4 @@ name: qa.errors.blockaid
 - tapOn: { id: "usecase.qa.errors.blockaid.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.errors.blockaid.done" }, timeout: 140000 }
 - takeScreenshot: qa.errors.blockaid
-- assertVisible: { id: "usecase.qa.errors.blockaid.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.blockaid.passed" }, timeout: 2000 }

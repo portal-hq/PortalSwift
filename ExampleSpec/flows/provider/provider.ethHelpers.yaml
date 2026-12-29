@@ -15,4 +15,4 @@ name: provider.ethHelpers
 - tapOn: { id: "usecase.provider.ethHelpers.run" }
 - extendedWaitUntil: { visible: { id: "usecase.provider.ethHelpers.done" }, timeout: 200000 }
 - takeScreenshot: provider.ethHelpers
-- assertVisible: { id: "usecase.provider.ethHelpers.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.provider.ethHelpers.passed" }, timeout: 2000 }

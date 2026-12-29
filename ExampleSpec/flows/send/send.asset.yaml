@@ -15,4 +15,4 @@ name: send.asset
 - tapOn: { id: "usecase.send.asset.run" }
 - extendedWaitUntil: { visible: { id: "usecase.send.asset.done" }, timeout: 140000 }
 - takeScreenshot: send.asset
-- assertVisible: { id: "usecase.send.asset.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.send.asset.passed" }, timeout: 2000 }

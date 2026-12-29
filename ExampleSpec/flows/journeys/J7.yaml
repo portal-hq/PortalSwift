@@ -13,7 +13,7 @@ name: journey-J7
 - tapOn: { id: "usecase.wallet.create.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
 - takeScreenshot: 01-wallet.create
-- assertVisible: { id: "usecase.wallet.create.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -26,7 +26,7 @@ name: journey-J7
 - tapOn: { id: "usecase.accountType.getStatus.run" }
 - extendedWaitUntil: { visible: { id: "usecase.accountType.getStatus.done" }, timeout: 50000 }
 - takeScreenshot: 02-accountType.getStatus
-- assertVisible: { id: "usecase.accountType.getStatus.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.accountType.getStatus.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -39,7 +39,7 @@ name: journey-J7
 - tapOn: { id: "usecase.accountType.upgradeTo7702.run" }
 - extendedWaitUntil: { visible: { id: "usecase.accountType.upgradeTo7702.done" }, timeout: 200000 }
 - takeScreenshot: 03-accountType.upgradeTo7702
-- assertVisible: { id: "usecase.accountType.upgradeTo7702.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.accountType.upgradeTo7702.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -52,7 +52,7 @@ name: journey-J7
 - tapOn: { id: "usecase.accountType.getStatus.run" }
 - extendedWaitUntil: { visible: { id: "usecase.accountType.getStatus.done" }, timeout: 50000 }
 - takeScreenshot: 04-accountType.getStatus
-- assertVisible: { id: "usecase.accountType.getStatus.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.accountType.getStatus.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -65,7 +65,7 @@ name: journey-J7
 - tapOn: { id: "usecase.send.fundWallet.run" }
 - extendedWaitUntil: { visible: { id: "usecase.send.fundWallet.done" }, timeout: 260000 }
 - takeScreenshot: 05-send.fundWallet
-- assertVisible: { id: "usecase.send.fundWallet.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.send.fundWallet.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -78,6 +78,6 @@ name: journey-J7
 - tapOn: { id: "usecase.send.asset.run" }
 - extendedWaitUntil: { visible: { id: "usecase.send.asset.done" }, timeout: 140000 }
 - takeScreenshot: 06-send.asset
-- assertVisible: { id: "usecase.send.asset.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.send.asset.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }

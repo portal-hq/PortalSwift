@@ -15,4 +15,4 @@ name: api.buildEip155Transaction
 - tapOn: { id: "usecase.api.buildEip155Transaction.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.buildEip155Transaction.done" }, timeout: 50000 }
 - takeScreenshot: api.buildEip155Transaction
-- assertVisible: { id: "usecase.api.buildEip155Transaction.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.buildEip155Transaction.passed" }, timeout: 2000 }

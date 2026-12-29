@@ -15,4 +15,4 @@ name: qa.failures.promptCancelled
 - tapOn: { id: "usecase.qa.failures.promptCancelled.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.failures.promptCancelled.done" }, timeout: 140000 }
 - takeScreenshot: qa.failures.promptCancelled
-- assertVisible: { id: "usecase.qa.failures.promptCancelled.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.promptCancelled.passed" }, timeout: 2000 }

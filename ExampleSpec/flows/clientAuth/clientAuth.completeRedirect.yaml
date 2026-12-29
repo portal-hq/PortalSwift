@@ -15,4 +15,4 @@ name: clientAuth.completeRedirect
 - tapOn: { id: "usecase.clientAuth.completeRedirect.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.completeRedirect.done" }, timeout: 620000 }
 - takeScreenshot: clientAuth.completeRedirect
-- assertVisible: { id: "usecase.clientAuth.completeRedirect.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.completeRedirect.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: provider.rpcBatch
 - tapOn: { id: "usecase.provider.rpcBatch.run" }
 - extendedWaitUntil: { visible: { id: "usecase.provider.rpcBatch.done" }, timeout: 200000 }
 - takeScreenshot: provider.rpcBatch
-- assertVisible: { id: "usecase.provider.rpcBatch.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.provider.rpcBatch.passed" }, timeout: 2000 }

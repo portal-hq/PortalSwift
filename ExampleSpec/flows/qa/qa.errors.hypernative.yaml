@@ -15,4 +15,4 @@ name: qa.errors.hypernative
 - tapOn: { id: "usecase.qa.errors.hypernative.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.errors.hypernative.done" }, timeout: 140000 }
 - takeScreenshot: qa.errors.hypernative
-- assertVisible: { id: "usecase.qa.errors.hypernative.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.hypernative.passed" }, timeout: 2000 }

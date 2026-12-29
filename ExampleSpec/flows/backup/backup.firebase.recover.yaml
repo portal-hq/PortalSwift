@@ -15,4 +15,4 @@ name: backup.firebase.recover
 - tapOn: { id: "usecase.backup.firebase.recover.run" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.firebase.recover.done" }, timeout: 260000 }
 - takeScreenshot: backup.firebase.recover
-- assertVisible: { id: "usecase.backup.firebase.recover.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.recover.passed" }, timeout: 2000 }

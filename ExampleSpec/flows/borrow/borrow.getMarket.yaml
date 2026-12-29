@@ -15,4 +15,4 @@ name: borrow.getMarket
 - tapOn: { id: "usecase.borrow.getMarket.run" }
 - extendedWaitUntil: { visible: { id: "usecase.borrow.getMarket.done" }, timeout: 80000 }
 - takeScreenshot: borrow.getMarket
-- assertVisible: { id: "usecase.borrow.getMarket.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.borrow.getMarket.passed" }, timeout: 2000 }

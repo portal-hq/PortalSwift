@@ -15,4 +15,4 @@ name: send.bitcoin
 - tapOn: { id: "usecase.send.bitcoin.run" }
 - extendedWaitUntil: { visible: { id: "usecase.send.bitcoin.done" }, timeout: 140000 }
 - takeScreenshot: send.bitcoin
-- assertVisible: { id: "usecase.send.bitcoin.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.send.bitcoin.passed" }, timeout: 2000 }

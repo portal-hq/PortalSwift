@@ -13,7 +13,7 @@ name: journey-J16
 - tapOn: { id: "usecase.meld.createCustomer.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.createCustomer.done" }, timeout: 80000 }
 - takeScreenshot: 01-meld.createCustomer
-- assertVisible: { id: "usecase.meld.createCustomer.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.createCustomer.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -26,6 +26,6 @@ name: journey-J16
 - tapOn: { id: "usecase.meld.searchCustomer.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.searchCustomer.done" }, timeout: 50000 }
 - takeScreenshot: 02-meld.searchCustomer
-- assertVisible: { id: "usecase.meld.searchCustomer.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.searchCustomer.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }

@@ -15,4 +15,4 @@ name: noah.simulatePayin
 - tapOn: { id: "usecase.noah.simulatePayin.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.simulatePayin.done" }, timeout: 80000 }
 - takeScreenshot: noah.simulatePayin
-- assertVisible: { id: "usecase.noah.simulatePayin.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.simulatePayin.passed" }, timeout: 2000 }

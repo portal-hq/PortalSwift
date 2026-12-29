@@ -15,4 +15,4 @@ name: agg.getBalances
 - tapOn: { id: "usecase.agg.getBalances.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.getBalances.done" }, timeout: 50000 }
 - takeScreenshot: agg.getBalances
-- assertVisible: { id: "usecase.agg.getBalances.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getBalances.passed" }, timeout: 2000 }

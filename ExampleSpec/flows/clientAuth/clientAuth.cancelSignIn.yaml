@@ -15,4 +15,4 @@ name: clientAuth.cancelSignIn
 - tapOn: { id: "usecase.clientAuth.cancelSignIn.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.cancelSignIn.done" }, timeout: 50000 }
 - takeScreenshot: clientAuth.cancelSignIn
-- assertVisible: { id: "usecase.clientAuth.cancelSignIn.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.cancelSignIn.passed" }, timeout: 2000 }

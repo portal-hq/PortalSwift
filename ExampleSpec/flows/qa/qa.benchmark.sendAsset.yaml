@@ -15,4 +15,4 @@ name: qa.benchmark.sendAsset
 - tapOn: { id: "usecase.qa.benchmark.sendAsset.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.benchmark.sendAsset.done" }, timeout: 620000 }
 - takeScreenshot: qa.benchmark.sendAsset
-- assertVisible: { id: "usecase.qa.benchmark.sendAsset.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.benchmark.sendAsset.passed" }, timeout: 2000 }

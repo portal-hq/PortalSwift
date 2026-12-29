@@ -15,4 +15,4 @@ name: signing.signTypedDataV4
 - tapOn: { id: "usecase.signing.signTypedDataV4.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.signTypedDataV4.done" }, timeout: 80000 }
 - takeScreenshot: signing.signTypedDataV4
-- assertVisible: { id: "usecase.signing.signTypedDataV4.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.signTypedDataV4.passed" }, timeout: 2000 }

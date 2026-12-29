@@ -15,4 +15,4 @@ name: accountType.upgradeTo7702
 - tapOn: { id: "usecase.accountType.upgradeTo7702.run" }
 - extendedWaitUntil: { visible: { id: "usecase.accountType.upgradeTo7702.done" }, timeout: 200000 }
 - takeScreenshot: accountType.upgradeTo7702
-- assertVisible: { id: "usecase.accountType.upgradeTo7702.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.accountType.upgradeTo7702.passed" }, timeout: 2000 }

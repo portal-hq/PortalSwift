@@ -15,4 +15,4 @@ name: signing.rawSign
 - tapOn: { id: "usecase.signing.rawSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.rawSign.done" }, timeout: 80000 }
 - takeScreenshot: signing.rawSign
-- assertVisible: { id: "usecase.signing.rawSign.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.rawSign.passed" }, timeout: 2000 }

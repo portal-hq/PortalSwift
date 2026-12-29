@@ -15,4 +15,4 @@ name: qa.drill.partnerDown
 - tapOn: { id: "usecase.qa.drill.partnerDown.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.partnerDown.done" }, timeout: 50000 }
 - takeScreenshot: qa.drill.partnerDown
-- assertVisible: { id: "usecase.qa.drill.partnerDown.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.partnerDown.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: yield.deposit
 - tapOn: { id: "usecase.yield.deposit.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.deposit.done" }, timeout: 320000 }
 - takeScreenshot: yield.deposit
-- assertVisible: { id: "usecase.yield.deposit.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.deposit.passed" }, timeout: 2000 }

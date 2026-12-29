@@ -15,4 +15,4 @@ name: delegations.approve.solana
 - tapOn: { id: "usecase.delegations.approve.solana.run" }
 - extendedWaitUntil: { visible: { id: "usecase.delegations.approve.solana.done" }, timeout: 200000 }
 - takeScreenshot: delegations.approve.solana
-- assertVisible: { id: "usecase.delegations.approve.solana.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.approve.solana.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: api.buildSolanaTransaction
 - tapOn: { id: "usecase.api.buildSolanaTransaction.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.buildSolanaTransaction.done" }, timeout: 50000 }
 - takeScreenshot: api.buildSolanaTransaction
-- assertVisible: { id: "usecase.api.buildSolanaTransaction.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.buildSolanaTransaction.passed" }, timeout: 2000 }

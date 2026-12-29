@@ -15,4 +15,4 @@ name: blockaid.scanTokens
 - tapOn: { id: "usecase.blockaid.scanTokens.run" }
 - extendedWaitUntil: { visible: { id: "usecase.blockaid.scanTokens.done" }, timeout: 50000 }
 - takeScreenshot: blockaid.scanTokens
-- assertVisible: { id: "usecase.blockaid.scanTokens.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanTokens.passed" }, timeout: 2000 }

@@ -2,13 +2,20 @@
 """Decides how each case of a suite ended, and writes the report."""
 
 import json
+import re
 from dataclasses import dataclass, field
+from xml.etree import ElementTree
 
 # What needs attention comes first.
-ORDER = ["crashed", "failed", "blocked", "stopped", "notRun", "passed"]
+ORDER = ["crashed", "failed", "blocked", "flaky", "stopped", "notRun", "passed"]
 TITLES = {
-    "crashed": "Crashed", "failed": "Failed", "blocked": "Blocked", "stopped": "Stopped", "notRun": "Not run", "passed": "Passed",
+    "crashed": "Crashed", "failed": "Failed", "blocked": "Blocked", "flaky": "Flaky", "stopped": "Stopped", "notRun": "Not run",
+    "passed": "Passed",
 }
+# What JUnit calls them. Only Passed counts as passed, so each of the others is something.
+JUNIT = {"crashed": "failure", "failed": "failure", "flaky": "failure", "blocked": "error", "stopped": "error", "notRun": "skipped"}
+LOG_LINES = 15
+TRACE_ID = re.compile(r'trace_?id\W{1,6}([0-9a-f]{16,})', re.IGNORECASE)
 
 
 @dataclass
@@ -19,8 +26,15 @@ class Case:
     reason: str = ""
     duration: float = 0
     user: str = ""
+    # 2 when a read didn't pass at first and ran once more.
+    attempts: int = 1
     # The app's own record of the run.
     record: dict = field(default=None, repr=False)
+
+    @property
+    def key(self):
+        """Tells the same use case in two journeys apart."""
+        return self.part, self.id
 
 
 def judge(id, part, record, error):
@@ -58,6 +72,14 @@ def judge_journey(ids, part, records, error):
     return cases
 
 
+def judge_again(case, second):
+    """A case that got another try. Passing only then isn't a pass: something was wrong once."""
+    second.attempts = 2
+    if second.outcome == "passed":
+        second.outcome, second.reason = "flaky", f"Passed on the second try. First: {case.reason}"
+    return second
+
+
 def first(records, id):
     return next((record for record in records if record["useCaseID"] == id), None)
 
@@ -68,14 +90,26 @@ def summary(cases):
     return ", ".join(f"{count} {TITLES[outcome].lower()}" for outcome, count in counts if count) or "nothing ran"
 
 
-def markdown(title, cases, facts):
-    lines = [f"# {title}", "", f"**{summary(cases)}**", "", "| | |", "|---|---|"]
-    lines += [f"| {label} | {value} |" for label, value in facts]
+def sections(cases, before):
+    """The cases by how they ended. `before` says how the cases of the last release ended, so what is
+    newly broken comes before what was broken then too. It is None if there is nothing to compare with."""
     for outcome in ORDER:
         group = [case for case in cases if case.outcome == outcome]
+        if outcome != "failed" or before is None:
+            yield TITLES[outcome], group
+            continue
+        old = [case for case in group if before.get(case.key) in ("failed", "crashed")]
+        yield "Failed, new since the last release", [case for case in group if case not in old]
+        yield "Failed last time too", old
+
+
+def markdown(title, cases, facts, before=None):
+    lines = [f"# {title}", "", f"**{summary(cases)}**", "", "| | |", "|---|---|"]
+    lines += [f"| {label} | {value} |" for label, value in facts]
+    for heading, group in sections(cases, before):
         if not group:
             continue
-        lines += ["", f"## {TITLES[outcome]} ({len(group)})", "", "| Case | Part | Time | User | Reason |", "|---|---|---|---|---|"]
+        lines += ["", f"## {heading} ({len(group)})", "", "| Case | Part | Time | User | Reason |", "|---|---|---|---|---|"]
         for case in group:
             time = f"{case.duration:.1f} s" if case.duration else ""
             reason = case.reason.replace("|", "\\|").replace("\n", " ")
@@ -83,10 +117,70 @@ def markdown(title, cases, facts):
     return "\n".join(lines) + "\n"
 
 
-def write(folder, title, cases, facts, log):
-    """report.md is for people, report.json for programs. log.jsonl is the app's log."""
+def details(cases, log, folder):
+    """What the app knows about each case that didn't pass, so nobody has to run it again to
+    understand it."""
+    lines = []
+    for case in cases:
+        if case.outcome in ("passed", "notRun"):
+            continue
+        lines += ["", f"### {case.id} ({case.part})", "", case.reason, ""]
+        record = case.record or {}
+        own = [line for line in log if (line.get("run") or {}).get("id") == record.get("id")] if record else []
+        facts = [
+            ("Step", next((step["name"] for step in record.get("steps", []) if step.get("outcome") not in ("passed", None)), None)),
+            ("Error", (record.get("error") or {}).get("type")),
+            ("Checks", ". ".join(f"{check['name']}: {check['detail']}" for check in record.get("checks", []) if not check["passed"])),
+            ("Trace ID", next((found[1] for line in own if (found := TRACE_ID.search(line["message"]))), None)),
+            ("Started", record.get("startedAt")),
+        ]
+        lines += [f"- {label}: {value}" for label, value in facts if value]
+        lines += [f"\n![{case.id}](<{picture.relative_to(folder)}>)" for picture in pictures_of(case, folder)]
+        if own:
+            lines += ["", "```"] + [f"{line['date'][11:23]} {line['level']:5} {line['source']}: {line['message'][:500]}" for line in own[-LOG_LINES:]] + ["```"]
+    return "\n".join(["", "# Details", *lines]) + "\n" if lines else ""
+
+
+def folder_of(part):
+    """The folder of a part's pictures."""
+    return part.replace(" ", "-").replace(",", "").lower()
+
+
+def pictures_of(case, folder):
+    """The picture of its end: `<id>.png`, or `03-<id>.png` in a journey. A pair has a folder for each user."""
+    found = (folder / "screenshots" / folder_of(case.part)).rglob("*.png")
+    return sorted(picture for picture in found if re.fullmatch(rf"(\d+-)?{re.escape(case.id)}", picture.stem))[:1]
+
+
+def junit(title, cases):
+    """The format that CI systems read."""
+    suite = ElementTree.Element("testsuite", name=title, tests=str(len(cases)))
+    for case in cases:
+        test = ElementTree.SubElement(suite, "testcase", classname=case.part, name=case.id, time=f"{case.duration:.1f}")
+        if case.outcome != "passed":
+            ElementTree.SubElement(test, JUNIT[case.outcome], message=f"{TITLES[case.outcome]}: {printable(case.reason)}")
+    for kind, name in (("failure", "failures"), ("error", "errors"), ("skipped", "skipped")):
+        suite.set(name, str(len(suite.findall(f"testcase/{kind}"))))
+    ElementTree.indent(suite)
+    return ElementTree.tostring(suite, encoding="unicode", xml_declaration=True) + "\n"
+
+
+def printable(text):
+    """XML has no way to write most control characters."""
+    return "".join(character for character in text if character >= " " or character in "\n\t")
+
+
+def write(folder, title, cases, facts, log, config=None, before=None):
+    """report.md is for people, report.json for programs and junit.xml for CI. config.json has what the
+    run was started with, and log.jsonl is the app's log."""
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "report.md").write_text(markdown(title, cases, facts))
+    (folder / "report.md").write_text(markdown(title, cases, facts, before) + details(cases, log, folder))
     report = {"title": title, "facts": dict(facts), "cases": [vars(case) for case in cases]}
-    (folder / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+    write_json(folder / "report.json", report)
+    write_json(folder / "config.json", config or {})
+    (folder / "junit.xml").write_text(junit(title, cases))
     (folder / "log.jsonl").write_text("".join(json.dumps(line, ensure_ascii=False) + "\n" for line in log))
+
+
+def write_json(file, value):
+    file.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")

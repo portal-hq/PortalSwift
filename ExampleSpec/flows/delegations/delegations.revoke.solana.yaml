@@ -15,4 +15,4 @@ name: delegations.revoke.solana
 - tapOn: { id: "usecase.delegations.revoke.solana.run" }
 - extendedWaitUntil: { visible: { id: "usecase.delegations.revoke.solana.done" }, timeout: 200000 }
 - takeScreenshot: delegations.revoke.solana
-- assertVisible: { id: "usecase.delegations.revoke.solana.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.revoke.solana.passed" }, timeout: 2000 }

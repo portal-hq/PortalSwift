@@ -15,4 +15,4 @@ name: eject.passkey.all
 - tapOn: { id: "usecase.eject.passkey.all.run" }
 - extendedWaitUntil: { visible: { id: "usecase.eject.passkey.all.done" }, timeout: 260000 }
 - takeScreenshot: eject.passkey.all
-- assertVisible: { id: "usecase.eject.passkey.all.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.eject.passkey.all.passed" }, timeout: 2000 }

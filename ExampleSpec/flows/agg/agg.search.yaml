@@ -15,4 +15,4 @@ name: agg.search
 - tapOn: { id: "usecase.agg.search.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.search.done" }, timeout: 50000 }
 - takeScreenshot: agg.search
-- assertVisible: { id: "usecase.agg.search.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.search.passed" }, timeout: 2000 }

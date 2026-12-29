@@ -15,4 +15,4 @@ name: backup.icloud.backup
 - tapOn: { id: "usecase.backup.icloud.backup.run" }
 - extendedWaitUntil: { visible: { id: "usecase.backup.icloud.backup.done" }, timeout: 260000 }
 - takeScreenshot: backup.icloud.backup
-- assertVisible: { id: "usecase.backup.icloud.backup.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.icloud.backup.passed" }, timeout: 2000 }

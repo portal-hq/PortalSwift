@@ -15,4 +15,4 @@ name: yield.fundWallet
 - tapOn: { id: "usecase.yield.fundWallet.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.fundWallet.done" }, timeout: 260000 }
 - takeScreenshot: yield.fundWallet
-- assertVisible: { id: "usecase.yield.fundWallet.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.fundWallet.passed" }, timeout: 2000 }

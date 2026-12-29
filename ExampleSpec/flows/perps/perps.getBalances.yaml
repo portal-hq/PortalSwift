@@ -15,4 +15,4 @@ name: perps.getBalances
 - tapOn: { id: "usecase.perps.getBalances.run" }
 - extendedWaitUntil: { visible: { id: "usecase.perps.getBalances.done" }, timeout: 50000 }
 - takeScreenshot: perps.getBalances
-- assertVisible: { id: "usecase.perps.getBalances.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.perps.getBalances.passed" }, timeout: 2000 }

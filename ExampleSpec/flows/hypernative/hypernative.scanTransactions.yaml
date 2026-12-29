@@ -15,4 +15,4 @@ name: hypernative.scanTransactions
 - tapOn: { id: "usecase.hypernative.scanTransactions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.hypernative.scanTransactions.done" }, timeout: 140000 }
 - takeScreenshot: hypernative.scanTransactions
-- assertVisible: { id: "usecase.hypernative.scanTransactions.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.hypernative.scanTransactions.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: agg.paperFill
 - tapOn: { id: "usecase.agg.paperFill.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.paperFill.done" }, timeout: 200000 }
 - takeScreenshot: agg.paperFill
-- assertVisible: { id: "usecase.agg.paperFill.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.paperFill.passed" }, timeout: 2000 }

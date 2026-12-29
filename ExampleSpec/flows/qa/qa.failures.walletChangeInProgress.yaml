@@ -19,4 +19,4 @@ name: qa.failures.walletChangeInProgress
 - tapOn: { id: "sheet.password.continue" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.failures.walletChangeInProgress.done" }, timeout: 260000 }
 - takeScreenshot: qa.failures.walletChangeInProgress
-- assertVisible: { id: "usecase.qa.failures.walletChangeInProgress.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.walletChangeInProgress.passed" }, timeout: 2000 }

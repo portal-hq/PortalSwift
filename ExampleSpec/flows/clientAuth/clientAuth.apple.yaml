@@ -15,4 +15,4 @@ name: clientAuth.apple
 - tapOn: { id: "usecase.clientAuth.apple.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.apple.done" }, timeout: 620000 }
 - takeScreenshot: clientAuth.apple
-- assertVisible: { id: "usecase.clientAuth.apple.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.apple.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: blockaid.scanAddress
 - tapOn: { id: "usecase.blockaid.scanAddress.run" }
 - extendedWaitUntil: { visible: { id: "usecase.blockaid.scanAddress.done" }, timeout: 50000 }
 - takeScreenshot: blockaid.scanAddress
-- assertVisible: { id: "usecase.blockaid.scanAddress.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanAddress.passed" }, timeout: 2000 }

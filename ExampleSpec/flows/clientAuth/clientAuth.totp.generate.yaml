@@ -15,4 +15,4 @@ name: clientAuth.totp.generate
 - tapOn: { id: "usecase.clientAuth.totp.generate.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.totp.generate.done" }, timeout: 50000 }
 - takeScreenshot: clientAuth.totp.generate
-- assertVisible: { id: "usecase.clientAuth.totp.generate.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.totp.generate.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: meld.getCurrencies
 - tapOn: { id: "usecase.meld.getCurrencies.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getCurrencies.done" }, timeout: 50000 }
 - takeScreenshot: meld.getCurrencies
-- assertVisible: { id: "usecase.meld.getCurrencies.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getCurrencies.passed" }, timeout: 2000 }

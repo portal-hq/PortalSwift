@@ -55,16 +55,16 @@ def run(device, flows, values, output, needed=None):
         arguments + [str(flow) for flow in flows], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=environment
     )
     errors, lines = {}, []
-    for line in process.stdout:
-        lines.append(line)
-        found = result(line)
-        if found:
-            name, error = found
-            errors[name] = error
-            print(f"  {'✗' if error else '✓'} {name}", flush=True)
-            if error and name == needed:
-                process.terminate()
-    process.wait()
+    with process:
+        for line in process.stdout:
+            lines.append(line)
+            found = result(line)
+            if found:
+                name, error = found
+                errors[name] = error
+                print(f"  {'✗' if error else '✓'} {name}", flush=True)
+                if error and name == needed:
+                    process.terminate()
     if not errors:
         raise MaestroError("Maestro ran no flow:\n" + without_names("".join(lines[-15:]), values))
     return {name: error and without_names(error, values) for name, error in errors.items()}

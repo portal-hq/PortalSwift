@@ -15,4 +15,4 @@ name: qa.errors.yield
 - tapOn: { id: "usecase.qa.errors.yield.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.errors.yield.done" }, timeout: 140000 }
 - takeScreenshot: qa.errors.yield
-- assertVisible: { id: "usecase.qa.errors.yield.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.yield.passed" }, timeout: 2000 }

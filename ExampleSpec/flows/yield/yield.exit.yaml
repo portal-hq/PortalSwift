@@ -15,4 +15,4 @@ name: yield.exit
 - tapOn: { id: "usecase.yield.exit.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.exit.done" }, timeout: 320000 }
 - takeScreenshot: yield.exit
-- assertVisible: { id: "usecase.yield.exit.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.exit.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: qa.failures.offline
 - tapOn: { id: "usecase.qa.failures.offline.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.failures.offline.done" }, timeout: 80000 }
 - takeScreenshot: qa.failures.offline
-- assertVisible: { id: "usecase.qa.failures.offline.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.failures.offline.passed" }, timeout: 2000 }

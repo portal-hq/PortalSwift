@@ -15,4 +15,4 @@ name: clientAuth.getMethods
 - tapOn: { id: "usecase.clientAuth.getMethods.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.getMethods.done" }, timeout: 50000 }
 - takeScreenshot: clientAuth.getMethods
-- assertVisible: { id: "usecase.clientAuth.getMethods.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.getMethods.passed" }, timeout: 2000 }

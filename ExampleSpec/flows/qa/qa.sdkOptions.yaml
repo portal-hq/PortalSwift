@@ -15,4 +15,4 @@ name: qa.sdkOptions
 - tapOn: { id: "usecase.qa.sdkOptions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.done" }, timeout: 50000 }
 - takeScreenshot: qa.sdkOptions
-- assertVisible: { id: "usecase.qa.sdkOptions.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.passed" }, timeout: 2000 }

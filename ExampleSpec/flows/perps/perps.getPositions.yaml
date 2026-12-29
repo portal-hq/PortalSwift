@@ -15,4 +15,4 @@ name: perps.getPositions
 - tapOn: { id: "usecase.perps.getPositions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.perps.getPositions.done" }, timeout: 50000 }
 - takeScreenshot: perps.getPositions
-- assertVisible: { id: "usecase.perps.getPositions.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.perps.getPositions.passed" }, timeout: 2000 }

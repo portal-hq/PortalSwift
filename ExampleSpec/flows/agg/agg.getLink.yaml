@@ -15,4 +15,4 @@ name: agg.getLink
 - tapOn: { id: "usecase.agg.getLink.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.getLink.done" }, timeout: 50000 }
 - takeScreenshot: agg.getLink
-- assertVisible: { id: "usecase.agg.getLink.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getLink.passed" }, timeout: 2000 }

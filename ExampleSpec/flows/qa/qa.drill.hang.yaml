@@ -15,4 +15,4 @@ name: qa.drill.hang
 - tapOn: { id: "usecase.qa.drill.hang.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.hang.done" }, timeout: 23000 }
 - takeScreenshot: qa.drill.hang
-- assertVisible: { id: "usecase.qa.drill.hang.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.hang.passed" }, timeout: 2000 }

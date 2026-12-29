@@ -17,4 +17,4 @@ name: dapp.browser
 - tapOn: { id: "web.done" }
 - extendedWaitUntil: { visible: { id: "usecase.dapp.browser.done" }, timeout: 620000 }
 - takeScreenshot: dapp.browser
-- assertVisible: { id: "usecase.dapp.browser.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.dapp.browser.passed" }, timeout: 2000 }

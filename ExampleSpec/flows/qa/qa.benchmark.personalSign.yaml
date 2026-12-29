@@ -15,4 +15,4 @@ name: qa.benchmark.personalSign
 - tapOn: { id: "usecase.qa.benchmark.personalSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.benchmark.personalSign.done" }, timeout: 620000 }
 - takeScreenshot: qa.benchmark.personalSign
-- assertVisible: { id: "usecase.qa.benchmark.personalSign.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.benchmark.personalSign.passed" }, timeout: 2000 }

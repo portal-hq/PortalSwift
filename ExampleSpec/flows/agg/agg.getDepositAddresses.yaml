@@ -15,4 +15,4 @@ name: agg.getDepositAddresses
 - tapOn: { id: "usecase.agg.getDepositAddresses.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.getDepositAddresses.done" }, timeout: 110000 }
 - takeScreenshot: agg.getDepositAddresses
-- assertVisible: { id: "usecase.agg.getDepositAddresses.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getDepositAddresses.passed" }, timeout: 2000 }

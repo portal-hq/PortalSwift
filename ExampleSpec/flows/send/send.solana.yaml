@@ -15,4 +15,4 @@ name: send.solana
 - tapOn: { id: "usecase.send.solana.run" }
 - extendedWaitUntil: { visible: { id: "usecase.send.solana.done" }, timeout: 140000 }
 - takeScreenshot: send.solana
-- assertVisible: { id: "usecase.send.solana.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.send.solana.passed" }, timeout: 2000 }

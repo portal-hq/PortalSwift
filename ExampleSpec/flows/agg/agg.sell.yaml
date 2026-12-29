@@ -15,4 +15,4 @@ name: agg.sell
 - tapOn: { id: "usecase.agg.sell.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.sell.done" }, timeout: 260000 }
 - takeScreenshot: agg.sell
-- assertVisible: { id: "usecase.agg.sell.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.sell.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: eject.firebase
 - tapOn: { id: "usecase.eject.firebase.run" }
 - extendedWaitUntil: { visible: { id: "usecase.eject.firebase.done" }, timeout: 260000 }
 - takeScreenshot: eject.firebase
-- assertVisible: { id: "usecase.eject.firebase.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.eject.firebase.passed" }, timeout: 2000 }

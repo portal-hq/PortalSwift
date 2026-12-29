@@ -15,4 +15,4 @@ name: meld.getPaymentMethods
 - tapOn: { id: "usecase.meld.getPaymentMethods.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getPaymentMethods.done" }, timeout: 50000 }
 - takeScreenshot: meld.getPaymentMethods
-- assertVisible: { id: "usecase.meld.getPaymentMethods.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getPaymentMethods.passed" }, timeout: 2000 }

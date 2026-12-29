@@ -15,4 +15,4 @@ name: api.getAssets.bitcoin
 - tapOn: { id: "usecase.api.getAssets.bitcoin.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.getAssets.bitcoin.done" }, timeout: 50000 }
 - takeScreenshot: api.getAssets.bitcoin
-- assertVisible: { id: "usecase.api.getAssets.bitcoin.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getAssets.bitcoin.passed" }, timeout: 2000 }

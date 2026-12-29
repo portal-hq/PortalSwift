@@ -15,4 +15,4 @@ name: agg.listEvents
 - tapOn: { id: "usecase.agg.listEvents.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.listEvents.done" }, timeout: 50000 }
 - takeScreenshot: agg.listEvents
-- assertVisible: { id: "usecase.agg.listEvents.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.listEvents.passed" }, timeout: 2000 }

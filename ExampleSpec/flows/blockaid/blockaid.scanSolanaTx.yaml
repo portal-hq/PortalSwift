@@ -15,4 +15,4 @@ name: blockaid.scanSolanaTx
 - tapOn: { id: "usecase.blockaid.scanSolanaTx.run" }
 - extendedWaitUntil: { visible: { id: "usecase.blockaid.scanSolanaTx.done" }, timeout: 50000 }
 - takeScreenshot: blockaid.scanSolanaTx
-- assertVisible: { id: "usecase.blockaid.scanSolanaTx.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanSolanaTx.passed" }, timeout: 2000 }

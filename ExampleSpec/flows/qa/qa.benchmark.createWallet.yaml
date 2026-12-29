@@ -15,4 +15,4 @@ name: qa.benchmark.createWallet
 - tapOn: { id: "usecase.qa.benchmark.createWallet.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.benchmark.createWallet.done" }, timeout: 620000 }
 - takeScreenshot: qa.benchmark.createWallet
-- assertVisible: { id: "usecase.qa.benchmark.createWallet.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.benchmark.createWallet.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: noah.initiateKyc
 - tapOn: { id: "usecase.noah.initiateKyc.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.initiateKyc.done" }, timeout: 920000 }
 - takeScreenshot: noah.initiateKyc
-- assertVisible: { id: "usecase.noah.initiateKyc.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiateKyc.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: meld.getCountryDefaults
 - tapOn: { id: "usecase.meld.getCountryDefaults.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getCountryDefaults.done" }, timeout: 50000 }
 - takeScreenshot: meld.getCountryDefaults
-- assertVisible: { id: "usecase.meld.getCountryDefaults.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getCountryDefaults.passed" }, timeout: 2000 }

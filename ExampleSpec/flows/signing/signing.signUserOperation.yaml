@@ -15,4 +15,4 @@ name: signing.signUserOperation
 - tapOn: { id: "usecase.signing.signUserOperation.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.signUserOperation.done" }, timeout: 80000 }
 - takeScreenshot: signing.signUserOperation
-- assertVisible: { id: "usecase.signing.signUserOperation.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.signUserOperation.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: qa.errors.accountType
 - tapOn: { id: "usecase.qa.errors.accountType.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.errors.accountType.done" }, timeout: 140000 }
 - takeScreenshot: qa.errors.accountType
-- assertVisible: { id: "usecase.qa.errors.accountType.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.accountType.passed" }, timeout: 2000 }

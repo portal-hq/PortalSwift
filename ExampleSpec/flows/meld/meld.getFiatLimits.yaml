@@ -15,4 +15,4 @@ name: meld.getFiatLimits
 - tapOn: { id: "usecase.meld.getFiatLimits.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getFiatLimits.done" }, timeout: 50000 }
 - takeScreenshot: meld.getFiatLimits
-- assertVisible: { id: "usecase.meld.getFiatLimits.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getFiatLimits.passed" }, timeout: 2000 }

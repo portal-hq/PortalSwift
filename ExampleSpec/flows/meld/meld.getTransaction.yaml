@@ -15,4 +15,4 @@ name: meld.getTransaction
 - tapOn: { id: "usecase.meld.getTransaction.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getTransaction.done" }, timeout: 50000 }
 - takeScreenshot: meld.getTransaction
-- assertVisible: { id: "usecase.meld.getTransaction.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getTransaction.passed" }, timeout: 2000 }

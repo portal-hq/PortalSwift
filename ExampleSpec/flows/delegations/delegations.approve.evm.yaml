@@ -15,4 +15,4 @@ name: delegations.approve.evm
 - tapOn: { id: "usecase.delegations.approve.evm.run" }
 - extendedWaitUntil: { visible: { id: "usecase.delegations.approve.evm.done" }, timeout: 200000 }
 - takeScreenshot: delegations.approve.evm
-- assertVisible: { id: "usecase.delegations.approve.evm.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.approve.evm.passed" }, timeout: 2000 }

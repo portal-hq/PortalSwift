@@ -15,4 +15,4 @@ name: wallet.state
 - tapOn: { id: "usecase.wallet.state.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.state.done" }, timeout: 50000 }
 - takeScreenshot: wallet.state
-- assertVisible: { id: "usecase.wallet.state.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.state.passed" }, timeout: 2000 }

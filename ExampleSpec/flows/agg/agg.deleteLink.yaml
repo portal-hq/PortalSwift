@@ -15,4 +15,4 @@ name: agg.deleteLink
 - tapOn: { id: "usecase.agg.deleteLink.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.deleteLink.done" }, timeout: 80000 }
 - takeScreenshot: agg.deleteLink
-- assertVisible: { id: "usecase.agg.deleteLink.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.deleteLink.passed" }, timeout: 2000 }

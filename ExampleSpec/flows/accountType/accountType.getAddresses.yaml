@@ -15,4 +15,4 @@ name: accountType.getAddresses
 - tapOn: { id: "usecase.accountType.getAddresses.run" }
 - extendedWaitUntil: { visible: { id: "usecase.accountType.getAddresses.done" }, timeout: 50000 }
 - takeScreenshot: accountType.getAddresses
-- assertVisible: { id: "usecase.accountType.getAddresses.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.accountType.getAddresses.passed" }, timeout: 2000 }

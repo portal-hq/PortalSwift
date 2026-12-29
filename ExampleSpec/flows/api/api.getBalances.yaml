@@ -15,4 +15,4 @@ name: api.getBalances
 - tapOn: { id: "usecase.api.getBalances.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.getBalances.done" }, timeout: 50000 }
 - takeScreenshot: api.getBalances
-- assertVisible: { id: "usecase.api.getBalances.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getBalances.passed" }, timeout: 2000 }

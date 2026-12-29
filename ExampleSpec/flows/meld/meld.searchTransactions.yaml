@@ -15,4 +15,4 @@ name: meld.searchTransactions
 - tapOn: { id: "usecase.meld.searchTransactions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.searchTransactions.done" }, timeout: 50000 }
 - takeScreenshot: meld.searchTransactions
-- assertVisible: { id: "usecase.meld.searchTransactions.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.searchTransactions.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: signing.personalSign
 - tapOn: { id: "usecase.signing.personalSign.run" }
 - extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.done" }, timeout: 80000 }
 - takeScreenshot: signing.personalSign
-- assertVisible: { id: "usecase.signing.personalSign.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.passed" }, timeout: 2000 }

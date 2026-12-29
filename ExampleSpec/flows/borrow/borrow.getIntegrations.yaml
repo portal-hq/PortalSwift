@@ -15,4 +15,4 @@ name: borrow.getIntegrations
 - tapOn: { id: "usecase.borrow.getIntegrations.run" }
 - extendedWaitUntil: { visible: { id: "usecase.borrow.getIntegrations.done" }, timeout: 50000 }
 - takeScreenshot: borrow.getIntegrations
-- assertVisible: { id: "usecase.borrow.getIntegrations.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.borrow.getIntegrations.passed" }, timeout: 2000 }

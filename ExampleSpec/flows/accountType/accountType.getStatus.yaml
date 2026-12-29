@@ -15,4 +15,4 @@ name: accountType.getStatus
 - tapOn: { id: "usecase.accountType.getStatus.run" }
 - extendedWaitUntil: { visible: { id: "usecase.accountType.getStatus.done" }, timeout: 50000 }
 - takeScreenshot: accountType.getStatus
-- assertVisible: { id: "usecase.accountType.getStatus.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.accountType.getStatus.passed" }, timeout: 2000 }

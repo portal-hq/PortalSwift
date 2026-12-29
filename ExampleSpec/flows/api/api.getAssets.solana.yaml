@@ -15,4 +15,4 @@ name: api.getAssets.solana
 - tapOn: { id: "usecase.api.getAssets.solana.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.getAssets.solana.done" }, timeout: 50000 }
 - takeScreenshot: api.getAssets.solana
-- assertVisible: { id: "usecase.api.getAssets.solana.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getAssets.solana.passed" }, timeout: 2000 }

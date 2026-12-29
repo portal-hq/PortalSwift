@@ -15,4 +15,4 @@ name: meld.createWidget
 - tapOn: { id: "usecase.meld.createWidget.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.createWidget.done" }, timeout: 140000 }
 - takeScreenshot: meld.createWidget
-- assertVisible: { id: "usecase.meld.createWidget.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.createWidget.passed" }, timeout: 2000 }

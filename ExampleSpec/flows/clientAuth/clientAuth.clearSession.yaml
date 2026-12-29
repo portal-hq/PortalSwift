@@ -15,4 +15,4 @@ name: clientAuth.clearSession
 - tapOn: { id: "usecase.clientAuth.clearSession.run" }
 - extendedWaitUntil: { visible: { id: "usecase.clientAuth.clearSession.done" }, timeout: 50000 }
 - takeScreenshot: clientAuth.clearSession
-- assertVisible: { id: "usecase.clientAuth.clearSession.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.clearSession.passed" }, timeout: 2000 }

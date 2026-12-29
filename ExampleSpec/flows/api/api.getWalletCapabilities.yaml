@@ -15,4 +15,4 @@ name: api.getWalletCapabilities
 - tapOn: { id: "usecase.api.getWalletCapabilities.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.getWalletCapabilities.done" }, timeout: 50000 }
 - takeScreenshot: api.getWalletCapabilities
-- assertVisible: { id: "usecase.api.getWalletCapabilities.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getWalletCapabilities.passed" }, timeout: 2000 }

@@ -15,4 +15,4 @@ name: borrow.getLiquidations
 - tapOn: { id: "usecase.borrow.getLiquidations.run" }
 - extendedWaitUntil: { visible: { id: "usecase.borrow.getLiquidations.done" }, timeout: 50000 }
 - takeScreenshot: borrow.getLiquidations
-- assertVisible: { id: "usecase.borrow.getLiquidations.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.borrow.getLiquidations.passed" }, timeout: 2000 }

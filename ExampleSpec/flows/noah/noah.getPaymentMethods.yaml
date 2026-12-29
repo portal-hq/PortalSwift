@@ -15,4 +15,4 @@ name: noah.getPaymentMethods
 - tapOn: { id: "usecase.noah.getPaymentMethods.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.getPaymentMethods.done" }, timeout: 50000 }
 - takeScreenshot: noah.getPaymentMethods
-- assertVisible: { id: "usecase.noah.getPaymentMethods.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPaymentMethods.passed" }, timeout: 2000 }

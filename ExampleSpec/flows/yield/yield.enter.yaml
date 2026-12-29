@@ -15,4 +15,4 @@ name: yield.enter
 - tapOn: { id: "usecase.yield.enter.run" }
 - extendedWaitUntil: { visible: { id: "usecase.yield.enter.done" }, timeout: 320000 }
 - takeScreenshot: yield.enter
-- assertVisible: { id: "usecase.yield.enter.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.enter.passed" }, timeout: 2000 }

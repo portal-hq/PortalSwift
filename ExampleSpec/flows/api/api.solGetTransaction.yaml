@@ -15,4 +15,4 @@ name: api.solGetTransaction
 - tapOn: { id: "usecase.api.solGetTransaction.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.solGetTransaction.done" }, timeout: 50000 }
 - takeScreenshot: api.solGetTransaction
-- assertVisible: { id: "usecase.api.solGetTransaction.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.solGetTransaction.passed" }, timeout: 2000 }

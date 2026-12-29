@@ -15,4 +15,4 @@ name: perps.buildApproveAgent
 - tapOn: { id: "usecase.perps.buildApproveAgent.run" }
 - extendedWaitUntil: { visible: { id: "usecase.perps.buildApproveAgent.done" }, timeout: 50000 }
 - takeScreenshot: perps.buildApproveAgent
-- assertVisible: { id: "usecase.perps.buildApproveAgent.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.perps.buildApproveAgent.passed" }, timeout: 2000 }

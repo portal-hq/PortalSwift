@@ -15,4 +15,4 @@ name: delegations.approveAndSubmit
 - tapOn: { id: "usecase.delegations.approveAndSubmit.run" }
 - extendedWaitUntil: { visible: { id: "usecase.delegations.approveAndSubmit.done" }, timeout: 200000 }
 - takeScreenshot: delegations.approveAndSubmit
-- assertVisible: { id: "usecase.delegations.approveAndSubmit.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.approveAndSubmit.passed" }, timeout: 2000 }

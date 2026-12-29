@@ -15,4 +15,4 @@ name: noah.getPayoutChannelForm
 - tapOn: { id: "usecase.noah.getPayoutChannelForm.run" }
 - extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannelForm.done" }, timeout: 50000 }
 - takeScreenshot: noah.getPayoutChannelForm
-- assertVisible: { id: "usecase.noah.getPayoutChannelForm.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannelForm.passed" }, timeout: 2000 }

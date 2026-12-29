@@ -15,4 +15,4 @@ name: api.getSigningShares
 - tapOn: { id: "usecase.api.getSigningShares.run" }
 - extendedWaitUntil: { visible: { id: "usecase.api.getSigningShares.done" }, timeout: 50000 }
 - takeScreenshot: api.getSigningShares
-- assertVisible: { id: "usecase.api.getSigningShares.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getSigningShares.passed" }, timeout: 2000 }

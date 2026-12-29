@@ -15,4 +15,4 @@ name: delegations.revoke.evm
 - tapOn: { id: "usecase.delegations.revoke.evm.run" }
 - extendedWaitUntil: { visible: { id: "usecase.delegations.revoke.evm.done" }, timeout: 200000 }
 - takeScreenshot: delegations.revoke.evm
-- assertVisible: { id: "usecase.delegations.revoke.evm.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.revoke.evm.passed" }, timeout: 2000 }

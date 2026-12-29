@@ -15,4 +15,4 @@ name: agg.getUser
 - tapOn: { id: "usecase.agg.getUser.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.getUser.done" }, timeout: 50000 }
 - takeScreenshot: agg.getUser
-- assertVisible: { id: "usecase.agg.getUser.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getUser.passed" }, timeout: 2000 }

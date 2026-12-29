@@ -15,4 +15,4 @@ name: qa.errors.transactionDetails
 - tapOn: { id: "usecase.qa.errors.transactionDetails.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.errors.transactionDetails.done" }, timeout: 140000 }
 - takeScreenshot: qa.errors.transactionDetails
-- assertVisible: { id: "usecase.qa.errors.transactionDetails.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.transactionDetails.passed" }, timeout: 2000 }

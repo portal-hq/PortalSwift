@@ -15,4 +15,4 @@ name: wallet.canUsePasskeys
 - tapOn: { id: "usecase.wallet.canUsePasskeys.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.canUsePasskeys.done" }, timeout: 50000 }
 - takeScreenshot: wallet.canUsePasskeys
-- assertVisible: { id: "usecase.wallet.canUsePasskeys.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.canUsePasskeys.passed" }, timeout: 2000 }

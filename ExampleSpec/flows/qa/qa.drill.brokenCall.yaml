@@ -15,4 +15,4 @@ name: qa.drill.brokenCall
 - tapOn: { id: "usecase.qa.drill.brokenCall.run" }
 - extendedWaitUntil: { visible: { id: "usecase.qa.drill.brokenCall.done" }, timeout: 50000 }
 - takeScreenshot: qa.drill.brokenCall
-- assertVisible: { id: "usecase.qa.drill.brokenCall.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.brokenCall.passed" }, timeout: 2000 }

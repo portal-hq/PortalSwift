@@ -15,4 +15,4 @@ name: meld.getPartners
 - tapOn: { id: "usecase.meld.getPartners.run" }
 - extendedWaitUntil: { visible: { id: "usecase.meld.getPartners.done" }, timeout: 50000 }
 - takeScreenshot: meld.getPartners
-- assertVisible: { id: "usecase.meld.getPartners.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.meld.getPartners.passed" }, timeout: 2000 }

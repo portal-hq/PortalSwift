@@ -13,7 +13,7 @@ name: journey-J1
 - tapOn: { id: "usecase.wallet.create.run" }
 - extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
 - takeScreenshot: 01-wallet.create
-- assertVisible: { id: "usecase.wallet.create.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -26,7 +26,7 @@ name: journey-J1
 - tapOn: { id: "usecase.agg.connect.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.connect.done" }, timeout: 80000 }
 - takeScreenshot: 02-agg.connect
-- assertVisible: { id: "usecase.agg.connect.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.connect.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -39,7 +39,7 @@ name: journey-J1
 - tapOn: { id: "usecase.agg.listEvents.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.listEvents.done" }, timeout: 50000 }
 - takeScreenshot: 03-agg.listEvents
-- assertVisible: { id: "usecase.agg.listEvents.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.listEvents.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -52,7 +52,7 @@ name: journey-J1
 - tapOn: { id: "usecase.agg.getOutcomeOrderbook.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.getOutcomeOrderbook.done" }, timeout: 50000 }
 - takeScreenshot: 04-agg.getOutcomeOrderbook
-- assertVisible: { id: "usecase.agg.getOutcomeOrderbook.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getOutcomeOrderbook.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -65,7 +65,7 @@ name: journey-J1
 - tapOn: { id: "usecase.agg.getChartBars.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.getChartBars.done" }, timeout: 50000 }
 - takeScreenshot: 05-agg.getChartBars
-- assertVisible: { id: "usecase.agg.getChartBars.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getChartBars.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -78,7 +78,7 @@ name: journey-J1
 - tapOn: { id: "usecase.agg.paperQuote.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.paperQuote.done" }, timeout: 80000 }
 - takeScreenshot: 06-agg.paperQuote
-- assertVisible: { id: "usecase.agg.paperQuote.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.paperQuote.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -91,7 +91,7 @@ name: journey-J1
 - tapOn: { id: "usecase.agg.paperFill.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.paperFill.done" }, timeout: 200000 }
 - takeScreenshot: 07-agg.paperFill
-- assertVisible: { id: "usecase.agg.paperFill.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.paperFill.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -104,7 +104,7 @@ name: journey-J1
 - tapOn: { id: "usecase.agg.buy.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.buy.done" }, timeout: 260000 }
 - takeScreenshot: 08-agg.buy
-- assertVisible: { id: "usecase.agg.buy.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.buy.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -117,7 +117,7 @@ name: journey-J1
 - tapOn: { id: "usecase.agg.listPositions.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.listPositions.done" }, timeout: 50000 }
 - takeScreenshot: 09-agg.listPositions
-- assertVisible: { id: "usecase.agg.listPositions.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.listPositions.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -130,7 +130,7 @@ name: journey-J1
 - tapOn: { id: "usecase.agg.listOrders.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.listOrders.done" }, timeout: 50000 }
 - takeScreenshot: 10-agg.listOrders
-- assertVisible: { id: "usecase.agg.listOrders.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.listOrders.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -143,7 +143,7 @@ name: journey-J1
 - tapOn: { id: "usecase.agg.sell.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.sell.done" }, timeout: 260000 }
 - takeScreenshot: 11-agg.sell
-- assertVisible: { id: "usecase.agg.sell.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.sell.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 
@@ -156,6 +156,6 @@ name: journey-J1
 - tapOn: { id: "usecase.agg.deleteLink.run" }
 - extendedWaitUntil: { visible: { id: "usecase.agg.deleteLink.done" }, timeout: 80000 }
 - takeScreenshot: 12-agg.deleteLink
-- assertVisible: { id: "usecase.agg.deleteLink.passed" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.deleteLink.passed" }, timeout: 2000 }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
