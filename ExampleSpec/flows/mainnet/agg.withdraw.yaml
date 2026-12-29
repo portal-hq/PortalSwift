@@ -1,0 +1,21 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: agg.withdraw
+---
+- launchApp:
+    arguments:
+      pe.open: "agg.withdraw"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+      pe.confirmRealFunds: "on"
+- extendedWaitUntil: { visible: { id: "usecase.agg.withdraw.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.withdraw.run" }
+- extendedWaitUntil: { visible: { id: "sheet.confirm.send" }, timeout: 120000 }
+- tapOn: { id: "sheet.confirm.send" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.withdraw.done" }, timeout: 680000 }
+- takeScreenshot: agg.withdraw
+- extendedWaitUntil: { visible: { id: "usecase.agg.withdraw.passed" }, timeout: 2000 }

@@ -29,6 +29,8 @@ class Part:
     role: str = None
     # The SDK options it runs with. None for the ones of the command line.
     settings: dict = None
+    # What the steps of a journey run with: `inputs`, and `waitSeconds` for money that takes a while to arrive.
+    steps: list = None
 
     @property
     def needs_settings(self):
@@ -56,11 +58,13 @@ class Spec:
         """
         The same split as the app's own `Catalog.parts(of:)`. `only` picks some use cases, journeys or groups.
         A group brings the journeys of the use cases that can't run alone.
-        Real funds are spent only by the Mainnet suite, so `only` leaves those use cases out of the others.
+        Real funds are spent only by the Mainnet suite, so `only` leaves those use cases out of the others. That
+        suite runs nothing else on its own, and a use case that it names brings its journey, which knows the inputs.
         """
-        needs_journey = {id for id, u in self.use_cases.items() if not u["suites"] and not u.get("onDemand") and u["group"] in only}
+        spends = suite == "mainnet"
+        needs_journey = {id for id, u in self.use_cases.items() if not u["suites"] and (u["group"] in only or spends and id in only)}
         journeys = [
-            Part(j["title"], j["account"], self.use_cases_of(j), j["id"], role=self.role_of_journey(j), settings=j.get("settings"))
+            Part(j["title"], j["account"], self.use_cases_of(j), j["id"], role=self.role_of_journey(j), settings=j.get("settings"), steps=j.get("steps"))
             for j in self.catalog["journeys"]
             if suite in j["suites"] and platform in j.get("platforms", [platform]) and (not only or j["id"] in only or needs_journey & set(j["useCases"]))
         ]
@@ -68,8 +72,9 @@ class Spec:
         every = [u for u in self.use_cases.values() if suites & set(u["suites"]) and u["platforms"][platform] == "available"]
         if only:
             every = [u for u in self.use_cases.values() if u["platforms"][platform] == "available" and {u["id"], u["group"]} & set(only)]
-            every = [u for u in every if u["id"] in only or u["id"] not in needs_journey]
-            every = [u for u in every if u["risk"] != "mainnet" or suite == "mainnet"]
+            every = [u for u in every if u["id"] not in needs_journey or u["id"] in only and not spends]
+            every = [u for u in every if (u["risk"] == "mainnet") == spends]
+            every = [u for u in every if not spends or u["suites"] != ["onDemand"] or u["id"] in only]
         signed_out = [u for u in every if "signedOut" in u["requires"]]
         alone = [u for u in every if not role_of(u) and u not in signed_out]
         smart = [u for u in alone if "aaClient" in u["requires"]]
@@ -112,6 +117,8 @@ class Spec:
         found += [f"{u['id']}: there is no group {u['group']}" for u in self.use_cases.values() if u["group"] not in groups]
         for journey in self.catalog["journeys"]:
             found += [f"journey {journey['id']}: there is no use case {id}" for id in journey["useCases"] if id not in self.use_cases]
+            if len(journey.get("steps", journey["useCases"])) != len(journey["useCases"]):
+                found.append(f"journey {journey['id']}: steps and useCases need the same length")
         return found
 
 
@@ -126,7 +133,9 @@ def fields_of(use_case):
 
 
 def role_of(use_case):
-    """The prepared test user it needs, or None."""
+    """The prepared test user it needs, or None. Real funds are only ever spent by the Mainnet user."""
+    if use_case["risk"] == "mainnet":
+        return "mainnet"
     return next((need.split(":")[1] for need in use_case["requires"] if need.startswith("role:")), None)
 
 

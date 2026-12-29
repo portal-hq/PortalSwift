@@ -5,7 +5,9 @@
     python3 ExampleSpec/runner/sanity.py --suite quick
 
     --suite        smoke, quick, full, assisted (waits for you when a passkey, Google or Apple needs
-                   you), or selftest (four use cases that go wrong on purpose)
+                   you), mainnet (spends real funds), or selftest (four use cases that go wrong on purpose)
+    --spend-real-funds
+                   starts the Mainnet suite, which refuses to run without it. See TEST_USERS.md
     --only         some use cases or groups of any suite, like: --only send api.getAssets.evm
     --platform     ios or android. By default the one whose app is in this repository
     --device       the simulator or emulator to use, by name. clean-ios or clean-android by default
@@ -36,6 +38,7 @@ from datetime import datetime
 from pathlib import Path
 
 import generate_flows
+import mainnet
 import maestro
 import pairs
 import person
@@ -233,9 +236,12 @@ def main():
 
         return doctor.main(sys.argv[2:])
     parser = argument_parser(__doc__)
-    parser.add_argument("--suite", choices=["smoke", "quick", "full", "assisted", "selftest"], default="full")
+    parser.add_argument("--suite", choices=["smoke", "quick", "full", "assisted", "mainnet", "selftest"], default="full")
     parser.add_argument("--only", nargs="+", default=[])
+    parser.add_argument("--spend-real-funds", action="store_true")
     options = parser.parse_args()
+    if options.spend_real_funds != (options.suite == "mainnet"):
+        parser.error("The Mainnet suite spends real funds. Start it with --suite mainnet --spend-real-funds")
 
     spec = Spec()
     known = spec.use_cases.keys() | spec.groups().keys() | {journey["id"] for journey in spec.catalog["journeys"]}
@@ -253,12 +259,14 @@ def main():
         folder = new_folder(device, options.suite)
         print(f"Installing the app on {device.name}" if options.app else f"Building the app for {device.name}", flush=True)
         device.install(options.app)
-        cases = []
-        for part in spec.parts(options.suite, options.platform, options.only):
-            cases += run_part(part, spec, device, options, password, folder)
+        parts, money = spec.parts(options.suite, options.platform, options.only), []
+        if options.suite == "mainnet":
+            cases, money = mainnet.run(parts, spec, device, options, folder)
+        else:
+            cases = [case for part in parts for case in run_part(part, spec, device, options, password, folder)]
         title = f"Sanity: {options.suite.capitalize()} on {device.system}"
         report.write(
-            folder, title, cases, facts(cases, device, time.time() - began), device.log(started), config_of(cases, options),
+            folder, title, cases, facts(cases, device, time.time() - began) + money, device.log(started), config_of(cases, options),
             releases.last(options.platform),
         )
         device.copy_crash_reports(began, folder)

@@ -40,5 +40,14 @@
   "YIELD_STAKING": "monad-testnet-mon-native-staking",
   "YIELD_FAUCET_ASSETS": [{"network": "eip155:11155111", "token": "ETH", "amount": "0.01"}, {"network": "eip155:11155111", "token": "LINK", "amount": "0.1"}],
   "LIFI_FINISHED_TRADE": "0x9befe208d59150e825b61fe5db734fd589f4ba95f2a96809302a7d550245dba5",
-  "NOAH_PAYOUT_FORM": {"AccountHolderName": {"AccountHolderType": "Individual", "Name": {"FirstName": "John", "LastName": "Doe"}}, "AccountHolderAddress": {"Address": "123 Main Street", "City": "New York", "State": "NY", "PostalCode": "10001"}, "BankDetails": {"AccountNumber": "12345678", "BankCode": "123456789", "AccountType": "Checking"}, "PaymentPurpose": "Transfer to own account"}
+  "NOAH_PAYOUT_FORM": {"AccountHolderName": {"AccountHolderType": "Individual", "Name": {"FirstName": "John", "LastName": "Doe"}}, "AccountHolderAddress": {"Address": "123 Main Street", "City": "New York", "State": "NY", "PostalCode": "10001"}, "BankDetails": {"AccountNumber": "12345678", "BankCode": "123456789", "AccountType": "Checking"}, "PaymentPurpose": "Transfer to own account"},
+  "MAINNET_FUNDS": {
+    "J9": [{ "network": "eip155:143", "token": "WMON", "amount": "30" }, { "network": "eip155:143", "token": "USDC", "amount": "0.01" }, { "network": "eip155:143", "token": "MON", "amount": "0.5" }],
+    "J10": [{ "network": "eip155:42161", "token": "USDC", "amount": "5" }, { "network": "eip155:42161", "token": "ETH", "amount": "0.0002" }],
+    "J11": [{ "network": "eip155:143", "token": "MON", "amount": "0.5" }],
+    "J19": [{ "network": "eip155:8453", "token": "USDC", "amount": "2" }, { "network": "eip155:8453", "token": "ETH", "amount": "0.0002" }],
+    "lifi.quoteAndSend": [{ "network": "eip155:143", "token": "MON", "amount": "0.3" }],
+    "lifi.routesAndSend": [{ "network": "eip155:143", "token": "MON", "amount": "0.3" }],
+    "zeroX.deprecatedSwap": [{ "network": "eip155:143", "token": "MON", "amount": "0.3" }]
+  }
 }

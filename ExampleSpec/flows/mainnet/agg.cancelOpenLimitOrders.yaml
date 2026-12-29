@@ -1,0 +1,21 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: agg.cancelOpenLimitOrders
+---
+- launchApp:
+    arguments:
+      pe.open: "agg.cancelOpenLimitOrders"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+      pe.confirmRealFunds: "on"
+- extendedWaitUntil: { visible: { id: "usecase.agg.cancelOpenLimitOrders.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.cancelOpenLimitOrders.run" }
+- extendedWaitUntil: { visible: { id: "sheet.confirm.send" }, timeout: 120000 }
+- tapOn: { id: "sheet.confirm.send" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.cancelOpenLimitOrders.done" }, timeout: 200000 }
+- takeScreenshot: agg.cancelOpenLimitOrders
+- extendedWaitUntil: { visible: { id: "usecase.agg.cancelOpenLimitOrders.passed" }, timeout: 2000 }

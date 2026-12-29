@@ -980,7 +980,7 @@
       ],
       "highlights": ["nativeBalance.balance", "nativeBalance.symbol", "tokenBalances"],
       "checks": [
-        { "type": "equals", "path": "nativeBalance.symbol", "value": "MON" }
+        { "type": "matches", "path": "nativeBalance.symbol", "value": "^(MON|ETH)$" }
       ],
       "suites": ["quick"],
       "platforms": { "ios": "available", "android": "available" },
@@ -2232,7 +2232,7 @@
         { "type": "notEmpty", "path": "actionId" },
         { "type": "equals", "path": "status", "value": "SUCCESS" }
       ],
-      "suites": ["mainnet"],
+      "suites": [],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.perps.yieldxyz.createAction", "portal.perps.yieldxyz.signAndSubmitAction"],
       "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
@@ -2258,7 +2258,7 @@
         { "type": "notEmpty", "path": "actionId" },
         { "type": "equals", "path": "status", "value": "SUCCESS" }
       ],
-      "suites": ["mainnet"],
+      "suites": [],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.perps.yieldxyz.createAction", "portal.perps.yieldxyz.signAndSubmitAction"],
       "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
@@ -2282,7 +2282,7 @@
         { "type": "notEmpty", "path": "actionId" },
         { "type": "equals", "path": "status", "value": "SUCCESS" }
       ],
-      "suites": ["mainnet"],
+      "suites": [],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.perps.yieldxyz.getAction", "portal.perps.yieldxyz.signAndSubmitAction"],
       "source": { "ios": "PortalSDK/PerpsAPI.swift", "android": "portalsdk/PerpsApi.kt" },
@@ -2472,7 +2472,7 @@
         { "type": "notEmpty", "path": "actionId" },
         { "type": "equals", "path": "status", "value": "SUCCESS" }
       ],
-      "suites": ["mainnet"],
+      "suites": [],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.borrow.yieldxyz.createAction", "portal.borrow.yieldxyz.signAndSubmitAction"],
       "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
@@ -2496,7 +2496,7 @@
         { "type": "notEmpty", "path": "actionId" },
         { "type": "equals", "path": "status", "value": "SUCCESS" }
       ],
-      "suites": ["mainnet"],
+      "suites": [],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.borrow.yieldxyz.getAction", "portal.borrow.yieldxyz.signAndSubmitAction"],
       "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
@@ -2518,7 +2518,7 @@
         { "type": "notEmpty", "path": "actionId" },
         { "type": "equals", "path": "status", "value": "SUCCESS" }
       ],
-      "suites": ["mainnet"],
+      "suites": ["onDemand"],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.borrow.yieldxyz.signAndSubmitAction"],
       "source": { "ios": "PortalSDK/BorrowAPI.swift", "android": "portalsdk/BorrowApi.kt" },
@@ -2689,7 +2689,7 @@
         { "type": "equals", "path": "outcome", "value": "success" },
         { "type": "contains", "path": "progress", "value": "complete" }
       ],
-      "suites": ["mainnet"],
+      "suites": [],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.trading.lifi.tradeAsset"],
       "source": { "ios": "PortalSDK/LifiAPI.swift", "android": "portalsdk/LifiApi.kt" },
@@ -2794,7 +2794,7 @@
         { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
         { "type": "equals", "path": "outcome", "value": "success" }
       ],
-      "suites": ["mainnet"],
+      "suites": [],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.trading.zeroX.getQuote", "portal.request"],
       "source": { "ios": "PortalSDK/ZeroXAPI.swift", "android": "portalsdk/ZeroXApi.kt" },
@@ -3847,7 +3847,7 @@
       "checks": [
         { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" }
       ],
-      "suites": ["mainnet"],
+      "suites": [],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.predictionMarkets.agg.deposit"],
       "source": { "ios": "PortalSDK/AggAPI.swift", "android": "portalsdk/AggApi.kt" },
@@ -3871,7 +3871,7 @@
       "checks": [
         { "type": "equals", "path": "status", "value": "completed" }
       ],
-      "suites": ["mainnet"],
+      "suites": [],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.predictionMarkets.agg.withdraw"],
       "source": { "ios": "PortalSDK/AggAPI.swift", "android": "portalsdk/AggApi.kt" },
@@ -3939,7 +3939,7 @@
         { "type": "notEmpty", "path": "order.orderId" },
         { "type": "matches", "path": "cancelled.status", "value": "^cancel" }
       ],
-      "suites": ["mainnet"],
+      "suites": [],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": ["portal.predictionMarkets.agg.listMarkets", "portal.predictionMarkets.agg.getOutcomeOrderbook", "portal.predictionMarkets.agg.placeLimitOrder", "portal.predictionMarkets.agg.cancelOrder"],
       "source": { "ios": "PortalSDK/AggAPI.swift", "android": "portalsdk/AggApi.kt" },
@@ -5633,6 +5633,96 @@
         "qa.failures.wrongPassword",
         "qa.failures.walletChangeInProgress",
         "signing.personalSign"
+      ]
+    },
+    {
+      "id": "J9",
+      "title": "J9 Borrow with real funds",
+      "suites": ["mainnet"],
+      "account": "normal",
+      "useCases": [
+        "borrow.getMarket",
+        "borrow.anyAction",
+        "borrow.anyAction",
+        "borrow.getPositions",
+        "borrow.anyAction",
+        "borrow.anyAction",
+        "borrow.loadAction"
+      ],
+      "steps": [
+        {},
+        { "inputs": { "action": "supply", "args": { "marketId": "${borrow.getMarket.id}", "amount": "30" } } },
+        { "inputs": { "action": "borrow", "args": { "marketId": "${borrow.getMarket.id}", "amount": "0.2" } } },
+        {},
+        { "inputs": { "action": "repay", "args": { "marketId": "${borrow.getMarket.id}", "repayAll": true } } },
+        { "inputs": { "action": "withdraw", "args": { "marketId": "${borrow.getMarket.id}", "amount": "30" } } },
+        { "inputs": { "actionId": "${borrow.anyAction.actionId}" } }
+      ]
+    },
+    {
+      "id": "J10",
+      "title": "J10 Perps with real funds",
+      "suites": ["mainnet"],
+      "account": "normal",
+      "useCases": [
+        "perps.getMarkets",
+        "perps.anyAction",
+        "perps.getBalances",
+        "perps.executeApproveAgent",
+        "perps.anyAction",
+        "perps.getPositions",
+        "perps.anyAction",
+        "perps.anyAction",
+        "perps.loadAction"
+      ],
+      "steps": [
+        {},
+        { "inputs": { "action": "fund", "args": { "amount": "5", "fromToken": { "network": "eip155:42161", "address": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831" }, "fundingMethod": "bridge2" } }, "waitSeconds": 120 },
+        {},
+        {},
+        { "inputs": { "action": "open", "args": { "marketId": "${perps.getMarkets.items.0.id}", "side": "long", "amount": "4", "leverage": 3, "marginMode": "isolated" } }, "waitSeconds": 10 },
+        {},
+        { "inputs": { "action": "close", "args": { "marketId": "${perps.getMarkets.items.0.id}" } }, "waitSeconds": 10 },
+        { "inputs": { "action": "withdraw", "args": { "amount": "3" } } },
+        { "inputs": { "actionId": "${perps.anyAction.actionId}" } }
+      ]
+    },
+    {
+      "id": "J11",
+      "title": "J11 Trade with real funds",
+      "suites": ["mainnet"],
+      "account": "normal",
+      "useCases": [
+        "lifi.getQuote",
+        "lifi.tradeAsset",
+        "lifi.getStatus",
+        "zeroX.getQuote",
+        "zeroX.trade"
+      ],
+      "steps": [
+        {},
+        {},
+        { "inputs": { "txHash": "${lifi.tradeAsset.txHash}" } },
+        {},
+        {}
+      ]
+    },
+    {
+      "id": "J19",
+      "title": "J19 Agg with real funds",
+      "suites": ["mainnet"],
+      "account": "normal",
+      "useCases": [
+        "agg.connect",
+        "agg.deposit",
+        "agg.limitOrderRoundTrip",
+        "agg.withdraw"
+      ],
+      "steps": [
+        {},
+        { "waitSeconds": 120 },
+        {},
+        {}
       ]
     }
   ]

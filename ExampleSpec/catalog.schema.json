@@ -123,7 +123,18 @@
               "preGeneratedWallet": { "enum": [true, false] }
             }
           },
-          "useCases": { "type": "array", "items": { "type": "string" } }
+          "useCases": { "type": "array", "items": { "type": "string" } },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "inputs": { "type": "object" },
+                "waitSeconds": { "type": "number" }
+              }
+            }
+          }
         }
       }
     }

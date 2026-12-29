@@ -8,6 +8,7 @@
 flows/<group>/<use case>.yaml   runs one use case
 flows/journeys/<journey>.yaml   runs the use cases of a journey in one session, through the menus
 flows/menus/<group>.yaml        checks that a group lists its use cases and opens one
+flows/mainnet/<use case>.yaml   spends real funds. Only the Mainnet suite runs these
 
 flows/shared/ and flows/tour.yaml are written by hand. No flow has a condition or a loop, and each finds controls only
 by their ID, so a flow can become a native test line by line.
@@ -30,6 +31,8 @@ SDK_OPTIONS = """\
       pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
       pe.askBeforeSigning: "off"
 """
+# The only flows that spend real funds. AppSession refuses this folder outside the Mainnet suite.
+REAL_FUNDS = "mainnet/"
 
 
 def header(name):
@@ -61,6 +64,8 @@ def run(use_case, screenshot):
     if any(field["type"] == "secret" for field in fields_of(use_case)):
         steps += wait_for("sheet.password.input", 10)
         steps += tap("sheet.password.input") + '- inputText: "${PASSWORD}"\n' + tap("sheet.password.continue")
+    if use_case["risk"] == "mainnet":
+        steps += wait_for("sheet.confirm.send", 120) + tap("sheet.confirm.send")
     if answer := use_case.get("answer"):
         steps += wait_for(answer["after"], 60) + tap(answer["tap"])
     steps += wait_for(f"{id}.done", time_limit(use_case) + MARGIN)
@@ -69,12 +74,15 @@ def run(use_case, screenshot):
 
 
 def path_of(use_case):
-    return f"{use_case['group']}/{use_case['id']}.yaml"
+    return f"{REAL_FUNDS if use_case['risk'] == 'mainnet' else use_case['group'] + '/'}{use_case['id']}.yaml"
 
 
 def use_case_flow(use_case):
     id = use_case["id"]
     launch = f'- launchApp:\n    arguments:\n      pe.open: "{id}"\n      pe.inputs: "${{INPUTS}}"\n      pe.logLevel: "debug"\n{SDK_OPTIONS}'
+    if use_case["risk"] == "mainnet":
+        # The switch in Settings may be off on this device.
+        launch += '      pe.confirmRealFunds: "on"\n'
     return header(id) + launch + run(use_case, id)
 
 
@@ -117,12 +125,12 @@ def flows(spec):
     """Every generated flow, by its path in flows/."""
     result = {}
     for use_case in spec.use_cases.values():
-        # A use case that spends real money gets its flow with the Mainnet suite, which asks first.
-        if "available" in use_case["platforms"].values() and use_case["risk"] != "mainnet":
+        if "available" in use_case["platforms"].values():
             result[path_of(use_case)] = use_case_flow(use_case)
     for journey in spec.catalog["journeys"]:
-        # Two users can't share one flow. runner/pairs.py runs those use cases one after the other.
-        if journey["account"] == "pair":
+        # runner/pairs.py and runner/mainnet.py run the use cases one after the other: two users can't share
+        # a flow, and one that spends has to know how the last one ended.
+        if journey["account"] == "pair" or "mainnet" in journey["suites"]:
             continue
         result[f"journeys/{journey['id']}.yaml"] = journey_flow(journey, spec)
     for group, use_cases in spec.groups().items():

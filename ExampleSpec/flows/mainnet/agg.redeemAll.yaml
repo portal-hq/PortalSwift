@@ -1,0 +1,21 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: agg.redeemAll
+---
+- launchApp:
+    arguments:
+      pe.open: "agg.redeemAll"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+      pe.confirmRealFunds: "on"
+- extendedWaitUntil: { visible: { id: "usecase.agg.redeemAll.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.redeemAll.run" }
+- extendedWaitUntil: { visible: { id: "sheet.confirm.send" }, timeout: 120000 }
+- tapOn: { id: "sheet.confirm.send" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.redeemAll.done" }, timeout: 200000 }
+- takeScreenshot: agg.redeemAll
+- extendedWaitUntil: { visible: { id: "usecase.agg.redeemAll.passed" }, timeout: 2000 }

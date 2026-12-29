@@ -14,7 +14,7 @@ Their names and passwords are never in the repository or in the app. They are in
 | `read` | Reads that need a history: balances, NFTs, transactions and backup shares. It never sends anything after its setup | Some test coins and tokens, a few transactions, a password backup, and one NFT |
 | `treasury` | Sends test money to the users of a run when the faucet can't. It never runs a test | What `TREASURY_SENDS` in `data/` lists, and a password backup |
 | `noah` | Noah's payments | A finished identity check |
-| `mainnet` | Trades with real funds. Its balance is the most a run can spend | A little money on the networks that the Mainnet suite uses |
+| `mainnet` | Trades with real funds. Its balance is the most a run can spend | What `MAINNET_FUNDS` in `data/` lists, and a password backup |
 
 There is one of each for every platform, environment and backup mode, because the two backup modes use different servers, and a wallet belongs to one device. A test whose user is missing ends as "Not run", with the reason.
 
@@ -34,10 +34,18 @@ By hand:
 |---|---|
 | Bitcoin for the treasury | Send testnet BTC to its `bip122.testnet` address in `test-users.local.json`. Portal's faucet has none |
 | An NFT for the read user | Send any NFT on Monad testnet to its `eip155` address |
-| The Noah user | Sign it up in the app, then finish the identity check in Noah's sandbox once |
-| The Mainnet wallet | Sign it up in the app, back it up, and send it what you're ready to spend |
+| The Noah user | Make it with `users setup noah`. Then sign it in in the app and finish the identity check in Noah's sandbox once |
+| The Mainnet user | Make it with `users setup mainnet`. Then send its `eip155` address what you're ready to spend |
 
-For the last two, add the entry to the file yourself.
+## Spend real funds
+
+Only the Mainnet suite does, and only when you ask for it:
+
+```sh
+python3 ExampleSpec/runner/sanity.py --suite mainnet --spend-real-funds
+```
+
+It signs in as the `mainnet` user and stops if that isn't the wallet in your file. Each journey reads the balance first and doesn't start when the wallet has less than it needs. After a failure nothing more is sent in that journey, so some money can stay at Borrow, Perps or Agg. The report shows the balances before and after. Nothing else in the runner can start these tests.
 
 ## Devices
 

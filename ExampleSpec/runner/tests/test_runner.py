@@ -125,7 +125,7 @@ class SpecTests(unittest.TestCase):
         journeys = {id: journey["suites"] for journey in self.spec.catalog["journeys"] for id in journey["useCases"]}
         for use_case in self.spec.use_cases.values():
             if use_case["risk"] == "mainnet":
-                self.assertLessEqual(set(use_case["suites"]) | set(journeys.get(use_case["id"], [])), {"mainnet"}, use_case["id"])
+                self.assertLessEqual(set(use_case["suites"]) | set(journeys.get(use_case["id"], [])), {"mainnet", "onDemand"}, use_case["id"])
 
     def test_picking_a_group_leaves_out_what_spends_real_funds(self):
         for platform in devices.DEVICES:

@@ -1,0 +1,21 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: agg.limitOrderRoundTrip
+---
+- launchApp:
+    arguments:
+      pe.open: "agg.limitOrderRoundTrip"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+      pe.confirmRealFunds: "on"
+- extendedWaitUntil: { visible: { id: "usecase.agg.limitOrderRoundTrip.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.limitOrderRoundTrip.run" }
+- extendedWaitUntil: { visible: { id: "sheet.confirm.send" }, timeout: 120000 }
+- tapOn: { id: "sheet.confirm.send" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.limitOrderRoundTrip.done" }, timeout: 200000 }
+- takeScreenshot: agg.limitOrderRoundTrip
+- extendedWaitUntil: { visible: { id: "usecase.agg.limitOrderRoundTrip.passed" }, timeout: 2000 }

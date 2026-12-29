@@ -23,6 +23,9 @@ from test_users import FILE, TestUsers, describe
 ROLES = {
     "treasury": ["send.fundWallet"],
     "read": ["send.fundWallet", "send.asset"],
+    # A person does the rest, see TEST_USERS.md.
+    "noah": [],
+    "mainnet": [],
 }
 CREATE, BACK_UP, RECOVER, STATE = "wallet.create", "backup.password.backup", "backup.password.recover", "wallet.state"
 
@@ -62,6 +65,9 @@ def setup(role, device, options):
     users.save(user, facts_of(device, result.records[-1]))
     print(f"Saved {describe(user)} in {FILE.name}")
 
+    if not ROLES[role]:
+        print("It needs one more thing from you. See TEST_USERS.md")
+        return 0
     result = session.run([flow[id] for id in ROLES[role]])
     if result.problem:
         print(f"It couldn't be funded. The faucet has a limit per day, so try again tomorrow. {result.problem}")

@@ -1,0 +1,21 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: perps.loadAction
+---
+- launchApp:
+    arguments:
+      pe.open: "perps.loadAction"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+      pe.confirmRealFunds: "on"
+- extendedWaitUntil: { visible: { id: "usecase.perps.loadAction.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.perps.loadAction.run" }
+- extendedWaitUntil: { visible: { id: "sheet.confirm.send" }, timeout: 120000 }
+- tapOn: { id: "sheet.confirm.send" }
+- extendedWaitUntil: { visible: { id: "usecase.perps.loadAction.done" }, timeout: 920000 }
+- takeScreenshot: perps.loadAction
+- extendedWaitUntil: { visible: { id: "usecase.perps.loadAction.passed" }, timeout: 2000 }

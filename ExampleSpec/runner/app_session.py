@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import maestro
-from generate_flows import FLOWS
+from generate_flows import FLOWS, REAL_FUNDS
 
 # What the flows call the settings of a journey.
 SETTINGS = {"enclave": "ENCLAVE", "presignatures": "PRESIGNATURES", "preGeneratedWallet": "PRE_GENERATED_WALLET"}
@@ -84,6 +84,8 @@ class AppSession:
 
     def run(self, flows, **more):
         """Runs flows in order. `more` adds values that they read. A failed sign-in stops them."""
+        if any(flow.startswith(REAL_FUNDS) for flow in flows) and self.options.spend_real_funds is not True:
+            raise maestro.MaestroError("This would spend real funds. Only the Mainnet suite does that")
         started = now()
         values = flow_values(self.device, self.options, self.username, self.password, self.account)
         values |= {SETTINGS[name]: on_or_off(value) for name, value in (self.settings or {}).items()} | more

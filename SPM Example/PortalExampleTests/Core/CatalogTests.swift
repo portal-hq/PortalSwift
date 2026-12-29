@@ -50,7 +50,7 @@ final class CatalogTests: XCTestCase {
     let catalog = try spec.get().catalog
     for entry in catalog.useCases where entry.risk == .mainnet {
       let suites = catalog.journeys.filter { $0.useCases.contains(entry.id) }.flatMap(\.suites) + entry.suites
-      XCTAssertTrue(suites.allSatisfy { $0 == .mainnet }, entry.id)
+      XCTAssertTrue(suites.allSatisfy { $0 == .mainnet || $0 == .onDemand }, entry.id)
     }
   }
 

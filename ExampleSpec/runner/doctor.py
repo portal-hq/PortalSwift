@@ -21,6 +21,8 @@ from spec import Spec
 from test_users import TestUsers
 
 LEAST_SPACE = 10
+# The users that most runs need. Without the others, only their own cases don't run.
+FUNDED = [role for role, use_cases in ROLES.items() if use_cases]
 # Enough for a day of runs.
 LEAST_NATIVE = {"api.getAssets.evm": 0.2, "api.getAssets.solana": 0.002}
 
@@ -32,7 +34,7 @@ def main(arguments):
         device = find_device(options)
         print(f"✓ {device.name} is ready")
         device.install(options.app)
-        for role in ROLES:
+        for role in FUNDED:
             problems += check_user(role, device, options)
     except (DeviceError, maestro.MaestroError) as error:
         problems.append(str(error))

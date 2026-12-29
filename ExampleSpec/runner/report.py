@@ -147,9 +147,10 @@ def folder_of(part):
 
 
 def pictures_of(case, folder):
-    """The picture of its end: `<id>.png`, or `03-<id>.png` in a journey. A pair has a folder for each user."""
+    """The picture of its end: `<id>.png`, or `03-<id>.png` in a journey. A pair has a folder for each user.
+    A journey can run a use case twice. It ends at the first that doesn't pass, so that is the last picture."""
     found = (folder / "screenshots" / folder_of(case.part)).rglob("*.png")
-    return sorted(picture for picture in found if re.fullmatch(rf"(\d+-)?{re.escape(case.id)}", picture.stem))[:1]
+    return sorted(picture for picture in found if re.fullmatch(rf"(\d+-)?{re.escape(case.id)}", picture.stem))[-1:]
 
 
 def junit(title, cases):
