@@ -72,7 +72,7 @@ def main(arguments):
     parser.add_argument("--lifecycle-device")
     lifecycle.add_arguments(parser)
     options = parser.parse_args(arguments)
-    options.lifecycle_device = options.lifecycle_device or f"clean-{options.platform}-lifecycle"
+    options.lifecycle_device = options.lifecycle_device or lifecycle.own_device(options.platform)
     found = steps(options)
     if unknown := set(options.only) - found.keys():
         parser.error(f"--only: there is no {', '.join(sorted(unknown))}. The steps are {', '.join(found)}")

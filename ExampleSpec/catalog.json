@@ -1221,7 +1221,7 @@
       "summary": "Asks if a transaction looks like a scam, what it would change, or both.",
       "shape": "single",
       "risk": "read",
-      "requires": ["signedIn", "wallet"],
+      "requires": ["signedIn", "wallet", "funds:eip155:10143"],
       "inputs": [
         { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
         { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
@@ -1232,7 +1232,7 @@
       "checks": [
         { "type": "notEmpty", "path": "validation" }
       ],
-      "suites": ["quick"],
+      "suites": ["full"],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": {
         "ios": ["portal.evaluateTransaction"],
@@ -1251,7 +1251,7 @@
       "summary": "Says what a transaction would change. New code uses Evaluate.",
       "shape": "single",
       "risk": "read",
-      "requires": ["signedIn", "wallet"],
+      "requires": ["signedIn", "wallet", "funds:eip155:10143"],
       "inputs": [
         { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
         { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
@@ -1261,7 +1261,7 @@
       "checks": [
         { "type": "notEmpty", "path": "changes" }
       ],
-      "suites": ["quick"],
+      "suites": ["full"],
       "platforms": { "ios": "available", "android": "later" },
       "sdkCalls": ["portal.simulateTransaction"],
       "source": {
@@ -1308,7 +1308,7 @@
       "summary": "Lets Portal write a transfer. Nothing is sent.",
       "shape": "single",
       "risk": "read",
-      "requires": ["signedIn", "wallet"],
+      "requires": ["signedIn", "wallet", "funds:solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"],
       "inputs": [
         { "name": "network", "title": "Network", "type": "network", "default": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1" },
         { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_SOLANA" },
@@ -1320,7 +1320,7 @@
         { "type": "notEmpty", "path": "transaction" },
         { "type": "equals", "path": "metadata.amount", "value": "0.0001" }
       ],
-      "suites": ["quick"],
+      "suites": ["full"],
       "platforms": { "ios": "available", "android": "available" },
       "sdkCalls": {
         "ios": ["portal.buildSolanaTransaction"],

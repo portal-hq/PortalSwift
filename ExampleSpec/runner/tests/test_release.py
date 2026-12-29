@@ -169,9 +169,16 @@ class LifecycleTests(unittest.TestCase):
 
     def test_a_device_that_keeps_a_wallet_is_refused_before_the_build(self):
         phone = mock.Mock(**{"refuse_if_needed.side_effect": devices.DeviceError("no")})
-        with mock.patch.object(lifecycle, "find_device", return_value=phone), self.assertRaises(devices.DeviceError):
-            lifecycle.run(mock.Mock(only=[]))
+        with mock.patch.dict(lifecycle.DEVICES, {"ios": lambda name: phone}), self.assertRaises(devices.DeviceError):
+            lifecycle.run(mock.Mock(platform="ios", only=[]))
         phone.build.assert_not_called()
+
+    def test_it_has_a_device_of_its_own(self):
+        names = []
+        phone = mock.Mock(**{"refuse_if_needed.side_effect": devices.DeviceError("no")})
+        with mock.patch.dict(lifecycle.DEVICES, {"ios": lambda name: names.append(name) or phone}), self.assertRaises(devices.DeviceError):
+            lifecycle.run(mock.Mock(platform="ios", device=None, only=[]))
+        self.assertEqual(names, ["clean-ios-lifecycle"])
 
 
 class BuildTests(unittest.TestCase):

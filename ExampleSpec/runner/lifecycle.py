@@ -1,7 +1,7 @@
 # Created by Ahmed Ragab
 """The Lifecycle suite: does a wallet survive what happens to an app on a phone?
 
-    python3 ExampleSpec/runner/sanity.py lifecycle --platform ios --device clean-ios-lifecycle
+    python3 ExampleSpec/runner/sanity.py lifecycle --platform ios
 
     L1  update             an older app makes the wallet, and this one is installed over it
     L2  relaunch           the app is closed and opened again
@@ -14,10 +14,10 @@
     --before-redesign  that app still has the older design, so another flow drives it. Its environment and
                      backup mode were chosen when it was built, so give the same ones here
     --other-app      the app of the other platform for L4
-    --other-device   its device. clean-ios or clean-android by default
+    --other-device   its device
 
-L3 and L5 delete the app, so this needs a device without a long-lived test user. A case that lacks
-something is reported as "Not run".
+L3 and L5 delete the app, so this has devices of its own, without a long-lived test user:
+clean-ios-lifecycle and clean-android-lifecycle. A case that lacks something is reported as "Not run".
 """
 
 import re
@@ -31,7 +31,7 @@ import maestro
 import report
 import sanity
 from app_session import SIGN_IN, SIGN_UP, AppSession, now
-from devices import DEVICES, REPO, DeviceError, find_device
+from devices import DEVICES, REPO, DeviceError
 from generate_flows import path_of
 from spec import Spec
 
@@ -146,7 +146,7 @@ def move(story, app):
     if not story.options.other_app:
         raise CantRun("It needs --other-app, the app of the other platform")
     other_platform = next(platform for platform in DEVICES if platform != story.device.platform)
-    other = DEVICES[other_platform](story.options.other_device or f"clean-{other_platform}")
+    other = DEVICES[other_platform](story.options.other_device or own_device(other_platform))
     other.install(story.options.other_app)
     for start, end in ((story.device, other), (other, story.device)):
         story.username = sanity.new_user(start)
@@ -172,10 +172,14 @@ STORIES = {
 }
 
 
+def own_device(platform):
+    return f"clean-{platform}-lifecycle"
+
+
 def run(options):
     """Returns the exit code and the folder of the report."""
     began, started = time.time(), now()
-    device = find_device(options)
+    device = DEVICES[options.platform](options.device or own_device(options.platform))
     if any(id in ("L1", "L3", "L5") for id in options.only or STORIES):
         # Before a long build, and not in the middle of a case.
         device.refuse_if_needed()

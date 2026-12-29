@@ -120,8 +120,8 @@ class SpecTests(unittest.TestCase):
     def test_some_use_cases_can_run_alone(self):
         (part,) = self.spec.parts("full", "ios", ["send.asset"])
         self.assertEqual([use_case["id"] for use_case in part.use_cases], ["wallet.create", "send.fundWallet", "send.asset"])
-        groups = {use_case["group"] for part in self.spec.parts("full", "ios", ["api"]) for use_case in part.use_cases}
-        self.assertEqual(groups, {"wallet", "api"})
+        groups = {use_case["group"] for part in self.spec.parts("full", "ios", ["signing"]) for use_case in part.use_cases}
+        self.assertEqual(groups, {"wallet", "signing"})
 
     def test_no_suite_spends_real_funds_by_itself(self):
         journeys = {id: journey["suites"] for journey in self.spec.catalog["journeys"] for id in journey["useCases"]}
