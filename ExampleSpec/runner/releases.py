@@ -10,6 +10,12 @@ from devices import REPO
 RELEASES = REPO / "sanity-runs" / "releases"
 
 
+def folder(options):
+    """Where a check is kept. A rehearsal isn't a release, so nothing compares itself with it."""
+    is_release = (options.environment, options.build) == ("production", "release")
+    return RELEASES if is_release else RELEASES.with_name("rehearsals")
+
+
 def keep(folder, version, platform, step, releases=RELEASES):
     """Copies the report of one step of a release check."""
     target = releases / version / f"{platform}-{step}"

@@ -9,7 +9,8 @@
     --previous-app, --before-redesign, --other-app, --other-device
                          what the Lifecycle suite needs. See: sanity.py lifecycle --help
 
-The reports go to sanity-runs/releases/<version>/, and the next check compares itself with them. Read
+The reports go to sanity-runs/releases/<version>/, and the next check compares itself with them. With
+--environment staging or --build debug it's a rehearsal, and goes to sanity-runs/rehearsals/. Read
 <platform>.md there first: it has each step with its result, and the steps that a person does. A step
 that fails doesn't stop the others, except the first two: without them the rest can't be trusted.
 """
@@ -83,7 +84,7 @@ def main(arguments):
         print(error)
         return 2
 
-    version, results = None, []
+    kept, version, results = releases.folder(options), None, []
     for name, (title, run) in found.items():
         if options.only and name not in options.only:
             continue
@@ -97,12 +98,12 @@ def main(arguments):
         report = ""
         if folder:
             version = version or version_in(folder)
-            report = f"[Report]({releases.keep(folder, version, options.platform, name).name}/report.md)"
+            report = f"[Report]({releases.keep(folder, version, options.platform, name, kept).name}/report.md)"
         results.append((title, code, report))
         if code and name in ("doctor", "selftest"):
             print("Fix this first. The other steps depend on it")
             break
-    file = releases.RELEASES / (version or "unknown") / f"{options.platform}.md"
+    file = kept / (version or "unknown") / f"{options.platform}.md"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(summary(version, options, results))
     print(f"\n{file.relative_to(REPO) if file.is_relative_to(REPO) else file}")

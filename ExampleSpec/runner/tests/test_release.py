@@ -42,7 +42,7 @@ class ReleaseTests(unittest.TestCase):
             mock.patch.object(sanity, "run_suite", run_suite), mock.patch.object(release.doctor, "check", return_value=doctor),
             mock.patch.object(lifecycle, "run", lambda options: run_suite(mock.Mock(**{**vars(options), "suite": "lifecycle", "spend_real_funds": False}))),
             mock.patch.object(release, "find_device", return_value=mock.Mock(**{"build.return_value": "built.app"})),
-            mock.patch.object(releases, "RELEASES", kept), mock.patch.object(releases.keep, "__defaults__", (kept,)),
+            mock.patch.object(releases, "RELEASES", kept),
             mock.patch("builtins.print"),
         ):
             code = release.main(["--platform", "ios", *arguments])
@@ -81,6 +81,13 @@ class ReleaseTests(unittest.TestCase):
 
     def test_some_steps_can_run_alone(self):
         self.assertEqual([suite for suite, *_ in self.check("--only", "lifecycle")[0]], ["lifecycle"])
+
+    def test_a_rehearsal_is_not_kept_as_a_release(self):
+        def folder(environment, build):
+            return releases.folder(mock.Mock(environment=environment, build=build)).name
+
+        self.assertEqual(folder("production", "release"), "releases")
+        self.assertEqual({folder("staging", "release"), folder("production", "debug")}, {"rehearsals"})
 
     def test_a_check_does_not_compare_itself_with_itself(self):
         folder = Path(self.folder)
