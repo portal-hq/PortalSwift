@@ -1160,7 +1160,8 @@
       "inputs": [],
       "highlights": ["shares"],
       "checks": [
-        { "type": "notEmpty", "path": "shares" }
+        { "type": "notEmpty", "path": "shares" },
+        { "type": "equals", "path": "shares.0.status", "value": "completed" }
       ],
       "suites": ["quick"],
       "platforms": { "ios": "available", "android": "available" },
@@ -1182,7 +1183,8 @@
       "inputs": [],
       "highlights": ["shares"],
       "checks": [
-        { "type": "hasData", "path": "shares" }
+        { "type": "hasData", "path": "shares" },
+        { "type": "notEmpty", "path": "shares.0.status" }
       ],
       "suites": ["quick"],
       "platforms": { "ios": "available", "android": "available" },
