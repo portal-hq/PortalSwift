@@ -54,6 +54,7 @@ final class SuiteRunner: ObservableObject {
     self.config = config
     self.log = log
     runs = history.load().compactMap { SuiteRun($0, catalog: catalog, lastRecord: runner.lastRecord) }
+    runs.filter(\.isInterrupted).forEach(settle)
   }
 
   func start(_ suite: Suite) -> SuiteRun { start(suite, catalog.parts(of: suite)) }
@@ -123,8 +124,8 @@ final class SuiteRunner: ObservableObject {
   private func perform(_ part: SuitePart, of run: SuiteRun, password: String) async {
     let cases = run.cases.indices.filter { run.cases[$0].part == part.title }
     guard cases.contains(where: { run.cases[$0].ending == nil }) else { return }
-    var blocker = blockerOfTheRest(part, cases, run)
-    if blocker == nil, !run.isStopping {
+    var blocker: String?
+    if !run.isStopping {
       startOver(part, cases, run)
       blocker = await start(part)
     }
@@ -145,10 +146,21 @@ final class SuiteRunner: ObservableObject {
     }
   }
 
-  /// A part that was interrupted can already have a use case that didn't pass.
-  private func blockerOfTheRest(_ part: SuitePart, _ cases: [Int], _ run: SuiteRun) -> String? {
-    cases.map { run.cases[$0] }.first { $0.ending != nil && $0.outcome != .passed && part.isNeededByTheRest($0.entry) }
-      .map { "\($0.entry.title) didn't pass" }
+  /// The app can have closed in a use case that the rest of its part needs. That rest doesn't run any
+  /// more, and a suite with nothing left to run is over.
+  private func settle(_ run: SuiteRun) {
+    for part in parts(of: run) {
+      let cases = run.cases.indices.filter { run.cases[$0].part == part.title }
+      guard let blocker = cases.map({ run.cases[$0] }).first(where: {
+        $0.ending != nil && $0.outcome != .passed && part.isNeededByTheRest($0.entry)
+      }) else { continue }
+      for index in cases where run.cases[index].ending == nil {
+        run.cases[index].ending = .init(skipped: "\(blocker.entry.title) didn't pass")
+      }
+    }
+    guard run.finished == run.cases.count else { return }
+    run.end()
+    save(run)
   }
 
   /// A part that was interrupted goes on with a new user, who needs a wallet too. A journey can't go

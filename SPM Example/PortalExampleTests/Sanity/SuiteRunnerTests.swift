@@ -335,17 +335,29 @@ final class SuiteRunnerTests: XCTestCase {
     XCTAssertEqual(runner.started, suites.runs[0].cases.map(\.entry.id))
   }
 
-  func testTheCaseThatTheAppDidNotSurviveIsACrash() async throws {
+  func testTheCaseThatTheAppDidNotSurviveIsACrash() throws {
     let done = try interrupted(.smoke, after: 4, isRunning: true)
+    runner.last = .sample(.crashed)
+    let run = try suites().runs[0]
+    XCTAssertEqual(run.cases[4].outcome, .crashed)
+    XCTAssertEqual(run.cases.last?.ending?.reason?.hidden, "\(done.cases[4].entry.title) didn't pass")
+    XCTAssertEqual(run.results.first?.title, "Crashed")
+    XCTAssertTrue(run.hasEnded, "Its only journey is over, so there is nothing to go on with")
+    XCTAssertTrue(try suites().runs[0].hasEnded, "It is saved like that")
+  }
+
+  func testTheRestGoesOnAfterACrash() async throws {
+    let done = try interrupted(.quick, after: 3, isRunning: true)
     runner.last = .sample(.crashed)
     let suites = try suites()
     let run = suites.runs[0]
-    XCTAssertEqual(run.cases[4].outcome, .crashed)
+    XCTAssertTrue(run.isInterrupted)
     suites.goOn(run)
     await finish(suites)
-    XCTAssertTrue(runner.started.isEmpty)
-    XCTAssertEqual(run.cases.last?.ending?.reason?.hidden, "\(done.cases[4].entry.title) didn't pass")
-    XCTAssertEqual(run.results.first?.title, "Crashed")
+    XCTAssertEqual(run.cases[3].outcome, .crashed)
+    XCTAssertFalse(runner.started.contains(done.cases[3].entry.id), "It isn't tried again")
+    XCTAssertEqual(run.finished, run.cases.count)
+    XCTAssertTrue(runner.started.contains(run.cases[4].entry.id))
   }
 
   func testASuiteDoesNotGoOnWithOtherSettings() throws {

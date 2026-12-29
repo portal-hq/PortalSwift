@@ -78,7 +78,7 @@ struct SuiteRunScreen: View {
     if model.canGoOn {
       Notice(
         tone: .attention, title: "The app closed during this suite",
-        message: "It goes on with new users. A journey that was in the middle starts again."
+        message: "A case that was running counts as crashed. The rest goes on with new users."
       )
       Button("Continue") { model.goOn() }
         .buttonStyle(PrimaryButtonStyle())
