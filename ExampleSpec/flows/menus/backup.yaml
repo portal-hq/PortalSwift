@@ -10,6 +10,11 @@ name: menu-backup
 - scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }
 - tapOn: { id: "group.backup" }
 - scrollUntilVisible: { element: { id: "usecase.backup.password.backup.row" }, direction: DOWN }
+- tapOn: { id: "usecase.backup.password.backup.row" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.password.backup.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.backup.password.backup.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.backup.password.backup.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.backup.password.recover.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.backup.icloud.backup.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.backup.icloud.recover.row" }, direction: DOWN }
@@ -29,10 +34,5 @@ name: menu-backup
 - scrollUntilVisible: { element: { id: "usecase.eject.passkey.all.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.eject.firebase.row" }, direction: DOWN }
 - takeScreenshot: menu-backup
-- scrollUntilVisible: { element: { id: "usecase.backup.password.backup.row" }, direction: UP }
-- tapOn: { id: "usecase.backup.password.backup.row" }
-- extendedWaitUntil: { visible: { id: "usecase.backup.password.backup.idle" }, timeout: 60000 }
-- assertVisible: { id: "usecase.backup.password.backup.run" }
-- tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }

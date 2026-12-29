@@ -10,15 +10,15 @@ name: menu-zeroX
 - scrollUntilVisible: { element: { id: "group.zeroX" }, direction: DOWN }
 - tapOn: { id: "group.zeroX" }
 - scrollUntilVisible: { element: { id: "usecase.zeroX.getSources.row" }, direction: DOWN }
+- tapOn: { id: "usecase.zeroX.getSources.row" }
+- extendedWaitUntil: { visible: { id: "usecase.zeroX.getSources.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.zeroX.getSources.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.zeroX.getSources.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.zeroX.getPrice.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.zeroX.getQuote.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.zeroX.trade.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.zeroX.deprecatedSwap.row" }, direction: DOWN }
 - takeScreenshot: menu-zeroX
-- scrollUntilVisible: { element: { id: "usecase.zeroX.getSources.row" }, direction: UP }
-- tapOn: { id: "usecase.zeroX.getSources.row" }
-- extendedWaitUntil: { visible: { id: "usecase.zeroX.getSources.idle" }, timeout: 60000 }
-- assertVisible: { id: "usecase.zeroX.getSources.run" }
-- tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "group.zeroX" }, direction: DOWN }

@@ -10,6 +10,11 @@ name: menu-api
 - scrollUntilVisible: { element: { id: "group.api" }, direction: DOWN }
 - tapOn: { id: "group.api" }
 - scrollUntilVisible: { element: { id: "usecase.api.getBalances.row" }, direction: DOWN }
+- tapOn: { id: "usecase.api.getBalances.row" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getBalances.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.api.getBalances.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.api.getBalances.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.api.getAssets.evm.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.api.getAssets.solana.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.api.getAssets.bitcoin.row" }, direction: DOWN }
@@ -26,10 +31,5 @@ name: menu-api
 - scrollUntilVisible: { element: { id: "usecase.api.buildEip155Transaction.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.api.buildSolanaTransaction.row" }, direction: DOWN }
 - takeScreenshot: menu-api
-- scrollUntilVisible: { element: { id: "usecase.api.getBalances.row" }, direction: UP }
-- tapOn: { id: "usecase.api.getBalances.row" }
-- extendedWaitUntil: { visible: { id: "usecase.api.getBalances.idle" }, timeout: 60000 }
-- assertVisible: { id: "usecase.api.getBalances.run" }
-- tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "group.api" }, direction: DOWN }

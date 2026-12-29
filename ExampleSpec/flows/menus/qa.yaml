@@ -10,15 +10,15 @@ name: menu-qa
 - scrollUntilVisible: { element: { id: "group.qa" }, direction: DOWN }
 - tapOn: { id: "group.qa" }
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.brokenCall.row" }, direction: DOWN }
+- tapOn: { id: "usecase.qa.drill.brokenCall.row" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.brokenCall.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.qa.drill.brokenCall.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.qa.drill.brokenCall.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.wrongResult.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.hang.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.qa.drill.partnerDown.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.qa.sdkOptions.row" }, direction: DOWN }
 - takeScreenshot: menu-qa
-- scrollUntilVisible: { element: { id: "usecase.qa.drill.brokenCall.row" }, direction: UP }
-- tapOn: { id: "usecase.qa.drill.brokenCall.row" }
-- extendedWaitUntil: { visible: { id: "usecase.qa.drill.brokenCall.idle" }, timeout: 60000 }
-- assertVisible: { id: "usecase.qa.drill.brokenCall.run" }
-- tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "group.qa" }, direction: DOWN }

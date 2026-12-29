@@ -10,16 +10,16 @@ name: menu-signing
 - scrollUntilVisible: { element: { id: "group.signing" }, direction: DOWN }
 - tapOn: { id: "group.signing" }
 - scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
+- tapOn: { id: "usecase.signing.personalSign.row" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.signing.personalSign.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.signing.ethSign.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.signing.signTypedDataV4.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.signing.rawSign.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.signing.signTransaction.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.signing.signUserOperation.row" }, direction: DOWN }
 - takeScreenshot: menu-signing
-- scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: UP }
-- tapOn: { id: "usecase.signing.personalSign.row" }
-- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.idle" }, timeout: 60000 }
-- assertVisible: { id: "usecase.signing.personalSign.run" }
-- tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "group.signing" }, direction: DOWN }

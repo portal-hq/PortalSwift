@@ -10,11 +10,11 @@ name: menu-gas
 - scrollUntilVisible: { element: { id: "group.gas" }, direction: DOWN }
 - tapOn: { id: "group.gas" }
 - scrollUntilVisible: { element: { id: "usecase.gas.sponsorMatrix.row" }, direction: DOWN }
-- takeScreenshot: menu-gas
-- scrollUntilVisible: { element: { id: "usecase.gas.sponsorMatrix.row" }, direction: UP }
 - tapOn: { id: "usecase.gas.sponsorMatrix.row" }
 - extendedWaitUntil: { visible: { id: "usecase.gas.sponsorMatrix.idle" }, timeout: 60000 }
 - assertVisible: { id: "usecase.gas.sponsorMatrix.run" }
 - tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.gas.sponsorMatrix.row" }, direction: DOWN }
+- takeScreenshot: menu-gas
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "group.gas" }, direction: DOWN }

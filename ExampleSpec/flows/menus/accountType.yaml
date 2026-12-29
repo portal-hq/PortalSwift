@@ -10,13 +10,13 @@ name: menu-accountType
 - scrollUntilVisible: { element: { id: "group.accountType" }, direction: DOWN }
 - tapOn: { id: "group.accountType" }
 - scrollUntilVisible: { element: { id: "usecase.accountType.getStatus.row" }, direction: DOWN }
-- scrollUntilVisible: { element: { id: "usecase.accountType.getAddresses.row" }, direction: DOWN }
-- scrollUntilVisible: { element: { id: "usecase.accountType.upgradeTo7702.row" }, direction: DOWN }
-- takeScreenshot: menu-accountType
-- scrollUntilVisible: { element: { id: "usecase.accountType.getStatus.row" }, direction: UP }
 - tapOn: { id: "usecase.accountType.getStatus.row" }
 - extendedWaitUntil: { visible: { id: "usecase.accountType.getStatus.idle" }, timeout: 60000 }
 - assertVisible: { id: "usecase.accountType.getStatus.run" }
 - tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.accountType.getStatus.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.accountType.getAddresses.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.accountType.upgradeTo7702.row" }, direction: DOWN }
+- takeScreenshot: menu-accountType
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "group.accountType" }, direction: DOWN }

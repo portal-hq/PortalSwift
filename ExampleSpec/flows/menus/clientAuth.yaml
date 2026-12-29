@@ -10,6 +10,11 @@ name: menu-clientAuth
 - scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }
 - tapOn: { id: "group.clientAuth" }
 - scrollUntilVisible: { element: { id: "usecase.clientAuth.getMethods.row" }, direction: DOWN }
+- tapOn: { id: "usecase.clientAuth.getMethods.row" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.getMethods.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.clientAuth.getMethods.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.getMethods.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.clientAuth.sendMagicLink.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.clientAuth.confirmMagicLink.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.clientAuth.google.row" }, direction: DOWN }
@@ -22,10 +27,5 @@ name: menu-clientAuth
 - scrollUntilVisible: { element: { id: "usecase.clientAuth.restoreSession.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.clientAuth.clearSession.row" }, direction: DOWN }
 - takeScreenshot: menu-clientAuth
-- scrollUntilVisible: { element: { id: "usecase.clientAuth.getMethods.row" }, direction: UP }
-- tapOn: { id: "usecase.clientAuth.getMethods.row" }
-- extendedWaitUntil: { visible: { id: "usecase.clientAuth.getMethods.idle" }, timeout: 60000 }
-- assertVisible: { id: "usecase.clientAuth.getMethods.run" }
-- tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }

@@ -10,6 +10,11 @@ name: menu-yield
 - scrollUntilVisible: { element: { id: "group.yield" }, direction: DOWN }
 - tapOn: { id: "group.yield" }
 - scrollUntilVisible: { element: { id: "usecase.yield.discover.row" }, direction: DOWN }
+- tapOn: { id: "usecase.yield.discover.row" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.discover.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.yield.discover.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.yield.discover.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.yield.getValidators.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.yield.fundWallet.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.yield.deposit.row" }, direction: DOWN }
@@ -19,10 +24,5 @@ name: menu-yield
 - scrollUntilVisible: { element: { id: "usecase.yield.exit.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.yield.manage.row" }, direction: DOWN }
 - takeScreenshot: menu-yield
-- scrollUntilVisible: { element: { id: "usecase.yield.discover.row" }, direction: UP }
-- tapOn: { id: "usecase.yield.discover.row" }
-- extendedWaitUntil: { visible: { id: "usecase.yield.discover.idle" }, timeout: 60000 }
-- assertVisible: { id: "usecase.yield.discover.run" }
-- tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "group.yield" }, direction: DOWN }

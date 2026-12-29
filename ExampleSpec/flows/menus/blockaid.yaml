@@ -10,16 +10,16 @@ name: menu-blockaid
 - scrollUntilVisible: { element: { id: "group.blockaid" }, direction: DOWN }
 - tapOn: { id: "group.blockaid" }
 - scrollUntilVisible: { element: { id: "usecase.blockaid.scanEvmTx.row" }, direction: DOWN }
+- tapOn: { id: "usecase.blockaid.scanEvmTx.row" }
+- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanEvmTx.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.blockaid.scanEvmTx.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.blockaid.scanEvmTx.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.blockaid.scanSolanaTx.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.blockaid.scanTronTx.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.blockaid.scanAddress.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.blockaid.scanTokens.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.blockaid.scanUrl.row" }, direction: DOWN }
 - takeScreenshot: menu-blockaid
-- scrollUntilVisible: { element: { id: "usecase.blockaid.scanEvmTx.row" }, direction: UP }
-- tapOn: { id: "usecase.blockaid.scanEvmTx.row" }
-- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanEvmTx.idle" }, timeout: 60000 }
-- assertVisible: { id: "usecase.blockaid.scanEvmTx.run" }
-- tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "group.blockaid" }, direction: DOWN }

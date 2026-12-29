@@ -90,13 +90,16 @@ def journey_flow(journey, spec):
 
 
 def menu_flow(group, use_cases):
+    """Opens the first use case before it goes through the list, because a row that is scrolled back
+    into view can stay half under the header, where a tap misses it."""
     first = use_cases[0]["id"]
     steps = f"- launchApp:\n    arguments:\n{SDK_OPTIONS}" + find(f"group.{group}") + tap(f"group.{group}")
+    steps += find(f"usecase.{first}.row") + tap(f"usecase.{first}.row")
+    steps += wait_for(f"usecase.{first}.idle", 60) + f'- assertVisible: {{ id: "usecase.{first}.run" }}\n'
+    steps += tap("nav.back")
     steps += "".join(find(f"usecase.{use_case['id']}.row") for use_case in use_cases)
     steps += f"- takeScreenshot: menu-{group}\n"
-    steps += find(f"usecase.{first}.row", "UP") + tap(f"usecase.{first}.row")
-    steps += wait_for(f"usecase.{first}.idle", 60) + f'- assertVisible: {{ id: "usecase.{first}.run" }}\n'
-    steps += tap("nav.back") * 2 + find(f"group.{group}")
+    steps += tap("nav.back") + find(f"group.{group}")
     return header(f"menu-{group}") + steps
 
 
