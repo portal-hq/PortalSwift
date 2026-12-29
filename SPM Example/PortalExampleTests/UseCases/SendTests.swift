@@ -63,6 +63,14 @@ final class SendTests: XCTestCase {
     XCTAssertEqual(transfers.requests, ["receive 0.01 SOL on solana:devnet"])
   }
 
+  /// The faucet hands out a hash before it knows if its transfer works.
+  func testAFaucetTransferThatTheNetworkRejectsFails() async throws {
+    transfers.outcome = .failed
+    let assets = #"[{ "network": "eip155:10143", "token": "MON", "amount": "1" }]"#
+    let record = try await run(FundWallet(assets: transfers, transactions: transfers), inputs: ["assets": assets])
+    XCTAssertEqual(record.outcome, .failed)
+  }
+
   func testAnOutcomeIsKnownOnlyOnceTheNetworkHasDecided() throws {
     func outcome(_ json: String) throws -> TransactionOutcome? {
       try TransactionOutcome(JSONDecoder().decode(TransactionLookupResponse.self, from: Data(json.utf8)))

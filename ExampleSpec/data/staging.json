@@ -4,9 +4,10 @@
   "RECIPIENT_BITCOIN_TESTNET": "tb1q7ynrnrywae5ypxk6fqgzqhqy202ehk7hntqc9j",
   "SOLANA_SIGNATURE": "2smd9TtRShhQAQneoeQ2Ezbu62wQ5Jrg4atzW7kU8E98cigDEt5UVv18QRpcGVtinoiH5muMuDj3Ay3veJhF5a1b",
   "FAUCET_ASSETS": [
-    { "network": "eip155:10143", "token": "MON", "amount": "1" },
+    { "network": "eip155:10143", "token": "MON", "amount": "0.3" },
     { "network": "eip155:10143", "token": "USDC", "amount": "0.1" },
-    { "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", "token": "SOL", "amount": "0.01" }
+    { "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", "token": "SOL", "amount": "0.01" },
+    { "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", "token": "USDC", "amount": "0.1" }
   ],
   "TREASURY_SENDS": [
     {

@@ -21,7 +21,8 @@ MOST_FIELDS = 12
 
 
 def shortened(value, used, path=""):
-    """One item of each list and a few fields of each big object, but everything in `used`."""
+    """One item of each list and a few fields of each big object, but everything in `used`: a check that
+    looks for a text in a list needs the whole list."""
     if isinstance(value, dict):
         names = list(value)
         if len(names) > MOST_FIELDS:
@@ -29,6 +30,8 @@ def shortened(value, used, path=""):
             names = [name for name in names if name in first or any(one.startswith(f"{path}{name}") for one in used)]
         return {name: shortened(value[name], used, f"{path}{name}.") for name in names}
     if isinstance(value, list):
+        if path.rstrip(".") in used and not any(isinstance(item, (dict, list)) for item in value):
+            return value
         return [shortened(item, used, f"{path}{index}.") for index, item in enumerate(value[:1])]
     return "id" if isinstance(value, str) and ID.fullmatch(value) else value
 

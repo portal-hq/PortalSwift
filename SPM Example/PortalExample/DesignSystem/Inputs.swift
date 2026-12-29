@@ -114,7 +114,7 @@ struct JSONInputRow: View {
     VStack(alignment: .leading, spacing: PortalSpace.s) {
       Text(label).font(PortalFont.row).foregroundColor(PortalColor.muted).accessibilityHidden(true)
       TextField(label, text: $text, axis: .vertical)
-        .lineLimit(1...8)
+        .lineLimit(1 ... 8)
         .font(PortalFont.code)
         .foregroundColor(PortalColor.ink)
         .textInputAutocapitalization(.never)

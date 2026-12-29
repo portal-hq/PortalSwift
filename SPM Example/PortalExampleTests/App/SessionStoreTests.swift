@@ -141,7 +141,9 @@ final class SessionStoreTests: XCTestCase {
     auth.saved = FakeSession()
     await session.restorePortalUser()
     XCTAssertTrue(session.isPortalUser)
-    for await user in session.$signIn.values where user?.exchangeUserID != nil { break }
+    for await user in session.$signIn.values where user?.exchangeUserID != nil {
+      break
+    }
   }
 
   /// Without a network the user stays signed in, and the log says what is missing.
@@ -150,7 +152,9 @@ final class SessionStoreTests: XCTestCase {
     connection.problem = URLError(.notConnectedToInternet)
     let session = session()
     await session.restorePortalUser()
-    while log.lines.isEmpty { await Task.yield() }
+    while log.lines.isEmpty {
+      await Task.yield()
+    }
     XCTAssertTrue(session.isPortalUser)
     XCTAssertTrue(log.texts[0].hasPrefix("Couldn't load the account."), log.texts[0])
   }

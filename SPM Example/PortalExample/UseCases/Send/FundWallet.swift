@@ -25,8 +25,8 @@ struct FundWallet: UseCase {
     try await run.each(wanted.map { asset in
       ("\(asset.amount) \(asset.token) on \(asset.network)", {
         let hash = try await assets.receiveTestnet(asset.amount, of: asset.token, chainID: asset.network).data?.txHash ?? ""
-        let outcome = try await transactions.outcome(of: hash, chainID: asset.network)
-        received.append(["network": asset.network, "token": asset.token, "txHash": hash, "outcome": outcome.rawValue])
+        try await transactions.waitForSuccess(of: hash, chainID: asset.network)
+        received.append(["network": asset.network, "token": asset.token, "txHash": hash])
       })
     })
     return UseCaseOutput(["received": received])

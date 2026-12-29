@@ -61,7 +61,6 @@ final class Calls: @unchecked Sendable {
 struct FakeBackups: BackupCalls {
   static let address = "0x9c2f6a1b3e5d7c8f0a2b4c6d8e0f1a3b5c7d41be"
 
-
   let calls: Calls
   var solana = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"
   var isActive = true
@@ -257,7 +256,7 @@ struct FakeBackend: DemoBackend {
   func signUp(username _: String, isAccountAbstracted _: Bool) async throws -> UserResult { try result.get() }
   func signIn(username _: String) async throws -> UserResult { try result.get() }
   func register(_ client: ClientRegistrationRequest, session: String) async throws -> String {
-    "\(try result.get().exchangeUserId) for \(client.username) with \(session)"
+    try "\(result.get().exchangeUserId) for \(client.username) with \(session)"
   }
 }
 

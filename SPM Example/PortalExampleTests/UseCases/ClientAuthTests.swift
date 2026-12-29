@@ -103,7 +103,9 @@ final class ClientAuthTests: XCTestCase {
 
   func testTheExternalBrowserComesBackWithALink() async throws {
     Task {
-      while !flow.receive(FakeClientAuth.googleRedirect) { await Task.yield() }
+      while !flow.receive(FakeClientAuth.googleRedirect) {
+        await Task.yield()
+      }
     }
     let record = try await run("clientAuth.google", ["browser": "External browser"])
 
@@ -119,7 +121,9 @@ final class ClientAuthTests: XCTestCase {
       useCases: [useCase(entry.id)], journal: .temporary, masker: Masker(), log: FakeLog(), appState: { self.signedOut }, config: { .sample }
     )
     let run = runner.start(entry, inputs: [:])
-    for await steps in run.$steps.values where !steps.isEmpty { break }
+    for await steps in run.$steps.values where !steps.isEmpty {
+      break
+    }
     run.stopAfterThisStep()
     let record = try await run.end()
     XCTAssertEqual(record.outcome, .stopped)

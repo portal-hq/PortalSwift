@@ -152,12 +152,21 @@ enum TransactionOutcome: String {
 enum TransactionError: LocalizedError {
   case notBuilt(String)
   case noHash
+  case rejected(hash: String)
 
   var errorDescription: String? {
     switch self {
     case let .notBuilt(reason): return "Portal couldn't build the transaction: \(reason)"
     case .noHash: return "The SDK returned no transaction hash"
+    case let .rejected(hash): return "The network rejected the transaction \(hash)"
     }
+  }
+}
+
+extension TransactionCalls {
+  /// Waits like `outcome`, for a caller that can only go on if the transaction worked.
+  func waitForSuccess(of hash: String, chainID: String) async throws {
+    guard try await outcome(of: hash, chainID: chainID) == .success else { throw TransactionError.rejected(hash: hash) }
   }
 }
 
