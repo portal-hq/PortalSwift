@@ -123,6 +123,18 @@ class SpecTests(unittest.TestCase):
         groups = {use_case["group"] for part in self.spec.parts("full", "ios", ["signing"]) for use_case in part.use_cases}
         self.assertEqual(groups, {"wallet", "signing"})
 
+    def test_a_suite_refuses_a_name_that_it_has_nothing_for(self):
+        def missing(suite, *only):
+            return sanity.missing_from(suite, "ios", only, self.spec)
+
+        self.assertEqual(missing("quick", "J3", "signing"), ["J3 (only in full)"])
+        self.assertEqual(missing("full", "lifi.tradeAsset"), ["lifi.tradeAsset (only in mainnet)"])
+        self.assertEqual(missing("quick", "blockaid.scanTronTx"), ["blockaid.scanTronTx (not on ios)"])
+        self.assertEqual(missing("full", "J3", "send", "wallet.create"), [])
+
+    def test_a_run_without_a_case_is_not_a_success(self):
+        self.assertEqual(sanity.exit_code([]), 1)
+
     def test_no_suite_spends_real_funds_by_itself(self):
         journeys = {id: journey["suites"] for journey in self.spec.catalog["journeys"] for id in journey["useCases"]}
         for use_case in self.spec.use_cases.values():

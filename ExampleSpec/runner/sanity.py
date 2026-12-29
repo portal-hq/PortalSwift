@@ -65,6 +65,7 @@ DRILLS = {
 }
 # How long to wait after a server said "too many requests".
 SLOW_DOWN = 60
+SUITES = ["smoke", "quick", "full", "assisted", "mainnet", "selftest"]
 
 
 def new_user(device):
@@ -235,10 +236,20 @@ def argument_parser(description):
 
 def suite_parser():
     parser = argument_parser(__doc__)
-    parser.add_argument("--suite", choices=["smoke", "quick", "full", "assisted", "mainnet", "selftest"], default="full")
+    parser.add_argument("--suite", choices=SUITES, default="full")
     parser.add_argument("--only", nargs="+", default=[])
     parser.add_argument("--spend-real-funds", action="store_true")
     return parser
+
+
+def missing_from(suite, platform, only, spec):
+    """The names after --only that this suite doesn't have, each with the suites that do."""
+    found = []
+    for name in only:
+        if not spec.parts(suite, platform, [name]):
+            others = [other for other in SUITES if spec.parts(other, platform, [name])]
+            found.append(f"{name} ({'only in ' + ', '.join(others) if others else 'not on ' + platform})")
+    return found
 
 
 def run_suite(options):
@@ -276,7 +287,8 @@ def run_parts(parts, run):
 
 
 def exit_code(cases):
-    return 0 if all(case.outcome == "passed" for case in cases) else 1
+    """A run without a case has shown nothing, so it isn't a success either."""
+    return 0 if cases and all(case.outcome == "passed" for case in cases) else 1
 
 
 def write_report(folder, name, cases, device, options, began, started, more=()):
@@ -317,6 +329,8 @@ def main():
     known = spec.use_cases.keys() | spec.groups().keys() | {journey["id"] for journey in spec.catalog["journeys"]}
     if unknown := set(options.only) - known:
         parser.error(f"--only: the catalog has no {', '.join(sorted(unknown))}")
+    if missing := missing_from(options.suite, options.platform, options.only, spec):
+        parser.error(f"--only: the {options.suite} suite has no {', '.join(missing)}")
     problems = spec.problems() or [f"flows/{path} is out of date. Run generate_flows.py" for path in generate_flows.outdated(spec)]
     if problems:
         print("\n".join(problems))
