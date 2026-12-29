@@ -1,0 +1,59 @@
+{
+  "bridgeExplorerLink": null,
+  "feeCosts": [
+    {
+      "amount": "27276986082201292",
+      "amountUSD": "0.0003",
+      "description": "Fixed LIFI fee, independent of any other fee",
+      "feeSplit": {
+        "integratorFee": "0",
+        "lifiFee": "27276986082201292"
+      },
+      "included": true,
+      "name": "LIFI Fixed Fee",
+      "percentage": "0.0025",
+      "token": {
+        "address": "0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A",
+        "chainId": "eip155:143",
+        "coinKey": "WMON",
+        "decimals": 18,
+        "logoURI": "https://static.debank.com/image/ink_token/logo_url/0xfbbf3f86a29467f3866d0ab37b8c72b5ca1b159f/d75d4109e99126aa282e2da1e5267db7.png",
+        "name": "Wrapped Monad",
+        "priceUSD": "0.00917898",
+        "symbol": "WMON"
+      }
+    }
+  ],
+  "fromAddress": "0x7202932b3be70edf0657d5bada261d610e0d7db9",
+  "receiving": {
+    "amount": "100004",
+    "chainId": "eip155:143",
+    "gasAmount": "153677015800000000",
+    "token": {
+      "address": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+      "chainId": "eip155:143",
+      "coinKey": "USDC",
+      "decimals": 6,
+      "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png",
+      "name": "USD Coin",
+      "priceUSD": "0.9996718551819955",
+      "symbol": "USDC"
+    }
+  },
+  "sending": {
+    "amount": "10910794432880517090",
+    "amountUSD": "0.1001",
+    "chainId": "eip155:143",
+    "token": {
+      "address": "0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A",
+      "chainId": "eip155:143",
+      "coinKey": "WMON",
+      "decimals": 18,
+      "logoURI": "https://static.debank.com/image/ink_token/logo_url/0xfbbf3f86a29467f3866d0ab37b8c72b5ca1b159f/d75d4109e99126aa282e2da1e5267db7.png",
+      "name": "Wrapped Monad",
+      "priceUSD": "0.00917898",
+      "symbol": "WMON"
+    }
+  },
+  "status": "DONE"
+}

@@ -10,6 +10,7 @@ import XCTest
 
 @MainActor
 final class ViewModelTests: XCTestCase {
+  private var asksBeforeSpending = true
   private let runner = FakeRunner()
   private let router = AppRouter()
   private let log = FakeLog()
@@ -18,7 +19,8 @@ final class ViewModelTests: XCTestCase {
     UseCaseViewModel(
       entry: entry, groupTitle: "Wallet",
       networks: [.monad, .base, .solana],
-      inputs: ["network": "eip155:10143"], appState: AppStateStore(state), runner: runner, router: router, log: log
+      inputs: ["network": "eip155:10143"], appState: AppStateStore(state), runner: runner, router: router, log: log,
+      balances: BalanceStore(assets: FakeTransfers(), log: log), asksBeforeSpending: { self.asksBeforeSpending }
     )
   }
 
@@ -136,6 +138,32 @@ final class ViewModelTests: XCTestCase {
     model.run(with: "correct horse", for: input)
     XCTAssertNil(model.missingSecret)
     XCTAssertEqual(runner.startedInputs?["password"], "correct horse")
+  }
+
+  func testRealMoneyIsSpentOnlyAfterAnOK() async throws {
+    let input = #"[{ "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }]"#
+    let model = try useCase(.sample(risk: "mainnet", inputs: input))
+    model.run()
+    let spending = try XCTUnwrap(model.spending)
+    XCTAssertEqual(spending.details.map(\.value), ["Monad testnet"])
+    XCTAssertNil(runner.startedInputs)
+    XCTAssertFalse(model.isRunning)
+
+    model.spend()
+    XCTAssertNotNil(runner.startedInputs)
+  }
+
+  func testRealMoneyIsNotAskedAboutWhenTheSwitchIsOffOrNothingCanRun() throws {
+    let locked = try useCase(.sample(risk: "mainnet", requires: ["clientAuthSession"]))
+    locked.run()
+    XCTAssertNil(locked.spending, "It ends as Not run")
+
+    runner.active = nil
+    asksBeforeSpending = false
+    let model = try useCase(.sample(risk: "mainnet"))
+    model.run()
+    XCTAssertNil(model.spending)
+    XCTAssertTrue(model.isRunning)
   }
 
   func testNothingIsDecidedWhileTheWalletLoads() throws {

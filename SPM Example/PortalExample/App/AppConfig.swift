@@ -44,6 +44,8 @@ struct AppConfig {
   /// `nil` when the build has none, so sign-in can say so.
   let demoBackendKey: String?
   let googleClientID: String
+  /// `nil` when the build has none. Portal then uses the key from its dashboard.
+  let zeroXKey: String?
   let clientAuth: ClientAuthConfig
 
   init(environment: PortalEnvironment, backupMode: BackupMode, buildValues: [String: Any]) {
@@ -59,6 +61,7 @@ struct AppConfig {
 
     hosts = .of(environment)
     googleClientID = value("GDRIVE_CLIENT_ID")
+    zeroXKey = value("SWAPS_API_KEY").isEmpty ? nil : value("SWAPS_API_KEY")
 
     switch environment {
     case .production:

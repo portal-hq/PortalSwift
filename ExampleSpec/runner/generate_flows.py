@@ -104,7 +104,8 @@ def flows(spec):
     """Every generated flow, by its path in flows/."""
     result = {}
     for use_case in spec.use_cases.values():
-        if "available" in use_case["platforms"].values():
+        # A use case that spends real money gets its flow with the Mainnet suite, which asks first.
+        if "available" in use_case["platforms"].values() and use_case["risk"] != "mainnet":
             result[path_of(use_case)] = use_case_flow(use_case)
     for journey in spec.catalog["journeys"]:
         # Two users can't share one flow. runner/pairs.py runs those use cases one after the other.

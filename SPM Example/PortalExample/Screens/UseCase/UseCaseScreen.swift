@@ -60,6 +60,7 @@ struct UseCaseScreen: View {
     .sheet(item: $model.missingSecret) { input in
       PasswordSheet { model.run(with: $0, for: input) }
     }
+    .sheet(item: $model.spending) { RealFundsSheet(spending: $0, onSend: model.spend) }
   }
 
   private var requirements: some View {

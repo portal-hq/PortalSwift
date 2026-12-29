@@ -115,3 +115,16 @@ name: journey-smoke
 - assertVisible: { id: "usecase.blockaid.scanEvmTx.passed" }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
+
+# 9. Get a quote
+- scrollUntilVisible: { element: { id: "group.lifi" }, direction: UP }
+- tapOn: { id: "group.lifi" }
+- scrollUntilVisible: { element: { id: "usecase.lifi.getQuote.row" }, direction: DOWN }
+- tapOn: { id: "usecase.lifi.getQuote.row" }
+- extendedWaitUntil: { visible: { id: "usecase.lifi.getQuote.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.lifi.getQuote.run" }
+- extendedWaitUntil: { visible: { id: "usecase.lifi.getQuote.done" }, timeout: 50000 }
+- takeScreenshot: 09-lifi.getQuote
+- assertVisible: { id: "usecase.lifi.getQuote.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

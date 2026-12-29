@@ -38,5 +38,6 @@
   "SCAN_TRON_DATA": "0xa9059cbb00000000000000000000004102d8b1afe419aaee6ea2a421913b93bc1d55791300000000000000000000000000000000000000000000010f0cf064dd59200000",
   "YIELD_LINK": "ethereum-sepolia-link-aave-v3-lending",
   "YIELD_STAKING": "monad-testnet-mon-native-staking",
-  "YIELD_FAUCET_ASSETS": [{"network": "eip155:11155111", "token": "ETH", "amount": "0.01"}, {"network": "eip155:11155111", "token": "LINK", "amount": "0.1"}]
+  "YIELD_FAUCET_ASSETS": [{"network": "eip155:11155111", "token": "ETH", "amount": "0.01"}, {"network": "eip155:11155111", "token": "LINK", "amount": "0.1"}],
+  "LIFI_FINISHED_TRADE": "0x9befe208d59150e825b61fe5db734fd589f4ba95f2a96809302a7d550245dba5"
 }

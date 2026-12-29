@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: lifi.getRoutes
+---
+- launchApp:
+    arguments:
+      pe.open: "lifi.getRoutes"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.lifi.getRoutes.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.lifi.getRoutes.run" }
+- extendedWaitUntil: { visible: { id: "usecase.lifi.getRoutes.done" }, timeout: 50000 }
+- takeScreenshot: lifi.getRoutes
+- assertVisible: { id: "usecase.lifi.getRoutes.passed" }

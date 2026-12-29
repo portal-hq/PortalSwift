@@ -1982,6 +1982,310 @@
       "screen": "generic"
     },
     {
+      "id": "lifi.getQuote",
+      "group": "lifi",
+      "title": "Get a quote",
+      "summary": "The best way to trade one token for another, with a transaction that is ready to sign. Nothing is signed.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "li.fi",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "toNetwork", "title": "To network", "type": "network", "default": "eip155:143" },
+        { "name": "sell", "title": "Sell", "type": "text", "default": "MON" },
+        { "name": "buy", "title": "Buy", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.1" },
+        { "name": "decimals", "title": "Decimals of the token you sell", "type": "text", "default": "18" }
+      ],
+      "highlights": ["estimate.toAmount", "action.toToken.symbol", "tool"],
+      "checks": [
+        { "type": "matches", "path": "estimate.toAmount", "value": "^[1-9][0-9]*$" },
+        { "type": "equals", "path": "action.toToken.symbol", "value": "USDC" },
+        { "type": "matches", "path": "transactionRequest.to", "value": "^0x[0-9a-fA-F]{40}$" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.trading.lifi.getQuote"],
+      "source": { "ios": "PortalSDK/LifiAPI.swift", "android": "portalsdk/LifiApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "lifi.getRoutes",
+      "group": "lifi",
+      "title": "Get routes",
+      "summary": "Several ways to make a trade, the recommended one first.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "li.fi",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "toNetwork", "title": "To network", "type": "network", "default": "eip155:143" },
+        { "name": "sell", "title": "Sell", "type": "text", "default": "MON" },
+        { "name": "buy", "title": "Buy", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.1" },
+        { "name": "decimals", "title": "Decimals of the token you sell", "type": "text", "default": "18" }
+      ],
+      "highlights": ["routes.0.toAmount", "routes.0.toToken.symbol", "routes.0.steps.0.tool"],
+      "checks": [
+        { "type": "hasData", "path": "routes" },
+        { "type": "matches", "path": "routes.0.toAmount", "value": "^[1-9][0-9]*$" },
+        { "type": "equals", "path": "routes.0.toToken.symbol", "value": "USDC" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.trading.lifi.getRoutes"],
+      "source": { "ios": "PortalSDK/LifiAPI.swift", "android": "portalsdk/LifiApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "lifi.getStatus",
+      "group": "lifi",
+      "title": "Get the status of a trade",
+      "summary": "Looks up a trade that someone made earlier.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "li.fi",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "txHash", "title": "Transaction", "type": "text", "default": "$LIFI_FINISHED_TRADE" }
+      ],
+      "highlights": ["status", "sending.token.symbol", "receiving.token.symbol", "receiving.amount"],
+      "checks": [
+        { "type": "equals", "path": "status", "value": "DONE" },
+        { "type": "matches", "path": "receiving.amount", "value": "^[1-9][0-9]*$" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.trading.lifi.getStatus"],
+      "source": { "ios": "PortalSDK/LifiAPI.swift", "android": "portalsdk/LifiApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "lifi.quoteAndSend",
+      "group": "lifi",
+      "title": "Get a quote and send",
+      "summary": "Takes the best offer: signs its transaction and sends it.",
+      "shape": "flow",
+      "risk": "mainnet",
+      "partner": "li.fi",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "toNetwork", "title": "To network", "type": "network", "default": "eip155:143" },
+        { "name": "sell", "title": "Sell", "type": "text", "default": "MON" },
+        { "name": "buy", "title": "Buy", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.1" },
+        { "name": "decimals", "title": "Decimals of the token you sell", "type": "text", "default": "18" }
+      ],
+      "highlights": ["txHash", "outcome", "bought"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": ["mainnet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.trading.lifi.getQuote", "portal.request"],
+      "source": { "ios": "PortalSDK/LifiAPI.swift", "android": "portalsdk/LifiApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "lifi.routesAndSend",
+      "group": "lifi",
+      "title": "Take a route",
+      "summary": "Takes the recommended route, one step after the other, and follows each step until it has arrived.",
+      "shape": "flow",
+      "risk": "mainnet",
+      "partner": "li.fi",
+      "timeoutSeconds": 600,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "toNetwork", "title": "To network", "type": "network", "default": "eip155:143" },
+        { "name": "sell", "title": "Sell", "type": "text", "default": "MON" },
+        { "name": "buy", "title": "Buy", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.1" },
+        { "name": "decimals", "title": "Decimals of the token you sell", "type": "text", "default": "18" }
+      ],
+      "highlights": ["txHash", "outcome", "status"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "equals", "path": "status", "value": "DONE" }
+      ],
+      "suites": ["mainnet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.trading.lifi.getRoutes", "portal.trading.lifi.getRouteStep", "portal.request", "portal.trading.lifi.pollStatus"],
+      "source": { "ios": "PortalSDK/LifiAPI.swift", "android": "portalsdk/LifiApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "lifi.tradeAsset",
+      "group": "lifi",
+      "title": "Trade in one call",
+      "summary": "Finds a route, signs and sends each step, and waits until the trade has arrived.",
+      "shape": "flow",
+      "risk": "mainnet",
+      "partner": "li.fi",
+      "timeoutSeconds": 600,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "toNetwork", "title": "To network", "type": "network", "default": "eip155:143" },
+        { "name": "sell", "title": "Sell", "type": "text", "default": "MON" },
+        { "name": "buy", "title": "Buy", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.1" },
+        { "name": "decimals", "title": "Decimals of the token you sell", "type": "text", "default": "18" }
+      ],
+      "highlights": ["txHash", "outcome", "progress"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "contains", "path": "progress", "value": "complete" }
+      ],
+      "suites": ["mainnet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.trading.lifi.tradeAsset"],
+      "source": { "ios": "PortalSDK/LifiAPI.swift", "android": "portalsdk/LifiApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "zeroX.getSources",
+      "group": "zeroX",
+      "title": "Get sources",
+      "summary": "The exchanges that 0x can use on a network.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "0x",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" }
+      ],
+      "highlights": ["sources", "zid"],
+      "checks": [
+        { "type": "hasData", "path": "sources" },
+        { "type": "notEmpty", "path": "zid" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.trading.zeroX.getSources"],
+      "source": { "ios": "PortalSDK/ZeroXAPI.swift", "android": "portalsdk/ZeroXApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "zeroX.getPrice",
+      "group": "zeroX",
+      "title": "Get a price",
+      "summary": "What a trade would bring right now. It has no transaction to sign.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "0x",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "sell", "title": "Sell", "type": "text", "default": "MON" },
+        { "name": "buy", "title": "Buy", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.1" },
+        { "name": "decimals", "title": "Decimals of the token you sell", "type": "text", "default": "18" }
+      ],
+      "highlights": ["buyAmount", "sellAmount", "liquidityAvailable"],
+      "checks": [
+        { "type": "matches", "path": "buyAmount", "value": "^[1-9][0-9]*$" },
+        { "type": "equals", "path": "liquidityAvailable", "value": "true" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.trading.zeroX.getPrice"],
+      "source": { "ios": "PortalSDK/ZeroXAPI.swift", "android": "portalsdk/ZeroXApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "zeroX.getQuote",
+      "group": "zeroX",
+      "title": "Get a quote",
+      "summary": "A firm offer, with a transaction that is ready to sign. Nothing is signed.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "0x",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "sell", "title": "Sell", "type": "text", "default": "MON" },
+        { "name": "buy", "title": "Buy", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.1" },
+        { "name": "decimals", "title": "Decimals of the token you sell", "type": "text", "default": "18" }
+      ],
+      "highlights": ["buyAmount", "sellAmount", "transaction.to"],
+      "checks": [
+        { "type": "matches", "path": "buyAmount", "value": "^[1-9][0-9]*$" },
+        { "type": "matches", "path": "transaction.to", "value": "^0x[0-9a-fA-F]{40}$" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.trading.zeroX.getQuote"],
+      "source": { "ios": "PortalSDK/ZeroXAPI.swift", "android": "portalsdk/ZeroXApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "zeroX.trade",
+      "group": "zeroX",
+      "title": "Trade",
+      "summary": "Takes the offer: signs its transaction and sends it.",
+      "shape": "flow",
+      "risk": "mainnet",
+      "partner": "0x",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "sell", "title": "Sell", "type": "text", "default": "MON" },
+        { "name": "buy", "title": "Buy", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.1" },
+        { "name": "decimals", "title": "Decimals of the token you sell", "type": "text", "default": "18" }
+      ],
+      "highlights": ["txHash", "outcome", "bought"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": ["mainnet"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.trading.zeroX.getQuote", "portal.request"],
+      "source": { "ios": "PortalSDK/ZeroXAPI.swift", "android": "portalsdk/ZeroXApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "zeroX.deprecatedSwap",
+      "group": "zeroX",
+      "title": "Swap with the older PortalSwaps",
+      "summary": "The same trade with the class that portal.trading.zeroX has replaced.",
+      "shape": "flow",
+      "risk": "mainnet",
+      "partner": "0x",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "sell", "title": "Sell", "type": "text", "default": "MON" },
+        { "name": "buy", "title": "Buy", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.1" },
+        { "name": "decimals", "title": "Decimals of the token you sell", "type": "text", "default": "18" }
+      ],
+      "highlights": ["txHash", "outcome", "sources"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": ["mainnet"],
+      "platforms": { "ios": "available", "android": "never" },
+      "sdkCalls": ["PortalSwaps.getSources", "PortalSwaps.getQuote", "portal.request"],
+      "source": { "ios": "PortalSDK/ZeroXAPI.swift", "android": "portalsdk/ZeroXApi.kt" },
+      "screen": "generic"
+    },
+    {
       "id": "hypernative.scanTransactions",
       "group": "hypernative",
       "title": "Scan transactions",
@@ -2663,7 +2967,8 @@
         "wallet.deleteKeychain",
         "backup.password.recover",
         "signing.personalSign",
-        "blockaid.scanEvmTx"
+        "blockaid.scanEvmTx",
+        "lifi.getQuote"
       ]
     },
     {

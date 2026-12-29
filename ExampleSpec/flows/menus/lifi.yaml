@@ -1,0 +1,25 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-lifi
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- scrollUntilVisible: { element: { id: "group.lifi" }, direction: DOWN }
+- tapOn: { id: "group.lifi" }
+- scrollUntilVisible: { element: { id: "usecase.lifi.getQuote.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.lifi.getRoutes.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.lifi.getStatus.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.lifi.quoteAndSend.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.lifi.routesAndSend.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.lifi.tradeAsset.row" }, direction: DOWN }
+- takeScreenshot: menu-lifi
+- scrollUntilVisible: { element: { id: "usecase.lifi.getQuote.row" }, direction: UP }
+- tapOn: { id: "usecase.lifi.getQuote.row" }
+- extendedWaitUntil: { visible: { id: "usecase.lifi.getQuote.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.lifi.getQuote.run" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.lifi" }, direction: DOWN }

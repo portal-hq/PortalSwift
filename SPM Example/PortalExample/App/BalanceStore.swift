@@ -44,6 +44,12 @@ final class BalanceStore: ObservableObject {
     }
   }
 
+  /// The network's own coin, as text.
+  func nativeText(on network: Network) -> String {
+    guard case let .loaded(assets) = balances[network.id] else { return "Unknown" }
+    return assets.tokens.first.map { "\($0.amount) \($0.symbol)" } ?? "0"
+  }
+
   func clear() {
     owner = UUID()
     balances = [:]

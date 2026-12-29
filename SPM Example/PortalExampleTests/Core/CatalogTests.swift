@@ -27,7 +27,8 @@ final class CatalogTests: XCTestCase {
   func testEveryAvailableUseCaseHasCodeAndEveryCodeHasAnEntry() throws {
     let available = try spec.get().catalog.useCases.filter { $0.platforms == .available }.map(\.id)
     let withCode = AppDependencies.useCases(
-      PortalConnection(), server: CipherTextStore { throw NotSignedIn() }, sdkOptions: SDKOptionsInUse(options: { AppOptions() }, lines: { [] })
+      PortalConnection(), server: CipherTextStore { throw NotSignedIn() }, sdkOptions: SDKOptionsInUse(options: { AppOptions() }, lines: { [] }),
+      zeroXKey: nil
     ) + clientAuthUseCases(
       auth: FakeClientAuth(), flow: ClientAuthFlow(), accounts: FakeSignIns(calls: Calls()), wallet: FakeWalletCalls(),
       redirectURL: { "" }, openBrowser: { _ in false }

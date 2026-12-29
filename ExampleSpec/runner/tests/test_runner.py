@@ -127,6 +127,12 @@ class SpecTests(unittest.TestCase):
             if use_case["risk"] == "mainnet":
                 self.assertLessEqual(set(use_case["suites"]) | set(journeys.get(use_case["id"], [])), {"mainnet"}, use_case["id"])
 
+    def test_picking_a_group_leaves_out_what_spends_real_funds(self):
+        for platform in devices.DEVICES:
+            picked = [u for part in self.spec.parts("full", platform, ["lifi", "zeroX", "zeroX.trade"]) for u in part.use_cases]
+            self.assertIn("lifi.getQuote", [use_case["id"] for use_case in picked])
+            self.assertNotIn("mainnet", [use_case["risk"] for use_case in picked])
+
     def test_a_journey_runs_only_where_its_cases_exist(self):
         journeys = {platform: {part.journey for part in self.spec.parts("assisted", platform)} for platform in devices.DEVICES}
         self.assertLessEqual({"B5", "B6"}, journeys["ios"] - journeys["android"], "iCloud")

@@ -27,6 +27,8 @@ final class UseCaseViewModel: ObservableObject {
   @Published private(set) var isStopping = false
   /// The secret input that has to be filled in before the run can start.
   @Published var missingSecret: CatalogEntry.Input?
+  /// What the user has to agree to before the run spends real money.
+  @Published var spending: RealSpending?
   @Published var fileToShare: SharedFile?
   @Published private(set) var problem: String?
   /// The run before this visit to the screen.
@@ -36,6 +38,8 @@ final class UseCaseViewModel: ObservableObject {
   private let runner: UseCaseRunning
   private let router: AppRouter
   private let appLog: AppLog
+  private let balances: BalanceStore
+  private let asksBeforeSpending: () -> Bool
   private var progress: RunProgress?
 
   init(
@@ -46,7 +50,9 @@ final class UseCaseViewModel: ObservableObject {
     appState: AppStateStore,
     runner: UseCaseRunning,
     router: AppRouter,
-    log: AppLog
+    log: AppLog,
+    balances: BalanceStore,
+    asksBeforeSpending: @escaping () -> Bool
   ) {
     self.entry = entry
     self.groupTitle = groupTitle
@@ -55,6 +61,8 @@ final class UseCaseViewModel: ObservableObject {
     self.runner = runner
     self.router = router
     appLog = log
+    self.balances = balances
+    self.asksBeforeSpending = asksBeforeSpending
     lastRun = runner.lastRecord(of: entry.id)
     state = appState.state
     appState.$state.assign(to: &$state)
@@ -95,12 +103,20 @@ final class UseCaseViewModel: ObservableObject {
     return (try? JSONDecoder().decode(Result.self, from: Data(json.utf8)))?.keys ?? []
   }
 
-  /// Starts the run, or asks for the password first. A locked use case ends as "Not run", so it
-  /// doesn't ask.
+  /// Starts the run, or first asks for the password or for the user's OK to spend real money. A
+  /// locked use case ends as "Not run", so it doesn't ask.
   func run() {
     missingSecret = lockReason == nil ? entry.inputs.first { $0.type == .secret && (inputs[$0.name] ?? "").count < Self.shortestSecret } : nil
-    if missingSecret == nil { follow(runner.start(entry, inputs: inputs)) }
+    guard missingSecret == nil else { return }
+    if entry.risk == .mainnet, lockReason == nil, asksBeforeSpending() {
+      askBeforeSpending()
+    } else {
+      start()
+    }
   }
+
+  /// The user agreed to spend real money.
+  func spend() { start() }
 
   func run(with secret: String, for input: CatalogEntry.Input) {
     inputs[input.name] = secret
@@ -128,6 +144,22 @@ final class UseCaseViewModel: ObservableObject {
     }
   }
 
+  private func start() { follow(runner.start(entry, inputs: inputs)) }
+
+  private func askBeforeSpending() {
+    let network = networks.first { $0.id == inputs["network"] }
+    let details = entry.inputs.map { input in
+      let value = inputs[input.name] ?? ""
+      return RealSpending.Detail(label: input.title, value: networks.first { $0.id == value }?.name ?? value)
+    }
+    spending = RealSpending(action: entry.title, details: details)
+    guard let network else { return }
+    Task {
+      await balances.load([network])
+      spending?.balance = balances.nativeText(on: network)
+    }
+  }
+
   private func follow(_ progress: RunProgress) {
     self.progress = progress
     isStopping = false
@@ -143,4 +175,17 @@ final class UseCaseViewModel: ObservableObject {
       }
     }
   }
+}
+
+/// What the user sees before real money is spent.
+struct RealSpending: Identifiable {
+  struct Detail {
+    let label: String
+    let value: String
+  }
+
+  let id = UUID()
+  let action: String
+  let details: [Detail]
+  var balance = "Loading…"
 }

@@ -33,6 +33,11 @@ struct SettingsScreen: View {
         )
         .accessibilityIdentifier("settings.logLevel")
       }
+      SectionTitle(text: "Signing and real funds")
+      Card {
+        ToggleRow(title: "Confirm before mainnet actions", isOn: settings.binding(\.confirmRealFunds))
+          .accessibilityIdentifier("settings.confirmRealFunds")
+      }
       SectionTitle(text: "This device")
       device
       Button("Delete keychain") { model.deleteKeychain() }

@@ -91,9 +91,9 @@ final class SuiteRunnerTests: XCTestCase {
     let suites = try suites()
     let run = suites.start(.smoke)
     await finish(suites)
-    XCTAssertEqual(run.cases.map(\.outcome), [.passed, .passed, .passed, .failed, .notRun, .notRun, .notRun, .notRun])
+    XCTAssertEqual(run.cases.map(\.outcome), [.passed, .passed, .passed, .failed, .notRun, .notRun, .notRun, .notRun, .notRun])
     XCTAssertEqual(run.cases.last?.reason?.hidden, "Back up with password didn't pass")
-    XCTAssertEqual(run.summary, "3 passed, 4 not run, 1 failed")
+    XCTAssertEqual(run.summary, "3 passed, 5 not run, 1 failed")
     XCTAssertEqual(run.tone, .danger)
   }
 

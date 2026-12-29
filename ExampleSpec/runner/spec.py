@@ -53,7 +53,10 @@ class Spec:
         return {group: use_cases for group, use_cases in members.items() if use_cases}
 
     def parts(self, suite, platform, only=()):
-        """The same split as the app's own `Catalog.parts(of:)`. `only` picks some use cases or groups of it."""
+        """
+        The same split as the app's own `Catalog.parts(of:)`. `only` picks some use cases or groups of it.
+        Real funds are spent only by the Mainnet suite, so `only` leaves those use cases out of the others.
+        """
         journeys = [
             Part(j["title"], j["account"], [self.use_cases[id] for id in j["useCases"]], j["id"], settings=j.get("settings"))
             for j in self.catalog["journeys"]
@@ -63,6 +66,7 @@ class Spec:
         every = [u for u in self.use_cases.values() if suites & set(u["suites"]) and u["platforms"][platform] == "available"]
         if only:
             every = [u for u in self.use_cases.values() if u["platforms"][platform] == "available" and {u["id"], u["group"]} & set(only)]
+            every = [u for u in every if u["risk"] != "mainnet" or suite == "mainnet"]
         signed_out = [u for u in every if "signedOut" in u["requires"]]
         alone = [u for u in every if not role_of(u) and u not in signed_out]
         smart = [u for u in alone if "aaClient" in u["requires"]]

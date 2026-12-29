@@ -160,7 +160,9 @@ struct SentTransactions {
 final class ProgressLines {
   private(set) var lines: [String] = []
 
-  func add(_ step: String, _ index: Int, _ total: Int) {
+  /// A step that belongs to the whole trade has no index.
+  func add(_ step: String, _ index: Int?, _ total: Int?) {
+    guard let index, let total else { return lines.append(step) }
     lines.append("\(step) \(index + 1) of \(total)")
   }
 }

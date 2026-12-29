@@ -1,0 +1,110 @@
+{
+  "routes": [
+    {
+      "containsSwitchChain": false,
+      "fromAddress": "0xeb7af2645d093d542892b5e0d47f567ef0b2dc42",
+      "fromAmount": "100000000000000000",
+      "steps": [
+        {
+          "action": {
+            "destinationGasConsumption": null,
+            "fromAddress": "0xeb7af2645d093d542892b5e0d47f567ef0b2dc42",
+            "fromAmount": "100000000000000000",
+            "fromChainId": "eip155:143",
+            "fromToken": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "chainId": "eip155:143",
+              "coinKey": "MON",
+              "decimals": 18,
+              "logoURI": "https://static.debank.com/image/monad_token/logo_url/monad/9df1611d238781f78045fba9101359a3.png",
+              "name": "Monad",
+              "priceUSD": "0.00918099",
+              "symbol": "MON"
+            },
+            "slippage": 0.00509,
+            "toAddress": "0xeb7af2645d093d542892b5e0d47f567ef0b2dc42",
+            "toChainId": "eip155:143",
+            "toToken": {
+              "address": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+              "chainId": "eip155:143",
+              "coinKey": "USDC",
+              "decimals": 6,
+              "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png",
+              "name": "USD Coin",
+              "priceUSD": "0.9996901749022565",
+              "symbol": "USDC"
+            }
+          },
+          "containsSwitchChain": null,
+          "estimate": {
+            "approvalAddress": "0x026F252016A7C47CDEf1F05a3Fc9E20C92a49C37",
+            "data": null,
+            "executionDuration": 0,
+            "feeCosts": [
+              {
+                "amount": "250000000000000",
+                "amountUSD": "0.0001",
+                "description": "Fixed LIFI fee, independent of any other fee",
+                "feeSplit": {
+                  "integratorFee": "0",
+                  "lifiFee": "250000000000000"
+                },
+                "included": true,
+                "name": "LIFI Fixed Fee",
+                "percentage": "0.0025",
+                "token": {
+                  "address": "0x0000000000000000000000000000000000000000",
+                  "chainId": "eip155:143",
+                  "coinKey": "MON",
+                  "decimals": 18,
+                  "logoURI": "https://static.debank.com/image/monad_token/logo_url/monad/9df1611d238781f78045fba9101359a3.png",
+                  "name": "Monad",
+                  "priceUSD": "0.00918099",
+                  "symbol": "MON"
+                }
+              }
+            ],
+            "fromAmount": "100000000000000000",
+            "fromAmountUSD": "0.0009",
+            "gasCosts": [
+              {
+                "amount": "36743868000000000",
+                "amountUSD": "0.0003",
+                "estimate": "360234",
+                "limit": "703234",
+                "price": "102000000000",
+                "token": {
+                  "address": "0x0000000000000000000000000000000000000000",
+                  "chainId": "eip155:143",
+                  "coinKey": "MON",
+                  "decimals": 18,
+                  "logoURI": "https://static.debank.com/image/monad_token/logo_url/monad/9df1611d238781f78045fba9101359a3.png",
+                  "name": "Monad",
+                  "priceUSD": "0.00918099",
+                  "symbol": "MON"
+                },
+                "type": "SEND"
+              }
+            ],
+            "toAmount": "905",
+            "toAmountMin": "900",
+            "toAmountUSD": "0.0009",
+            "tool": "openocean"
+          },
+          "tool": "openocean"
+        }
+      ],
+      "toAmount": "905",
+      "toToken": {
+        "address": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+        "chainId": "eip155:143",
+        "coinKey": "USDC",
+        "decimals": 6,
+        "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png",
+        "name": "USD Coin",
+        "priceUSD": "0.9996901749022565",
+        "symbol": "USDC"
+      }
+    }
+  ]
+}

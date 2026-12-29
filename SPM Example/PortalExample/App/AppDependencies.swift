@@ -92,7 +92,7 @@ final class AppDependencies {
         lines: { @MainActor [connection] in
           await log.entries().filter { $0.source == .sdk && $0.date >= connection.connectedAt }.map(\.message.hidden)
         }
-      )) + clientAuthUseCases(
+      ), zeroXKey: configuration(.production, .portalManaged).zeroXKey) + clientAuthUseCases(
         auth: clientAuth, flow: portalSignIn, accounts: session, wallet: WalletAPI(connection: connection),
         redirectURL: { configuration(settings.options.environment, settings.options.backupMode).clientAuth.redirectUrl },
         openBrowser: { await UIApplication.shared.open($0) }
@@ -113,7 +113,7 @@ final class AppDependencies {
       log: log
     )
 
-    hideDemoBackendKeys(masker, buildValues)
+    hideKeys(masker, buildValues)
     settings.$options.map(\.logLevel).removeDuplicates()
       .sink { SDKLogs.send(to: log, upTo: $0) }
       .store(in: &subscriptions)
@@ -128,7 +128,7 @@ final class AppDependencies {
 
   /// Every use case that needs a signed-in user. The catalog says where each one appears.
   static func useCases(
-    _ connection: PortalConnection, server: CipherTextStoring & EjectPermitting, sdkOptions: SDKOptionsInUse
+    _ connection: PortalConnection, server: CipherTextStoring & EjectPermitting, sdkOptions: SDKOptionsInUse, zeroXKey: String?
   ) -> [UseCase] {
     let wallet = WalletAPI(connection: connection)
     let signing = SigningAPI(connection: connection)
@@ -165,12 +165,15 @@ final class AppDependencies {
       + hypernativeUseCases(HypernativeAPI(connection: connection))
       + blockaidUseCases(BlockaidAPI(connection: connection))
       + yieldUseCases(YieldAPI(connection: connection), transactions)
+      + lifiUseCases(LifiAPI(connection: connection), transactions)
+      + zeroXUseCases(ZeroXAPI(connection: connection, apiKey: zeroXKey), transactions)
       + [sdkOptions]
       + Drill.all
   }
 
-  /// The SDK's requests to the demo backend carry its key, so no log line may show it.
-  private func hideDemoBackendKeys(_ masker: Masker, _ buildValues: [String: Any]) {
+  /// The SDK's requests to the demo backend and to 0x carry their keys, so no log line may show them.
+  private func hideKeys(_ masker: Masker, _ buildValues: [String: Any]) {
+    masker.add(secret: AppConfig(environment: .production, backupMode: .portalManaged, buildValues: buildValues).zeroXKey ?? "")
     for environment in PortalEnvironment.allCases {
       for backupMode in BackupMode.allCases {
         masker.add(secret: AppConfig(environment: environment, backupMode: backupMode, buildValues: buildValues).demoBackendKey ?? "")
@@ -320,7 +323,9 @@ extension AppDependencies {
       appState: appState,
       runner: runner,
       router: router,
-      log: log
+      log: log,
+      balances: balances,
+      asksBeforeSpending: { [settings] in settings.options.confirmRealFunds }
     )
   }
 }
