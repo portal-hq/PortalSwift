@@ -234,6 +234,14 @@ final class UseCaseRunnerTests: XCTestCase {
 
   // MARK: - The journal
 
+  func testOnlyTheNewestRunsAreKept() throws {
+    let runs = (0 ..< 205).map { _ in RunRecord.sample(.passed) }
+    let journal = RunJournal(folder: folder)
+    try runs.forEach(journal.end)
+    XCTAssertEqual(try journal.load().ended.map(\.id), runs.suffix(200).map(\.id))
+    XCTAssertEqual(try RunJournal(folder: folder).load().ended.map(\.id), runs.suffix(200).map(\.id))
+  }
+
   func testRunsOfEarlierLaunchesAreStillKnown() async throws {
     let first = try await record(runner { _ in UseCaseOutput([:]) }, .sample())
     let afterRestart = runner { _ in UseCaseOutput([:]) }

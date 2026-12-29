@@ -36,10 +36,7 @@ struct RunJournal {
   func load() throws -> (ended: [RunRecord], crashed: RunRecord?) {
     let all = ended.read()
     let newest = Array(all.suffix(longest))
-    if all.count > longest {
-      try ended.remove()
-      try ended.append(newest)
-    }
+    if all.count > longest { try ended.replaceAll(with: newest) }
     guard let crashed = started.read().last else { return (newest, nil) }
     try end(crashed)
     return (newest, crashed)

@@ -21,14 +21,7 @@ struct JSONLines<Line: Codable> {
 
   func append(_ lines: [Line]) throws {
     guard !lines.isEmpty else { return }
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-    encoder.dateEncodingStrategy = .custom { date, encoder in
-      var container = encoder.singleValueContainer()
-      try container.encode(date.formatted(Date.logStyle))
-    }
-    let data = try lines.reduce(into: Data()) { $0 += try encoder.encode($1) + [UInt8(ascii: "\n")] }
-
+    let data = try text(of: lines)
     if !FileManager.default.fileExists(atPath: file.path) {
       try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
       try data.write(to: file)
@@ -38,6 +31,21 @@ struct JSONLines<Line: Codable> {
     defer { try? handle.close() }
     try handle.seekToEnd()
     try handle.write(contentsOf: data)
+  }
+
+  /// The old lines stay until the new ones are on the disk, so closing the app in the middle loses nothing.
+  func replaceAll(with lines: [Line]) throws {
+    try text(of: lines).write(to: file, options: .atomic)
+  }
+
+  private func text(of lines: [Line]) throws -> Data {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    encoder.dateEncodingStrategy = .custom { date, encoder in
+      var container = encoder.singleValueContainer()
+      try container.encode(date.formatted(Date.logStyle))
+    }
+    return try lines.reduce(into: Data()) { $0 += try encoder.encode($1) + [UInt8(ascii: "\n")] }
   }
 
   func remove() throws {
