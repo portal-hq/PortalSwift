@@ -79,7 +79,11 @@ struct HomeScreen: View {
     } else {
       // Always these two lines, so the menu below doesn't move under a finger when the wallet has loaded.
       VStack(alignment: .leading, spacing: PortalSpace.xs) {
-        Text(summary.title).font(PortalFont.amount).foregroundColor(PortalColor.ink).accessibilityIdentifier("home.balance")
+        Text(summary.title)
+          .font(PortalFont.amount)
+          .foregroundColor(PortalColor.ink)
+          .lineLimit(1)
+          .accessibilityIdentifier("home.balance")
         Text(summary.note).font(PortalFont.caption).foregroundColor(PortalColor.muted)
       }
       .padding([.horizontal, .bottom], PortalSpace.l)
@@ -96,8 +100,13 @@ struct HomeScreen: View {
     switch model.balance {
     case .loading, nil: return "…"
     case .failed: return "Not available"
-    case let .loaded(assets): return assets.tokens.first.map { "\($0.amount) \($0.symbol)" } ?? "0"
+    case let .loaded(assets): return assets.tokens.first.map { "\(shortened($0.amount)) \($0.symbol)" } ?? "0"
     }
+  }
+
+  /// The Wallet screen has every digit. Here they would take a second line, and move the menu.
+  private func shortened(_ amount: String) -> String {
+    amount.count <= 12 ? amount : amount.prefix(12) + "…"
   }
 
   private var refreshButton: some View {
