@@ -1,0 +1,104 @@
+{
+  "simulation": {
+    "assetsDiff": {
+      "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY": [
+        {
+          "asset": {
+            "type": "SOL",
+            "name": "SOL",
+            "symbol": "SOL",
+            "decimals": 9,
+            "logo": "https://dm8wquhbuh2eq.cloudfront.net/chain/solana-mainnet/sec/8c7631e1-4db3-43f7-897b-86983d8bc048",
+            "address": null
+          },
+          "in": null,
+          "out": {
+            "usdPrice": 119.5,
+            "summary": "Lost approximately 119.5$",
+            "value": 2,
+            "rawValue": 2000000000
+          },
+          "assetType": "SOL"
+        }
+      ],
+      "woN4W93ijGmYd9vdz1XujN4MkNvnhD1sXrvtRv3KHgD": [
+        {
+          "asset": {
+            "type": "SOL",
+            "name": "SOL",
+            "symbol": "SOL",
+            "decimals": 9,
+            "logo": "https://dm8wquhbuh2eq.cloudfront.net/chain/solana-mainnet/sec/8c7631e1-4db3-43f7-897b-86983d8bc048",
+            "address": null
+          },
+          "in": {
+            "usdPrice": 119.5,
+            "summary": "Gained approximately 119.5$",
+            "value": 2,
+            "rawValue": 2000000000
+          },
+          "out": null,
+          "assetType": "SOL"
+        }
+      ]
+    },
+    "delegations": {},
+    "assetsOwnershipDiff": {},
+    "accountsDetails": [
+      {
+        "accountAddress": "11111111111111111111111111111111",
+        "description": "System Program",
+        "type": "NATIVE_PROGRAM",
+        "wasWrittenTo": false
+      }
+    ],
+    "accountSummary": {
+      "accountAssetsDiff": [
+        {
+          "asset": {
+            "type": "SOL",
+            "name": "SOL",
+            "symbol": "SOL",
+            "decimals": 9,
+            "logo": "https://dm8wquhbuh2eq.cloudfront.net/chain/solana-mainnet/sec/8c7631e1-4db3-43f7-897b-86983d8bc048",
+            "address": null
+          },
+          "in": null,
+          "out": {
+            "usdPrice": 119.5,
+            "summary": "Lost approximately 119.5$",
+            "value": 2,
+            "rawValue": 2000000000
+          },
+          "assetType": "SOL"
+        }
+      ],
+      "accountDelegations": [],
+      "accountOwnershipsDiff": [],
+      "totalUsdDiff": {
+        "in": 0,
+        "out": 119.5,
+        "total": -119.5
+      },
+      "totalUsdExposure": {}
+    },
+    "transactionActions": [
+      "native_transfer"
+    ]
+  },
+  "validation": {
+    "resultType": "Malicious",
+    "reason": "transfer_farming",
+    "features": [
+      "Account woN4W93ijGmYd9vdz1XujN4MkNvnhD1sXrvtRv3KHgD is known for being malicious"
+    ],
+    "extendedFeatures": [
+      {
+        "type": "Malicious",
+        "featureId": "KNOWN_MALICIOUS_ADDRESS",
+        "description": "This address has recorded malicious activity",
+        "address": "woN4W93ijGmYd9vdz1XujN4MkNvnhD1sXrvtRv3KHgD"
+      }
+    ]
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "tokens": [
+    {
+      "resultType": "Benign",
+      "maliciousScore": "0.0",
+      "attackTypes": {},
+      "chain": "eip155:1",
+      "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "metadata": {
+        "type": "Fungible",
+        "name": "USD Coin",
+        "symbol": "USDC",
+        "contractBalance": {
+          "amount": 0,
+          "amountWei": "0"
+        },
+        "creationTimestamp": "2018-08-03T19:28:24",
+        "decimals": 6
+      },
+      "fees": {
+        "transfer": 0,
+        "transferFeeMaxAmount": null,
+        "buy": 0,
+        "sell": 0
+      },
+      "features": [
+        {
+          "featureId": "SIGNIFICANT_USD_RESERVES",
+          "type": "Benign",
+          "description": "The token has a large amount of USD reserves in liquidity pools."
+        }
+      ],
+      "tradingLimits": {
+        "maxBuy": null,
+        "maxSell": null,
+        "maxHolding": null,
+        "sellLimitPerBlock": null
+      },
+      "financialStats": {
+        "supply": 4.675721389153674e+16,
+        "holdersCount": 9342125,
+        "usdPricePerUnit": 0.99715,
+        "burnedLiquidityPercentage": 0,
+        "lockedLiquidityPercentage": 0,
+        "topHolders": [
+          {
+            "address": "0x37305b1cd40574e4c5ce33f8e8306be057fd7341",
+            "holdingPercentage": 9.04
+          }
+        ],
+        "totalReserveInUsd": 334805101.3448382,
+        "devHoldingPercentage": 5.358433241578361e-06,
+        "snipersHoldingPercentage": null,
+        "initialSnipersHoldingPercentage": null,
+        "bundlersHoldingPercentage": null,
+        "insidersHoldingPercentage": null
+      }
+    },
+    {
+      "resultType": "Benign",
+      "maliciousScore": "0.0",
+      "attackTypes": {},
+      "chain": "eip155:1",
+      "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "metadata": {
+        "type": "Fungible",
+        "name": "Wrapped Ether",
+        "symbol": "WETH"
+      },
+      "fees": {
+        "transfer": 0,
+        "transferFeeMaxAmount": null,
+        "buy": 0,
+        "sell": 0
+      },
+      "features": [
+        {
+          "featureId": "SIGNIFICANT_USD_RESERVES",
+          "type": "Benign",
+          "description": "The token has a large amount of USD reserves in liquidity pools."
+        }
+      ],
+      "tradingLimits": {
+        "maxBuy": {
+          "amount": null,
+          "amountWei": null
+        },
+        "maxSell": {
+          "amount": null,
+          "amountWei": null
+        },
+        "maxHolding": {
+          "amount": null,
+          "amountWei": null
+        },
+        "sellLimitPerBlock": null
+      },
+      "financialStats": {
+        "supply": 2.217117142263957e+24,
+        "holdersCount": 3641825,
+        "usdPricePerUnit": 1520.16,
+        "burnedLiquidityPercentage": 0,
+        "lockedLiquidityPercentage": 0,
+        "topHolders": [
+          {
+            "address": "0x4d5f47fa6a74757f35c14fd3a6ef8e3c9bc514e8",
+            "holdingPercentage": 18.034
+          }
+        ],
+        "totalReserveInUsd": 661657953.3474468,
+        "devHoldingPercentage": 1.916956943312517e-07,
+        "snipersHoldingPercentage": null,
+        "initialSnipersHoldingPercentage": null,
+        "bundlersHoldingPercentage": null,
+        "insidersHoldingPercentage": null
+      }
+    }
+  ]
+}

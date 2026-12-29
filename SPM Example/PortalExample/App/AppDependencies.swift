@@ -161,6 +161,8 @@ final class AppDependencies {
       + accountTypeUseCases(accounts: AccountTypeAPI(connection: connection), transactions: transactions)
       + [SponsorMatrix(gas: GasAPI(connection: connection), transactions: transactions)]
       + delegationUseCases(DelegationsAPI(connection: connection), transactions)
+      + hypernativeUseCases(HypernativeAPI(connection: connection))
+      + blockaidUseCases(BlockaidAPI(connection: connection))
       + [sdkOptions]
       + Drill.all
   }

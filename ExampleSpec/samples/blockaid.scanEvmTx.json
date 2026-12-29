@@ -1,0 +1,59 @@
+{
+  "validation": {
+    "status": "Success",
+    "resultType": "Benign",
+    "classification": "",
+    "reason": "",
+    "description": "",
+    "features": [
+      {
+        "entity": "address",
+        "type": "Benign",
+        "featureId": "TRUSTED_ADDRESS",
+        "description": "A trusted address, safe to interact with",
+        "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+        "metadata": null
+      }
+    ],
+    "error": null
+  },
+  "simulation": {
+    "status": "Success",
+    "assetsDiffs": {},
+    "transactionActions": [
+      "native_wrap"
+    ],
+    "params": {
+      "from": "0x7C01728004d3F2370C1BBC36a4Ad680fE6FE8729",
+      "to": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "value": "0x0",
+      "data": "0x",
+      "blockTag": "latest",
+      "chain": "ethereum"
+    },
+    "totalUsdDiff": {},
+    "exposures": {},
+    "totalUsdExposure": {},
+    "addressDetails": {
+      "0x7C01728004d3F2370C1BBC36a4Ad680fE6FE8729": {
+        "isEoa": true,
+        "nameTag": null
+      },
+      "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2": {
+        "isEoa": false,
+        "nameTag": "Wrapped Ether"
+      }
+    },
+    "accountSummary": {
+      "assetsDiffs": [],
+      "traces": [],
+      "totalUsdDiff": null,
+      "exposures": [],
+      "totalUsdExposure": {}
+    },
+    "accountAddress": null
+  },
+  "block": "26732693",
+  "chain": "eip155:1",
+  "accountAddress": "0x7C01728004d3F2370C1BBC36a4Ad680fE6FE8729"
+}

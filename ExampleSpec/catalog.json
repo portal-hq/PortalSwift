@@ -1757,6 +1757,291 @@
       "screen": "generic"
     },
     {
+      "id": "hypernative.scanTransactions",
+      "group": "hypernative",
+      "title": "Scan transactions",
+      "summary": "Scans a malicious approval, a harmless transaction, a typed message and a Solana transaction.",
+      "shape": "flow",
+      "risk": "read",
+      "partner": "hypernative",
+      "timeoutSeconds": 120,
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:1" },
+        { "name": "from", "title": "From", "type": "address", "default": "$SCAN_SENDER" },
+        { "name": "to", "title": "Contract of the malicious approval", "type": "address", "default": "$USDC_ON_ETHEREUM" },
+        { "name": "approval", "title": "Data of the malicious approval", "type": "text", "default": "$MALICIOUS_APPROVAL" },
+        { "name": "harmlessTo", "title": "Contract that is safe to call", "type": "address", "default": "$WETH_ON_ETHEREUM" },
+        { "name": "typedData", "title": "Typed message", "type": "json", "default": "$PERMIT_MESSAGE" },
+        { "name": "solanaTransaction", "title": "Solana transaction in base64", "type": "text", "default": "$SCAN_SOLANA_TRANSACTION" }
+      ],
+      "highlights": ["malicious.recommendation", "harmless.recommendation", "typedData.recommendation", "solana.recommendation"],
+      "checks": [
+        { "type": "equals", "path": "malicious.recommendation", "value": "deny" },
+        { "type": "equals", "path": "harmless.recommendation", "value": "accept" },
+        { "type": "equals", "path": "typedData.recommendation", "value": "deny" },
+        { "type": "notEmpty", "path": "solana.recommendation" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.security.hypernative.scanEVMTx", "portal.security.hypernative.scanEip712Tx", "portal.security.hypernative.scanSolanaTx"],
+      "source": {
+        "ios": "PortalSDK/HypernativeAPI.swift",
+        "android": "portalsdk/HypernativeApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "hypernative.scanAddresses",
+      "group": "hypernative",
+      "title": "Scan addresses",
+      "summary": "Says how risky each address is, and why.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "hypernative",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "addresses", "title": "Addresses, with commas between them", "type": "text", "default": "$SCAN_ADDRESSES" }
+      ],
+      "highlights": ["addresses.0.recommendation", "addresses.0.severity", "addresses.1.recommendation", "addresses.1.severity"],
+      "checks": [
+        { "type": "hasData", "path": "addresses" },
+        { "type": "equals", "path": "addresses.0.recommendation", "value": "Deny" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.security.hypernative.scanAddresses"],
+      "source": {
+        "ios": "PortalSDK/HypernativeAPI.swift",
+        "android": "portalsdk/HypernativeApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "hypernative.scanNfts",
+      "group": "hypernative",
+      "title": "Scan NFT collections",
+      "summary": "Says which collections are safe to show.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "hypernative",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:143" },
+        { "name": "contracts", "title": "Contracts, with commas between them", "type": "text", "default": "$SCAN_NFT_CONTRACTS" }
+      ],
+      "highlights": ["nfts.0.accept", "nfts.1.accept"],
+      "checks": [
+        { "type": "hasData", "path": "nfts" },
+        { "type": "notEmpty", "path": "nfts.0.accept" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.security.hypernative.scanNfts"],
+      "source": {
+        "ios": "PortalSDK/HypernativeAPI.swift",
+        "android": "portalsdk/HypernativeApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "hypernative.scanTokens",
+      "group": "hypernative",
+      "title": "Scan tokens",
+      "summary": "Asks for the reputation of a token.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "hypernative",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:1" },
+        { "name": "contracts", "title": "Contracts, with commas between them", "type": "text", "default": "$USDC_ON_ETHEREUM" }
+      ],
+      "highlights": ["tokens.0.address", "tokens.0.reputation.recommendation"],
+      "checks": [
+        { "type": "hasData", "path": "tokens" },
+        { "type": "equals", "path": "tokens.0.reputation.recommendation", "value": "accept" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.security.hypernative.scanTokens"],
+      "source": {
+        "ios": "PortalSDK/HypernativeAPI.swift",
+        "android": "portalsdk/HypernativeApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "hypernative.scanUrl",
+      "group": "hypernative",
+      "title": "Scan a website",
+      "summary": "Says if a website is known to be malicious.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "hypernative",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "url", "title": "Website", "type": "text", "default": "curve.fi" }
+      ],
+      "highlights": ["isMalicious", "deepScanTriggered"],
+      "checks": [
+        { "type": "equals", "path": "isMalicious", "value": "false" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.security.hypernative.scanURL"],
+      "source": {
+        "ios": "PortalSDK/HypernativeAPI.swift",
+        "android": "portalsdk/HypernativeApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "blockaid.scanEvmTx",
+      "group": "blockaid",
+      "title": "Scan an EVM transaction",
+      "summary": "Checks a transaction and predicts what it would change.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "blockaid",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:1" },
+        { "name": "from", "title": "From", "type": "address", "default": "$SCAN_SENDER" },
+        { "name": "to", "title": "To", "type": "address", "default": "$WETH_ON_ETHEREUM" },
+        { "name": "data", "title": "Data in hex", "type": "text", "default": "0x" },
+        { "name": "value", "title": "Value in hex", "type": "text", "default": "0x0" }
+      ],
+      "highlights": ["validation.resultType", "simulation.status", "chain"],
+      "checks": [
+        { "type": "equals", "path": "validation.resultType", "value": "Benign" },
+        { "type": "equals", "path": "simulation.status", "value": "Success" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.security.blockaid.scanEVMTx"],
+      "source": { "ios": "PortalSDK/BlockaidAPI.swift", "android": "portalsdk/BlockaidApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "blockaid.scanSolanaTx",
+      "group": "blockaid",
+      "title": "Scan a Solana transaction",
+      "summary": "Checks a transaction and predicts what it would change.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "blockaid",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp" },
+        { "name": "account", "title": "Account", "type": "address", "default": "$SCAN_SOLANA_ACCOUNT" },
+        { "name": "transaction", "title": "Transaction in base58", "type": "text", "default": "$SCAN_SOLANA_TRANSFER" }
+      ],
+      "highlights": ["validation.resultType", "validation.reason"],
+      "checks": [
+        { "type": "notEmpty", "path": "validation.resultType" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.security.blockaid.scanSolanaTx"],
+      "source": { "ios": "PortalSDK/BlockaidAPI.swift", "android": "portalsdk/BlockaidApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "blockaid.scanTronTx",
+      "group": "blockaid",
+      "title": "Scan a Tron transaction",
+      "summary": "Checks a transaction on Tron's main network. Blockaid doesn't scan the test networks.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "blockaid",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "from", "title": "From", "type": "address", "default": "$SCAN_TRON_SENDER" },
+        { "name": "to", "title": "To", "type": "address", "default": "$SCAN_TRON_CONTRACT" },
+        { "name": "data", "title": "Data in hex", "type": "text", "default": "$SCAN_TRON_DATA" }
+      ],
+      "highlights": ["validation.resultType", "simulation.status", "chain"],
+      "checks": [
+        { "type": "notEmpty", "path": "validation.resultType" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "never", "android": "available" },
+      "sdkCalls": ["portal.security.blockaid.scanTronTx"],
+      "source": { "ios": "PortalSDK/BlockaidAPI.swift", "android": "portalsdk/BlockaidApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "blockaid.scanAddress",
+      "group": "blockaid",
+      "title": "Scan an address",
+      "summary": "Says if an address is known to be malicious. It can be on an EVM network or on Solana.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "blockaid",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:1" },
+        { "name": "address", "title": "Address", "type": "address", "default": "$USDC_ON_ETHEREUM" }
+      ],
+      "highlights": ["resultType"],
+      "checks": [
+        { "type": "equals", "path": "resultType", "value": "Benign" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.security.blockaid.scanAddress"],
+      "source": { "ios": "PortalSDK/BlockaidAPI.swift", "android": "portalsdk/BlockaidApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "blockaid.scanTokens",
+      "group": "blockaid",
+      "title": "Scan tokens",
+      "summary": "Says which tokens are safe, with their name and fees.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "blockaid",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:1" },
+        { "name": "contracts", "title": "Contracts, with commas between them", "type": "text", "default": "$SCAN_TOKENS" }
+      ],
+      "highlights": ["tokens.0.address", "tokens.0.resultType", "tokens.1.address", "tokens.1.resultType"],
+      "checks": [
+        { "type": "equals", "path": "tokens.0.resultType", "value": "Benign" },
+        { "type": "equals", "path": "tokens.1.resultType", "value": "Benign" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.security.blockaid.scanTokens"],
+      "source": { "ios": "PortalSDK/BlockaidAPI.swift", "android": "portalsdk/BlockaidApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "blockaid.scanUrl",
+      "group": "blockaid",
+      "title": "Scan a website",
+      "summary": "Says if a website is known to be malicious.",
+      "shape": "single",
+      "risk": "read",
+      "partner": "blockaid",
+      "requires": ["signedIn"],
+      "inputs": [
+        { "name": "url", "title": "Website", "type": "text", "default": "https://uniswap.org" }
+      ],
+      "highlights": ["status", "isMalicious", "maliciousScore"],
+      "checks": [
+        { "type": "notEmpty", "path": "status" },
+        { "type": "equals", "path": "isMalicious", "value": "false" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.security.blockaid.scanURL"],
+      "source": { "ios": "PortalSDK/BlockaidAPI.swift", "android": "portalsdk/BlockaidApi.kt" },
+      "screen": "generic"
+    },
+    {
       "id": "clientAuth.getMethods",
       "group": "clientAuth",
       "title": "Get sign-in methods",
@@ -2152,7 +2437,8 @@
         "backup.password.backup",
         "wallet.deleteKeychain",
         "backup.password.recover",
-        "signing.personalSign"
+        "signing.personalSign",
+        "blockaid.scanEvmTx"
       ]
     },
     {

@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: blockaid.scanAddress
+---
+- launchApp:
+    arguments:
+      pe.open: "blockaid.scanAddress"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanAddress.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.blockaid.scanAddress.run" }
+- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanAddress.done" }, timeout: 50000 }
+- takeScreenshot: blockaid.scanAddress
+- assertVisible: { id: "usecase.blockaid.scanAddress.passed" }

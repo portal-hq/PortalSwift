@@ -47,6 +47,11 @@ final class RunContext {
     return value
   }
 
+  /// An input that holds more than one value, with commas between them.
+  nonisolated func list(_ name: String) throws -> [String] {
+    try input(name).split { $0 == "," || $0.isWhitespace }.map(String.init)
+  }
+
   /// Runs one step of a flow and reports how it went. If the user asked to stop, the next step
   /// doesn't start.
   func step<Value>(_ name: String, _ work: () async throws -> Value) async throws -> Value {

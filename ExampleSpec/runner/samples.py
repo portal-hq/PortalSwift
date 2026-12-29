@@ -32,7 +32,8 @@ def shortened(value, used, path=""):
     if isinstance(value, list):
         if path.rstrip(".") in used and not any(isinstance(item, (dict, list)) for item in value):
             return value
-        return [shortened(item, used, f"{path}{index}.") for index, item in enumerate(value[:1])]
+        kept = [index for index in range(len(value)) if index == 0 or any(one.startswith(f"{path}{index}.") for one in used)]
+        return [shortened(value[index], used, f"{path}{index}.") for index in kept]
     return "id" if isinstance(value, str) and ID.fullmatch(value) else value
 
 

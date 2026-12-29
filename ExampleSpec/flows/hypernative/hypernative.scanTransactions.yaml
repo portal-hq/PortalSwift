@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: hypernative.scanTransactions
+---
+- launchApp:
+    arguments:
+      pe.open: "hypernative.scanTransactions"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.hypernative.scanTransactions.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.hypernative.scanTransactions.run" }
+- extendedWaitUntil: { visible: { id: "usecase.hypernative.scanTransactions.done" }, timeout: 140000 }
+- takeScreenshot: hypernative.scanTransactions
+- assertVisible: { id: "usecase.hypernative.scanTransactions.passed" }

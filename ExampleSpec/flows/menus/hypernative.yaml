@@ -1,0 +1,24 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-hypernative
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- scrollUntilVisible: { element: { id: "group.hypernative" }, direction: DOWN }
+- tapOn: { id: "group.hypernative" }
+- scrollUntilVisible: { element: { id: "usecase.hypernative.scanTransactions.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.hypernative.scanAddresses.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.hypernative.scanNfts.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.hypernative.scanTokens.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.hypernative.scanUrl.row" }, direction: DOWN }
+- takeScreenshot: menu-hypernative
+- scrollUntilVisible: { element: { id: "usecase.hypernative.scanTransactions.row" }, direction: UP }
+- tapOn: { id: "usecase.hypernative.scanTransactions.row" }
+- extendedWaitUntil: { visible: { id: "usecase.hypernative.scanTransactions.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.hypernative.scanTransactions.run" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.hypernative" }, direction: DOWN }

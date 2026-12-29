@@ -102,3 +102,16 @@ name: journey-smoke
 - assertVisible: { id: "usecase.signing.personalSign.passed" }
 - tapOn: { id: "nav.back" }
 - tapOn: { id: "nav.back" }
+
+# 8. Scan an EVM transaction
+- scrollUntilVisible: { element: { id: "group.blockaid" }, direction: DOWN }
+- tapOn: { id: "group.blockaid" }
+- scrollUntilVisible: { element: { id: "usecase.blockaid.scanEvmTx.row" }, direction: DOWN }
+- tapOn: { id: "usecase.blockaid.scanEvmTx.row" }
+- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanEvmTx.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.blockaid.scanEvmTx.run" }
+- extendedWaitUntil: { visible: { id: "usecase.blockaid.scanEvmTx.done" }, timeout: 50000 }
+- takeScreenshot: 08-blockaid.scanEvmTx
+- assertVisible: { id: "usecase.blockaid.scanEvmTx.passed" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

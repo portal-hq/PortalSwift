@@ -1,0 +1,59 @@
+{
+  "addresses": [
+    {
+      "address": "0x31c05d73f2333b5a176cfdbb7c5ef96ec7bb04ac",
+      "recommendation": "Deny",
+      "severity": "High",
+      "totalIncomingUsd": 863957.6173053561,
+      "totalOutgoingUsd": 2114823.209435845,
+      "policyId": "ac938c22-4a3b-4f6c-9c1a-e9e7c7e9113d",
+      "timestamp": "2026-12-29T01:27:13.036Z",
+      "flags": [
+        {
+          "title": "Related to Mixer address",
+          "flagId": "RF1510",
+          "chain": "eip155:1",
+          "severity": "High",
+          "events": [],
+          "lastUpdate": "2025-07-09T08:51:11Z",
+          "exposures": [
+            {
+              "exposurePortion": 0.9210908284853275,
+              "exposureType": "direct",
+              "totalExposureUsd": 795783.4375,
+              "flaggedInteractions": [
+                {
+                  "address": "0x910cbd523d972eb0a6f4cae4618ad62622b39dbf",
+                  "chain": "eip155:1",
+                  "alias": "Tornado.cash",
+                  "minHop": 1,
+                  "totalExposureUsd": 89824.4375,
+                  "entityId": "790",
+                  "entityName": "Tornado.Cash",
+                  "severity": "Medium"
+                }
+              ],
+              "direction": "incoming",
+              "severity": "High"
+            }
+          ],
+          "evmChainId": null
+        }
+      ],
+      "category": null,
+      "chain": null,
+      "exposures": null,
+      "flaggedInteractions": null
+    },
+    {
+      "address": "0x2753a0d37a2ad09be3ccc0afcb650bea8ea57a8f",
+      "recommendation": "Approve",
+      "severity": "N/A",
+      "totalIncomingUsd": null,
+      "totalOutgoingUsd": null,
+      "policyId": "ac938c22-4a3b-4f6c-9c1a-e9e7c7e9113d",
+      "timestamp": "2026-12-29T01:27:13.036Z",
+      "flags": []
+    }
+  ]
+}
