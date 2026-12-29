@@ -205,7 +205,7 @@ def facts(cases, device, seconds):
 
 def config_of(cases, options):
     """What the run was started with, and the config that the app saved with its first case."""
-    asked = {name: value for name, value in vars(options).items() if name != "app"}
+    asked = {name: value for name, value in vars(options).items() if not isinstance(value, Path)}
     return {"options": asked, "app": next((case.record["config"] for case in cases if case.record), None)}
 
 

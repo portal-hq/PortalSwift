@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from argparse import Namespace
 from pathlib import Path
 from unittest import mock
 
@@ -145,6 +146,10 @@ class LifecycleTests(unittest.TestCase):
                 cases, done = self.tell("L1", previous_app="old.app", before_redesign=True, addresses={"eip155": address})
             self.assertEqual(done[:4], ["uninstall", "install", "ios: ios", "install"])
             self.assertEqual(next(case.outcome for case in cases if case.id == "same address"), outcome)
+
+    def test_the_apps_it_was_given_stay_out_of_the_saved_config(self):
+        options = Namespace(platform="ios", app=Path("new.app"), previous_app=Path("old.app"))
+        self.assertEqual(sanity.config_of([], options), {"options": {"platform": "ios"}, "app": None})
 
     def test_a_wallet_goes_to_the_other_platform_and_back(self):
         cases, done = self.tell("L4", on_device=(True, False, True) * 2, other_app="other.apk")

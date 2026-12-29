@@ -10,6 +10,5 @@ name: ios
 - pressKey: Enter
 - tapOn: "Sign up"
 - extendedWaitUntil: { visible: ".*Signed up!.*", timeout: 60000 }
-- scrollUntilVisible: { element: "Generate" }
-- tapOn: "Generate"
+- tapOn: "Create Wallet"
 - extendedWaitUntil: { visible: ".*Wallet generated.*", timeout: 240000 }
