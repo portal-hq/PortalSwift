@@ -15,6 +15,7 @@ import maestro
 import sanity
 from app_session import SIGN_IN, AppSession
 from devices import REPO, DeviceError, find_device
+from generate_flows import path_of
 from setup_users import ROLES, STATE
 from spec import Spec
 from test_users import TestUsers
@@ -66,7 +67,7 @@ def check_user(role, device, options):
     spec = Spec()
     reads = [STATE, *LEAST_NATIVE]
     session = AppSession(device, options, user["username"], user["password"])
-    result = session.run([SIGN_IN] + [sanity.flow_of(spec.use_cases[id]) for id in reads])
+    result = session.run([SIGN_IN] + [path_of(spec.use_cases[id]) for id in reads])
     if result.problem:
         return [f"The {role} user has a problem. {result.problem}"]
     problems = []

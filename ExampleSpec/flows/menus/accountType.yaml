@@ -1,0 +1,22 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-accountType
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- scrollUntilVisible: { element: { id: "group.accountType" }, direction: DOWN }
+- tapOn: { id: "group.accountType" }
+- scrollUntilVisible: { element: { id: "usecase.accountType.getStatus.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.accountType.getAddresses.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.accountType.upgradeTo7702.row" }, direction: DOWN }
+- takeScreenshot: menu-accountType
+- scrollUntilVisible: { element: { id: "usecase.accountType.getStatus.row" }, direction: UP }
+- tapOn: { id: "usecase.accountType.getStatus.row" }
+- extendedWaitUntil: { visible: { id: "usecase.accountType.getStatus.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.accountType.getStatus.run" }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.accountType" }, direction: DOWN }

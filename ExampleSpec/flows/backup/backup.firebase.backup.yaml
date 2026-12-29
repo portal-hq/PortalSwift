@@ -5,6 +5,7 @@ name: backup.firebase.backup
 - launchApp:
     arguments:
       pe.open: "backup.firebase.backup"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

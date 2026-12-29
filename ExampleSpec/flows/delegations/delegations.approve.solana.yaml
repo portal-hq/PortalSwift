@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: delegations.approve.solana
+---
+- launchApp:
+    arguments:
+      pe.open: "delegations.approve.solana"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.delegations.approve.solana.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.delegations.approve.solana.run" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.approve.solana.done" }, timeout: 200000 }
+- takeScreenshot: delegations.approve.solana
+- assertVisible: { id: "usecase.delegations.approve.solana.passed" }

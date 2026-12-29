@@ -5,6 +5,7 @@ name: backup.icloud.recover
 - launchApp:
     arguments:
       pe.open: "backup.icloud.recover"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

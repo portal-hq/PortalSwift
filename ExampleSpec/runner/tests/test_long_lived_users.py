@@ -122,7 +122,7 @@ class TreasuryTests(unittest.TestCase):
             return results.pop(0)
 
         with mock.patch.object(treasury, "TestUsers", return_value=users), mock.patch.object(AppSession, "run", run):
-            problems = treasury.hand_over(sends, {"bip122.testnet": "tb1q"}, device(), OPTIONS, "recover.yaml")
+            problems = treasury.hand_over(sends, {"bip122.testnet": "tb1q"}, device(), OPTIONS, Spec().use_cases)
         return problems, ran
 
     def test_it_sends_to_the_address_of_the_run(self):
@@ -134,7 +134,7 @@ class TreasuryTests(unittest.TestCase):
 
     def test_it_recovers_its_wallet_first_on_another_device(self):
         good = Result([], {"sign-in": None})
-        self.assertEqual(self.hand_over(user(devices=["phone-2"]), [good, good])[1][0][0], ["shared/sign-in.yaml", "recover.yaml"])
+        self.assertEqual(self.hand_over(user(devices=["phone-2"]), [good, good])[1][0][0], ["shared/sign-in.yaml", "backup/backup.password.recover.yaml"])
 
     def test_a_send_that_fails_says_why(self):
         broken = Result([{"useCaseID": "send.bitcoin", "outcome": "failed", "reason": "No UTXOs found"}], {})

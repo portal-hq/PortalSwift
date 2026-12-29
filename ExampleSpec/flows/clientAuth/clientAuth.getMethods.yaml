@@ -5,6 +5,7 @@ name: clientAuth.getMethods
 - launchApp:
     arguments:
       pe.open: "clientAuth.getMethods"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

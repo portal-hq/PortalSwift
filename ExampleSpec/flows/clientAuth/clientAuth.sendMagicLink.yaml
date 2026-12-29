@@ -5,6 +5,7 @@ name: clientAuth.sendMagicLink
 - launchApp:
     arguments:
       pe.open: "clientAuth.sendMagicLink"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

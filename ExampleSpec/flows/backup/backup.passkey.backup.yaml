@@ -5,6 +5,7 @@ name: backup.passkey.backup
 - launchApp:
     arguments:
       pe.open: "backup.passkey.backup"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

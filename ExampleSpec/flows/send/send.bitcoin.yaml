@@ -5,6 +5,7 @@ name: send.bitcoin
 - launchApp:
     arguments:
       pe.open: "send.bitcoin"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

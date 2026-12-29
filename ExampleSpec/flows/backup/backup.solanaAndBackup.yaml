@@ -5,6 +5,7 @@ name: backup.solanaAndBackup
 - launchApp:
     arguments:
       pe.open: "backup.solanaAndBackup"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

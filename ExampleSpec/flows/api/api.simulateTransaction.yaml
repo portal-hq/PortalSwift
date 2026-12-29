@@ -5,6 +5,7 @@ name: api.simulateTransaction
 - launchApp:
     arguments:
       pe.open: "api.simulateTransaction"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

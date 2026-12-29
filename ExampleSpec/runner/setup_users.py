@@ -15,6 +15,7 @@ import maestro
 import sanity
 from app_session import SIGN_IN, SIGN_UP, AppSession
 from devices import DeviceError, find_device
+from generate_flows import path_of
 from spec import Spec
 from test_users import FILE, TestUsers, describe
 
@@ -42,7 +43,7 @@ def main(arguments):
 
 def setup(role, device, options):
     spec, users = Spec(), TestUsers()
-    flow = {id: sanity.flow_of(use_case) for id, use_case in spec.use_cases.items()}
+    flow = {id: path_of(use_case) for id, use_case in spec.use_cases.items()}
     user = users.find(role, options.platform, options.environment, options.backup_mode)
     if user is None:
         user = new_user(role, options)

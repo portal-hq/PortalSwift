@@ -5,6 +5,7 @@ name: send.solana
 - launchApp:
     arguments:
       pe.open: "send.solana"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

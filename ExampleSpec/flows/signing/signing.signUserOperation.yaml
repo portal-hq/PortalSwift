@@ -5,6 +5,7 @@ name: signing.signUserOperation
 - launchApp:
     arguments:
       pe.open: "signing.signUserOperation"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

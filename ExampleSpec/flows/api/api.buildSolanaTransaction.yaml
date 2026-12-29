@@ -5,6 +5,7 @@ name: api.buildSolanaTransaction
 - launchApp:
     arguments:
       pe.open: "api.buildSolanaTransaction"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

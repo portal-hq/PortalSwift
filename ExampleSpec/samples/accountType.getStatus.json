@@ -1,0 +1,10 @@
+{
+  "data": {
+    "status": "EIP_155_EOA"
+  },
+  "metadata": {
+    "chainId": "eip155:10143",
+    "eoaAddress": "0xb8b69e8da6f060aa1c60d1fbd7723b1063a50b8d",
+    "smartContractAddress": "0xF0baAFB4aEC6305C9fAF540D2A577384a5364BA0"
+  }
+}

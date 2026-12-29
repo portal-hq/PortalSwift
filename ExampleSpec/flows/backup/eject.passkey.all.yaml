@@ -5,6 +5,7 @@ name: eject.passkey.all
 - launchApp:
     arguments:
       pe.open: "eject.passkey.all"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

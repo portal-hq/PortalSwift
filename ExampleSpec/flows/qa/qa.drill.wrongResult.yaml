@@ -5,6 +5,7 @@ name: qa.drill.wrongResult
 - launchApp:
     arguments:
       pe.open: "qa.drill.wrongResult"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

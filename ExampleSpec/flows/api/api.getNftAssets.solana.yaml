@@ -5,6 +5,7 @@ name: api.getNftAssets.solana
 - launchApp:
     arguments:
       pe.open: "api.getNftAssets.solana"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

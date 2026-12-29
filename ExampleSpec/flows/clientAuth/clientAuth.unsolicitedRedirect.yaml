@@ -5,6 +5,7 @@ name: clientAuth.unsolicitedRedirect
 - launchApp:
     arguments:
       pe.open: "clientAuth.unsolicitedRedirect"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

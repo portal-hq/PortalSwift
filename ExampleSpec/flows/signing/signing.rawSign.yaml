@@ -5,6 +5,7 @@ name: signing.rawSign
 - launchApp:
     arguments:
       pe.open: "signing.rawSign"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

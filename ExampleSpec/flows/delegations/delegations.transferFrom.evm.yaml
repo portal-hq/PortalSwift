@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: delegations.transferFrom.evm
+---
+- launchApp:
+    arguments:
+      pe.open: "delegations.transferFrom.evm"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.delegations.transferFrom.evm.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.delegations.transferFrom.evm.run" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.transferFrom.evm.done" }, timeout: 200000 }
+- takeScreenshot: delegations.transferFrom.evm
+- assertVisible: { id: "usecase.delegations.transferFrom.evm.passed" }

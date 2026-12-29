@@ -5,6 +5,7 @@ name: api.getBalances
 - launchApp:
     arguments:
       pe.open: "api.getBalances"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

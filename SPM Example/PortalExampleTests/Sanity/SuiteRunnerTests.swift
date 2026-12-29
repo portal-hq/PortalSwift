@@ -57,6 +57,15 @@ final class SuiteRunnerTests: XCTestCase {
     XCTAssertEqual(Set(prepared.map { $0.reason?.hidden }), ["Not run on a phone: needs the read user"])
   }
 
+  func testADelegationNeedsTheMac() async throws {
+    let suites = try suites()
+    let run = suites.start(.full)
+    await finish(suites)
+    let delegations = run.cases.filter { $0.part == "J3 Delegation on EVM" }
+    XCTAssertFalse(delegations.isEmpty)
+    XCTAssertEqual(Set(delegations.map { $0.reason?.hidden }), ["Not run on a phone: needs two users"])
+  }
+
   func testRunsEveryCaseWithANewUserForEachPart() async throws {
     let suites = try suites()
     let run = suites.start(.quick)

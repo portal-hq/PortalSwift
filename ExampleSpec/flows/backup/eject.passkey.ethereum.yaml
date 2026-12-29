@@ -5,6 +5,7 @@ name: eject.passkey.ethereum
 - launchApp:
     arguments:
       pe.open: "eject.passkey.ethereum"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

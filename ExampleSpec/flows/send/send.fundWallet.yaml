@@ -5,6 +5,7 @@ name: send.fundWallet
 - launchApp:
     arguments:
       pe.open: "send.fundWallet"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

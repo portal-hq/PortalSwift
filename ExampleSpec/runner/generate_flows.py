@@ -61,9 +61,13 @@ def run(use_case, screenshot):
     return steps + f"- takeScreenshot: {screenshot}\n" + f'- assertVisible: {{ id: "{id}.passed" }}\n'
 
 
+def path_of(use_case):
+    return f"{use_case['group']}/{use_case['id']}.yaml"
+
+
 def use_case_flow(use_case):
     id = use_case["id"]
-    launch = f'- launchApp:\n    arguments:\n      pe.open: "{id}"\n      pe.logLevel: "debug"\n{SDK_OPTIONS}'
+    launch = f'- launchApp:\n    arguments:\n      pe.open: "{id}"\n      pe.inputs: "${{INPUTS}}"\n      pe.logLevel: "debug"\n{SDK_OPTIONS}'
     return header(id) + launch + run(use_case, id)
 
 
@@ -101,8 +105,11 @@ def flows(spec):
     result = {}
     for use_case in spec.use_cases.values():
         if "available" in use_case["platforms"].values():
-            result[f"{use_case['group']}/{use_case['id']}.yaml"] = use_case_flow(use_case)
+            result[path_of(use_case)] = use_case_flow(use_case)
     for journey in spec.catalog["journeys"]:
+        # Two users can't share one flow. runner/pairs.py runs those use cases one after the other.
+        if journey["account"] == "pair":
+            continue
         result[f"journeys/{journey['id']}.yaml"] = journey_flow(journey, spec)
     for group, use_cases in spec.groups().items():
         result[f"menus/{group}.yaml"] = menu_flow(group, use_cases)

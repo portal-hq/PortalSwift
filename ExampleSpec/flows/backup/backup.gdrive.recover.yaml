@@ -5,6 +5,7 @@ name: backup.gdrive.recover
 - launchApp:
     arguments:
       pe.open: "backup.gdrive.recover"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

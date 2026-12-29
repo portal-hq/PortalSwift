@@ -5,6 +5,7 @@ name: api.buildEip155Transaction
 - launchApp:
     arguments:
       pe.open: "api.buildEip155Transaction"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

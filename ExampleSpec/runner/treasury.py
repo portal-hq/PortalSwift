@@ -4,6 +4,7 @@
 import json
 
 from app_session import SIGN_IN, AppSession
+from generate_flows import path_of
 from spec import FOLDER
 from test_users import TestUsers, describe, only_one_run
 
@@ -15,7 +16,7 @@ def sends_for(use_cases, environment):
     return {send["network"]: send for send in data["TREASURY_SENDS"] if send["network"] in networks}
 
 
-def hand_over(sends, addresses, device, options, recover_flow):
+def hand_over(sends, addresses, device, options, use_cases):
     """Signs the treasury in and sends. Returns the reason for each network that got nothing."""
     user = TestUsers().find("treasury", options.platform, options.environment, options.backup_mode)
     if user is None:
@@ -23,13 +24,13 @@ def hand_over(sends, addresses, device, options, recover_flow):
     session = AppSession(device, options, user["username"], user["password"])
     problems = {}
     with only_one_run(f"treasury-{options.platform}"):
-        start = session.run([SIGN_IN] + ([] if device.lasting_id in user["devices"] else [recover_flow]))
+        start = session.run([SIGN_IN] + ([] if device.lasting_id in user["devices"] else [path_of(use_cases["backup.password.recover"])]))
         for network, send in sends.items():
             if start.problem:
                 problems[network] = f"{describe(user).capitalize()} couldn't sign in. {start.problem}"
                 continue
             inputs = f"to={addresses[send['address']]}&token={send['token']}&amount={send['amount']}&network={network}"
-            sent = session.run(["shared/run-with-inputs.yaml"], USE_CASE=send["useCase"], INPUTS=inputs)
+            sent = session.run([path_of(use_cases[send["useCase"]])], INPUTS=inputs)
             if sent.problem:
                 problems[network] = f"The treasury couldn't send {send['amount']} {send['token']}. {sent.problem}"
     return problems

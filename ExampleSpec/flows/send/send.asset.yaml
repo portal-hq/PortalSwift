@@ -5,6 +5,7 @@ name: send.asset
 - launchApp:
     arguments:
       pe.open: "send.asset"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

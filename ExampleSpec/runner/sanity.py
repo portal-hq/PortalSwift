@@ -35,10 +35,12 @@ from pathlib import Path
 
 import generate_flows
 import maestro
+import pairs
 import report
 import treasury
 from app_session import SIGN_IN, SIGN_UP, SKIP_SIGN_IN, START, AppSession, now, on_or_off
 from devices import DEVICES, OWN_PLATFORM, REPO, DeviceError, find_device
+from generate_flows import path_of
 from spec import Spec
 from test_users import TestUsers
 
@@ -61,13 +63,17 @@ def new_folder(device, what):
     return REPO / "sanity-runs" / f"{datetime.now():%Y-%m-%d-%H%M%S}-{device.name.replace(' ', '-')}-{what}"
 
 
-def flow_of(use_case):
-    return f"{use_case['group']}/{use_case['id']}.yaml"
-
-
 def run_part(part, spec, device, options, password, folder):
     """One user's part of a suite."""
     ids = [use_case["id"] for use_case in part.use_cases]
+    pictures = folder / "screenshots" / part.title.replace(" ", "-").replace(",", "").lower()
+    if part.account == "pair":
+        names = {"owner": new_user(device), "delegate": new_user(device)}
+        print(f"{part.title}, as {names['owner']} and its delegate {names['delegate']}")
+        cases = pairs.run(part, names, device, options, password, pictures)
+        for case in cases:
+            case.user = " and ".join(names.values())
+        return cases
     if part.role:
         user = TestUsers().find(part.role, options.platform, options.environment, options.backup_mode)
         if user is None:
@@ -77,7 +83,6 @@ def run_part(part, spec, device, options, password, folder):
     else:
         name = username = new_user(device) if part.needs_user else ""
     print(f"{part.title}{f', as {name}' if name and not part.role else ''}")
-    pictures = folder / "screenshots" / part.title.replace(" ", "-").replace(",", "").lower()
     session = AppSession(device, options, username, password, part.account, pictures, part.settings)
 
     if part.journey:
@@ -96,13 +101,13 @@ def run_alone(part, spec, session):
     menus = list(spec.groups()) if options.suite in ("quick", "full") and part.title == "Normal account" and not options.only else []
     start = SIGN_IN if part.role else SIGN_UP if part.needs_user else SKIP_SIGN_IN if part.needs_settings else None
     flows = [start] if start else []
-    flows += [flow_of(use_case) for use_case in part.use_cases] + [f"menus/{group}.yaml" for group in menus]
+    flows += [path_of(use_case) for use_case in part.use_cases] + [f"menus/{group}.yaml" for group in menus]
     records, errors, unfunded = [], {}, {}
     if sends := treasury.sends_for(part.use_cases, options.environment):
         # The user needs its addresses before anyone can send to them.
         records, errors, unfunded = fund_from_treasury(part.use_cases, sends, flows[:2], spec, session)
         flows = [SIGN_IN] + flows[2:]
-        flows = [flow for flow in flows if flow not in {flow_of(spec.use_cases[id]) for id in unfunded}]
+        flows = [flow for flow in flows if flow not in {path_of(spec.use_cases[id]) for id in unfunded}]
     if not errors.get("sign-up"):
         result = session.run(flows)
         records, errors = records + result.records, errors | result.errors
@@ -119,12 +124,11 @@ def run_alone(part, spec, session):
 def fund_from_treasury(use_cases, sends, start, spec, session):
     """Creates the user of a part, and has the treasury send it what the faucet doesn't give. Returns
     what ran, and the use cases that can't run with the reason."""
-    first = session.run([*start, flow_of(spec.use_cases["wallet.state"])])
+    first = session.run([*start, path_of(spec.use_cases["wallet.state"])])
     if first.problem:
         return first.records, first.errors, {}
     addresses = first.value_of("wallet.state")["addresses"]
-    recover = flow_of(spec.use_cases["backup.password.recover"])
-    problems = treasury.hand_over(sends, addresses, session.device, session.options, recover)
+    problems = treasury.hand_over(sends, addresses, session.device, session.options, spec.use_cases)
     return first.records, first.errors, {
         use_case["id"]: reason for network, reason in problems.items() for use_case in use_cases if f"funds:{network}" in use_case["requires"]
     }

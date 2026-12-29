@@ -46,8 +46,9 @@ enum Requirement: Equatable {
   case osVersion(Int)
   case backup(method: String)
   case firebase, clientAuth
-  /// Needs that only a run can settle: funds, or a prepared test user.
-  case funds(chainID: String), role(String)
+  /// Needs that only a run can settle: funds, someone who approved this wallet, or a prepared test
+  /// user.
+  case funds(chainID: String), delegation, role(String)
 
   enum Status: Equatable {
     case met
@@ -71,6 +72,7 @@ enum Requirement: Equatable {
     case .firebase: return "Firebase"
     case .clientAuth: return "Portal sign-in set up"
     case .funds: return "Funds"
+    case .delegation: return "Approved by the owner"
     case let .role(role): return "\(role.capitalized) user"
     }
   }
@@ -106,7 +108,7 @@ enum Requirement: Equatable {
       return met(hasBackup, else: state.hasWallet ? "Needs a backup with \(Self.name(ofMethod: method))" : noWallet)
     case .firebase: return met(state.isFirebaseSetUp, else: "Firebase isn't set up")
     case .clientAuth: return met(state.isClientAuthSetUp, else: "Portal sign-in isn't set up")
-    case .funds, .role: return .unknown
+    case .funds, .delegation, .role: return .unknown
     }
   }
 }
@@ -131,6 +133,7 @@ extension Requirement: Decodable {
     case ("firebase", nil): self = .firebase
     case ("clientAuth", nil): self = .clientAuth
     case let ("backup", method?): self = .backup(method: method)
+    case ("delegation", nil): self = .delegation
     case let ("funds", chainID?): self = .funds(chainID: chainID)
     case let ("role", role?): self = .role(role)
     case let ("os", version?) where Int(version) != nil: self = .osVersion(Int(version) ?? 0)

@@ -5,6 +5,7 @@ name: backup.icloud.backup
 - launchApp:
     arguments:
       pe.open: "backup.icloud.backup"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

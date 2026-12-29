@@ -1,0 +1,37 @@
+{
+  "madeUp": true,
+  "sendAsset": {
+    "notSet": {
+      "txHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "paidBy": "Portal",
+      "gas": "0"
+    },
+    "on": {
+      "txHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "paidBy": "Portal",
+      "gas": "0"
+    },
+    "off": {
+      "txHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "paidBy": "Wallet",
+      "gas": "0.002"
+    }
+  },
+  "request": {
+    "notSet": {
+      "txHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "paidBy": "Portal",
+      "gas": "0"
+    },
+    "on": {
+      "txHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "paidBy": "Portal",
+      "gas": "0"
+    },
+    "off": {
+      "txHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "paidBy": "Wallet",
+      "gas": "0.002"
+    }
+  }
+}

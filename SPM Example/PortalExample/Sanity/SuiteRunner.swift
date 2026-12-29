@@ -105,6 +105,7 @@ final class SuiteRunner: ObservableObject {
   private func start(_ part: SuitePart) async -> String? {
     // The names of the prepared users are never in the app.
     if let role = part.role { return "Not run on a phone: needs the \(role) user" }
+    if part.needsTwoUsers { return "Not run on a phone: needs two users" }
     session.signOut()
     session.useSDKOptions(part.settings)
     guard part.needsSignUp else { return nil }

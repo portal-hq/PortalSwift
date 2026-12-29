@@ -5,6 +5,7 @@ name: provider.rpcBatch
 - launchApp:
     arguments:
       pe.open: "provider.rpcBatch"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

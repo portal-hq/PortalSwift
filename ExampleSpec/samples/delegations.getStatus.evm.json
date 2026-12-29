@@ -1,0 +1,15 @@
+{
+  "chainId": "eip155:10143",
+  "token": "USDC",
+  "tokenAddress": "0x534b2f3A21130d7a60830c2Df862319e593943A3",
+  "tokenAccount": null,
+  "balance": "0.0",
+  "balanceRaw": "0",
+  "delegations": [
+    {
+      "address": "0x2f3d401763fd54eaccea4e3ef64916316ecc8e81",
+      "delegateAmount": "0.02",
+      "delegateAmountRaw": "20000"
+    }
+  ]
+}

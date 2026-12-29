@@ -56,8 +56,8 @@ enum Suite: String, Decodable {
 
 /// Use cases that run in order with one user, each one building on those before it.
 struct Journey: Decodable, Identifiable {
-  /// `none` for a journey that signs in itself.
-  enum Account: String, Decodable { case normal, smart, none }
+  /// `none` for a journey that signs in itself, `pair` for one of two normal users who take turns.
+  enum Account: String, Decodable { case normal, smart, none, pair }
 
   /// The SDK options it runs with.
   struct Settings: Decodable, Equatable {

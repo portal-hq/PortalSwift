@@ -5,6 +5,7 @@ name: qa.drill.brokenCall
 - launchApp:
     arguments:
       pe.open: "qa.drill.brokenCall"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

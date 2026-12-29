@@ -5,6 +5,7 @@ name: clientAuth.google
 - launchApp:
     arguments:
       pe.open: "clientAuth.google"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

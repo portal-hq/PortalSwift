@@ -1324,6 +1324,439 @@
       "screen": "generic"
     },
     {
+      "id": "accountType.getStatus",
+      "group": "accountType",
+      "title": "Get account type",
+      "summary": "Says if the wallet is a normal account, a smart account, or a normal one upgraded with EIP-7702.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }
+      ],
+      "highlights": ["data.status", "metadata.eoaAddress", "metadata.smartContractAddress"],
+      "checks": [
+        { "type": "matches", "path": "data.status", "value": "^(EIP_155_EOA|SMART_CONTRACT|EIP_7702_EOA)$" },
+        { "type": "matches", "path": "metadata.eoaAddress", "value": "^0x[0-9a-fA-F]{40}$" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.evmAccountType.getStatus"],
+      "source": {
+        "ios": "PortalSDK/AccountTypeAPI.swift",
+        "android": "portalsdk/AccountTypeApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "accountType.getAddresses",
+      "group": "accountType",
+      "title": "Get account addresses",
+      "summary": "The address of the owner's key, and of the smart account if there is one.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "wallet"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }
+      ],
+      "highlights": ["eoaAddress", "smartContractAddress"],
+      "checks": [
+        { "type": "matches", "path": "eoaAddress", "value": "^0x[0-9a-fA-F]{40}$" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.evmAccountType.getAddresses"],
+      "source": {
+        "ios": "PortalSDK/AccountTypeAPI.swift",
+        "android": "portalsdk/AccountTypeApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "accountType.upgradeTo7702",
+      "group": "accountType",
+      "title": "Upgrade to EIP-7702",
+      "summary": "Turns the owner's own address into a smart account. This can't be undone here.",
+      "shape": "flow",
+      "risk": "oneWay",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "aaClient"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" }
+      ],
+      "highlights": ["status", "txHash", "outcome", "eoaAddress"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "equals", "path": "status", "value": "EIP_7702_EOA" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.evmAccountType.upgradeTo7702", "portal.evmAccountType.getStatus"],
+      "source": {
+        "ios": "PortalSDK/AccountTypeAPI.swift",
+        "android": "portalsdk/AccountTypeApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "gas.sponsorMatrix",
+      "group": "gas",
+      "title": "Who pays the gas",
+      "summary": "Sends six times, in two ways and with sponsorship not set, on and off. The balance shows who paid.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 600,
+      "requires": ["signedIn", "walletOnDevice", "aaClient", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "token", "title": "Token", "type": "text", "default": "NATIVE" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.0001" }
+      ],
+      "highlights": ["sendAsset.notSet.paidBy", "sendAsset.on.paidBy", "sendAsset.off.paidBy", "request.notSet.paidBy", "request.on.paidBy", "request.off.paidBy"],
+      "checks": [
+        { "type": "equals", "path": "sendAsset.notSet.paidBy", "value": "Portal" },
+        { "type": "equals", "path": "sendAsset.on.paidBy", "value": "Portal" },
+        { "type": "equals", "path": "sendAsset.off.paidBy", "value": "Wallet" },
+        { "type": "equals", "path": "request.notSet.paidBy", "value": "Portal" },
+        { "type": "equals", "path": "request.on.paidBy", "value": "Portal" },
+        { "type": "equals", "path": "request.off.paidBy", "value": "Wallet" }
+      ],
+      "suites": ["full"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": {
+        "ios": ["portal.sendAsset", "portal.buildEip155Transaction", "portal.request"],
+        "android": ["portal.sendAsset", "portal.api.buildEip155Transaction", "portal.request"]
+      },
+      "source": { "ios": "PortalSDK/GasAPI.swift", "android": "portalsdk/GasApi.kt" },
+      "screen": "generic"
+    },
+    {
+      "id": "delegations.getStatus.evm",
+      "group": "delegations",
+      "title": "Get delegation status, EVM",
+      "summary": "How much of the wallet's token the delegate may spend.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "delegate", "title": "Delegate, who may spend", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "token", "title": "Token", "type": "text", "default": "USDC" }
+      ],
+      "highlights": ["balance", "delegations", "tokenAddress"],
+      "checks": [
+        { "type": "matches", "path": "tokenAddress", "value": "^0x[0-9a-fA-F]{40}$" },
+        { "type": "notEmpty", "path": "balance" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.delegations.getStatus"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/DelegationsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "delegations.approve.evm",
+      "group": "delegations",
+      "title": "Approve a delegate, EVM",
+      "summary": "Lets the delegate spend some of the wallet's token, then reads it back.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "delegate", "title": "Delegate, who may spend", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "token", "title": "Token", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.02" }
+      ],
+      "highlights": ["txHash", "outcome", "delegatedAmount"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "equals", "path": "isDelegated", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.delegations.approve", "portal.delegations.getStatus"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/DelegationsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "delegations.transferFrom.evm",
+      "group": "delegations",
+      "title": "Transfer as the delegate, EVM",
+      "summary": "Spends the token of a wallet that approved this one.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "delegation", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "owner", "title": "Owner, who approved this wallet", "type": "address", "startsEmpty": true },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "token", "title": "Token", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.01" }
+      ],
+      "highlights": ["txHash", "outcome", "owner", "to"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.delegations.transferFrom"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/DelegationsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "delegations.revoke.evm",
+      "group": "delegations",
+      "title": "Revoke a delegate, EVM",
+      "summary": "The delegate may no longer spend anything, which is read back too.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "delegate", "title": "Delegate, who may spend", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "token", "title": "Token", "type": "text", "default": "USDC" }
+      ],
+      "highlights": ["txHash", "outcome", "delegatedAmount"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "equals", "path": "isDelegated", "value": "false" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.delegations.revoke", "portal.delegations.getStatus"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/DelegationsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "delegations.getStatus.solana",
+      "group": "delegations",
+      "title": "Get delegation status, Solana",
+      "summary": "How much of the wallet's token the delegate may spend.",
+      "shape": "single",
+      "risk": "read",
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1" },
+        { "name": "delegate", "title": "Delegate, who may spend", "type": "address", "default": "$RECIPIENT_SOLANA" },
+        { "name": "token", "title": "Token", "type": "text", "default": "USDC" }
+      ],
+      "highlights": ["balance", "delegations", "tokenAddress"],
+      "checks": [
+        { "type": "matches", "path": "tokenAddress", "value": "^[1-9A-HJ-NP-Za-km-z]{32,44}$" },
+        { "type": "notEmpty", "path": "balance" }
+      ],
+      "suites": ["quick"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.delegations.getStatus"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/DelegationsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "delegations.approve.solana",
+      "group": "delegations",
+      "title": "Approve a delegate, Solana",
+      "summary": "Lets the delegate spend some of the wallet's token, then reads it back.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "funds:solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1" },
+        { "name": "delegate", "title": "Delegate, who may spend", "type": "address", "default": "$RECIPIENT_SOLANA" },
+        { "name": "token", "title": "Token", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.02" }
+      ],
+      "highlights": ["txHash", "outcome", "delegatedAmount"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^[1-9A-HJ-NP-Za-km-z]{64,90}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "equals", "path": "isDelegated", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.delegations.approve", "portal.delegations.getStatus"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/DelegationsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "delegations.transferFrom.solana",
+      "group": "delegations",
+      "title": "Transfer as the delegate, Solana",
+      "summary": "Spends the token of a wallet that approved this one.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "delegation", "funds:solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1" },
+        { "name": "owner", "title": "Owner, who approved this wallet", "type": "address", "startsEmpty": true },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_SOLANA" },
+        { "name": "token", "title": "Token", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.01" }
+      ],
+      "highlights": ["txHash", "outcome", "owner", "to"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^[1-9A-HJ-NP-Za-km-z]{64,90}$" },
+        { "type": "equals", "path": "outcome", "value": "success" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.delegations.transferFrom"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/DelegationsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "delegations.revoke.solana",
+      "group": "delegations",
+      "title": "Revoke a delegate, Solana",
+      "summary": "The delegate may no longer spend anything, which is read back too.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "funds:solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1" },
+        { "name": "delegate", "title": "Delegate, who may spend", "type": "address", "default": "$RECIPIENT_SOLANA" },
+        { "name": "token", "title": "Token", "type": "text", "default": "USDC" }
+      ],
+      "highlights": ["txHash", "outcome", "delegatedAmount"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^[1-9A-HJ-NP-Za-km-z]{64,90}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "equals", "path": "isDelegated", "value": "false" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.delegations.revoke", "portal.delegations.getStatus"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/DelegationsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "delegations.approveAndSubmit",
+      "group": "delegations",
+      "title": "Approve and submit",
+      "summary": "The approval in one call, which signs and sends it too.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "delegate", "title": "Delegate, who may spend", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "token", "title": "Token", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.02" }
+      ],
+      "highlights": ["txHash", "outcome", "delegatedAmount", "progress"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "contains", "path": "progress", "value": "submitted" },
+        { "type": "equals", "path": "isDelegated", "value": "true" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.delegations.approveAndSubmit", "portal.delegations.getStatus"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/DelegationsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "delegations.transferAndSubmit",
+      "group": "delegations",
+      "title": "Transfer and submit",
+      "summary": "The transfer as the delegate in one call.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "delegation", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "owner", "title": "Owner, who approved this wallet", "type": "address", "startsEmpty": true },
+        { "name": "to", "title": "To", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "token", "title": "Token", "type": "text", "default": "USDC" },
+        { "name": "amount", "title": "Amount", "type": "amount", "default": "0.01" }
+      ],
+      "highlights": ["txHash", "outcome", "owner", "to", "progress"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "contains", "path": "progress", "value": "submitted" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.delegations.transferAndSubmit"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/DelegationsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
+      "id": "delegations.revokeAndSubmit",
+      "group": "delegations",
+      "title": "Revoke and submit",
+      "summary": "The end of the approval in one call.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 180,
+      "requires": ["signedIn", "walletOnDevice", "funds:eip155:10143"],
+      "inputs": [
+        { "name": "network", "title": "Network", "type": "network", "default": "eip155:10143" },
+        { "name": "delegate", "title": "Delegate, who may spend", "type": "address", "default": "$RECIPIENT_EVM" },
+        { "name": "token", "title": "Token", "type": "text", "default": "USDC" }
+      ],
+      "highlights": ["txHash", "outcome", "delegatedAmount", "progress"],
+      "checks": [
+        { "type": "matches", "path": "txHash", "value": "^0x[0-9a-fA-F]{64}$" },
+        { "type": "equals", "path": "outcome", "value": "success" },
+        { "type": "contains", "path": "progress", "value": "submitted" },
+        { "type": "equals", "path": "isDelegated", "value": "false" }
+      ],
+      "suites": [],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.delegations.revokeAndSubmit", "portal.delegations.getStatus"],
+      "source": {
+        "ios": "PortalSDK/DelegationsAPI.swift",
+        "android": "portalsdk/DelegationsApi.kt"
+      },
+      "screen": "generic"
+    },
+    {
       "id": "clientAuth.getMethods",
       "group": "clientAuth",
       "title": "Get sign-in methods",
@@ -1969,6 +2402,53 @@
         "clientAuth.apple",
         "clientAuth.restoreSession",
         "clientAuth.clearSession"
+      ]
+    },
+    {
+      "id": "J3",
+      "title": "J3 Delegation on EVM",
+      "suites": ["full"],
+      "account": "pair",
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "wallet.state",
+        "delegations.approve.evm",
+        "delegations.getStatus.evm",
+        "delegations.transferFrom.evm",
+        "delegations.revoke.evm",
+        "delegations.approveAndSubmit",
+        "delegations.transferAndSubmit",
+        "delegations.revokeAndSubmit"
+      ]
+    },
+    {
+      "id": "J4",
+      "title": "J4 Delegation on Solana",
+      "suites": ["full"],
+      "account": "pair",
+      "useCases": [
+        "wallet.create",
+        "send.fundWallet",
+        "wallet.state",
+        "delegations.approve.solana",
+        "delegations.getStatus.solana",
+        "delegations.transferFrom.solana",
+        "delegations.revoke.solana"
+      ]
+    },
+    {
+      "id": "J7",
+      "title": "J7 Upgrade to EIP-7702",
+      "suites": ["full"],
+      "account": "smart",
+      "useCases": [
+        "wallet.create",
+        "accountType.getStatus",
+        "accountType.upgradeTo7702",
+        "accountType.getStatus",
+        "send.fundWallet",
+        "send.asset"
       ]
     }
   ]

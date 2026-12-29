@@ -5,6 +5,7 @@ name: wallet.canUsePasskeys
 - launchApp:
     arguments:
       pe.open: "wallet.canUsePasskeys"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

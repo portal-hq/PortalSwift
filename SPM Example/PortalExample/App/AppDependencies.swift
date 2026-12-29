@@ -158,6 +158,9 @@ final class AppDependencies {
     ]
       + portalAPIUseCases(assets: assets, transactions: transactions, wallet: wallet)
       + backupUseCases(connection, server: server, signing: signing)
+      + accountTypeUseCases(accounts: AccountTypeAPI(connection: connection), transactions: transactions)
+      + [SponsorMatrix(gas: GasAPI(connection: connection), transactions: transactions)]
+      + delegationUseCases(DelegationsAPI(connection: connection), transactions)
       + [sdkOptions]
       + Drill.all
   }
@@ -303,7 +306,8 @@ extension AppDependencies {
     var defaults = (try? spec.defaultInputs(
       for: entry, environment: settings.options.environment, username: session.signIn?.name
     )) ?? [:]
-    if id == launch.screenToOpen { defaults.merge(launch.inputs) { $1 } }
+    // The runner can pass more than this use case asks for.
+    if id == launch.screenToOpen { defaults.merge(launch.inputs.filter { defaults[$0.key] != nil }) { $1 } }
     return UseCaseViewModel(
       entry: entry,
       groupTitle: spec.catalog.group(entry.group)?.title ?? "",

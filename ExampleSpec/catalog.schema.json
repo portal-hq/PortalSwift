@@ -50,7 +50,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(signedIn|demoUser|clientAuthSession|clientAuth|signedOut|wallet|walletOnDevice|aaClient|nonAaClient|firebase|backup:.+|funds:.+|role:.+|os:[0-9]+)$"
+              "pattern": "^(signedIn|demoUser|clientAuthSession|clientAuth|signedOut|delegation|wallet|walletOnDevice|aaClient|nonAaClient|firebase|backup:.+|funds:.+|role:.+|os:[0-9]+)$"
             }
           },
           "inputs": { "$ref": "#/definitions/inputsPerPlatform" },
@@ -97,7 +97,7 @@
           "id": { "type": "string", "pattern": "^[a-zA-Z0-9]+$" },
           "title": { "type": "string" },
           "suites": { "type": "array", "items": { "$ref": "#/definitions/suite" } },
-          "account": { "enum": ["normal", "smart", "none"] },
+          "account": { "enum": ["normal", "smart", "none", "pair"] },
           "platforms": { "type": "array", "items": { "enum": ["ios", "android"] } },
           "settings": {
             "type": "object",

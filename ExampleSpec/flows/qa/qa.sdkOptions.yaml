@@ -5,6 +5,7 @@ name: qa.sdkOptions
 - launchApp:
     arguments:
       pe.open: "qa.sdkOptions"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

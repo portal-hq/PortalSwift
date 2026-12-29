@@ -5,6 +5,7 @@ name: clientAuth.confirmMagicLink
 - launchApp:
     arguments:
       pe.open: "clientAuth.confirmMagicLink"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

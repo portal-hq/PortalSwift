@@ -5,6 +5,7 @@ name: wallet.create
 - launchApp:
     arguments:
       pe.open: "wallet.create"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

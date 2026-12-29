@@ -1,0 +1,17 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: delegations.transferAndSubmit
+---
+- launchApp:
+    arguments:
+      pe.open: "delegations.transferAndSubmit"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+- extendedWaitUntil: { visible: { id: "usecase.delegations.transferAndSubmit.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.delegations.transferAndSubmit.run" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.transferAndSubmit.done" }, timeout: 200000 }
+- takeScreenshot: delegations.transferAndSubmit
+- assertVisible: { id: "usecase.delegations.transferAndSubmit.passed" }

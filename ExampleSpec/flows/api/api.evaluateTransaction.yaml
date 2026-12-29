@@ -5,6 +5,7 @@ name: api.evaluateTransaction
 - launchApp:
     arguments:
       pe.open: "api.evaluateTransaction"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

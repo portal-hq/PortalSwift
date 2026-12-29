@@ -1,0 +1,10 @@
+{
+  "outcome": "success",
+  "owner": "0xa565c8bbd2d3c50064ba2fe9a27f3b63dfa7ff8b",
+  "progress": [
+    "signing 1 of 1",
+    "submitted 1 of 1"
+  ],
+  "to": "0x4cd042bba0da4b3f37ea36e8a2737dce2ed70db7",
+  "txHash": "0xe16410ec600fb6bf3be43e8208aa49ad249b96865c69f8771103822fbad19b80"
+}

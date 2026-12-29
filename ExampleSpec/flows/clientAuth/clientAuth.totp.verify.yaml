@@ -5,6 +5,7 @@ name: clientAuth.totp.verify
 - launchApp:
     arguments:
       pe.open: "clientAuth.totp.verify"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

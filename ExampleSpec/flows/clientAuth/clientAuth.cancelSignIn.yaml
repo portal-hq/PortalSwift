@@ -5,6 +5,7 @@ name: clientAuth.cancelSignIn
 - launchApp:
     arguments:
       pe.open: "clientAuth.cancelSignIn"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

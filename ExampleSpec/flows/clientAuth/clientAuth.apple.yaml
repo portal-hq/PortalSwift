@@ -5,6 +5,7 @@ name: clientAuth.apple
 - launchApp:
     arguments:
       pe.open: "clientAuth.apple"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

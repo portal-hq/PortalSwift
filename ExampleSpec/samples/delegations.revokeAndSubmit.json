@@ -1,0 +1,10 @@
+{
+  "delegatedAmount": "0",
+  "isDelegated": false,
+  "outcome": "success",
+  "progress": [
+    "signing 1 of 1",
+    "submitted 1 of 1"
+  ],
+  "txHash": "0x0920ee0ac60b48a9e0b2d5ae783c2d51bc17242e6e2f936de2e81842b3dd7e7f"
+}

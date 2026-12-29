@@ -5,6 +5,7 @@ name: wallet.createSolana
 - launchApp:
     arguments:
       pe.open: "wallet.createSolana"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

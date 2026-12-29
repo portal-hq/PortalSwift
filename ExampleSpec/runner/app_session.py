@@ -38,6 +38,8 @@ def flow_values(device, options, username, password, account="normal"):
         "PRE_GENERATED_WALLET": on_or_off(options.pre_generated_wallet),
         "USERNAME": username,
         "PASSWORD": password,
+        # Replaces default inputs of a use case that runs on its own, like "to=0x1&token=USDC".
+        "INPUTS": "",
     }
 
 

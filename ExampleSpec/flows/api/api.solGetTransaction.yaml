@@ -5,6 +5,7 @@ name: api.solGetTransaction
 - launchApp:
     arguments:
       pe.open: "api.solGetTransaction"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

@@ -5,6 +5,7 @@ name: wallet.deleteKeychain
 - launchApp:
     arguments:
       pe.open: "wallet.deleteKeychain"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

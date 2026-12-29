@@ -5,6 +5,7 @@ name: provider.ethHelpers
 - launchApp:
     arguments:
       pe.open: "provider.ethHelpers"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

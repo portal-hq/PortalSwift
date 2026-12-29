@@ -5,6 +5,7 @@ name: api.getSigningShares
 - launchApp:
     arguments:
       pe.open: "api.getSigningShares"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

@@ -5,6 +5,7 @@ name: signing.signTypedDataV4
 - launchApp:
     arguments:
       pe.open: "signing.signTypedDataV4"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"

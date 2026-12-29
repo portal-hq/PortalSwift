@@ -13,6 +13,8 @@ struct SuitePart {
   var needsSignUp = true
   /// The prepared test user that runs it. `nil` when a new user does.
   var role: String?
+  /// True for a delegation, where a second user spends what the first one approved.
+  var needsTwoUsers = false
   /// The SDK options it runs with. `nil` for the ones that are set.
   var settings: Journey.Settings?
   let entries: [CatalogEntry]
@@ -20,9 +22,9 @@ struct SuitePart {
   let isJourney: Bool
 }
 
-extension Suite {
+private extension Suite {
   /// The suites whose use cases it runs on their own. Full runs all that Quick does, and more.
-  fileprivate var included: Set<Suite> { self == .full ? [.quick, .full] : [self] }
+  var included: Set<Suite> { self == .full ? [.quick, .full] : [self] }
 }
 
 extension Catalog {
@@ -31,8 +33,8 @@ extension Catalog {
   func parts(of suite: Suite) -> [SuitePart] {
     let journeys = journeys.filter { $0.suites.contains(suite) && $0.platforms?.contains("ios") != false }.map {
       SuitePart(
-        title: $0.title, isAccountAbstracted: $0.account == .smart, needsSignUp: $0.account != .none, settings: $0.settings,
-        entries: $0.useCases.compactMap(entry), isJourney: true
+        title: $0.title, isAccountAbstracted: $0.account == .smart, needsSignUp: $0.account != .none,
+        needsTwoUsers: $0.account == .pair, settings: $0.settings, entries: $0.useCases.compactMap(entry), isJourney: true
       )
     }
     let all = useCases.filter { !suite.included.isDisjoint(with: $0.suites) && $0.platforms == .available }

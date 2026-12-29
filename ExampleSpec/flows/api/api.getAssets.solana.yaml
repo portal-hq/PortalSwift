@@ -5,6 +5,7 @@ name: api.getAssets.solana
 - launchApp:
     arguments:
       pe.open: "api.getAssets.solana"
+      pe.inputs: "${INPUTS}"
       pe.logLevel: "debug"
       pe.enclave: "${ENCLAVE}"
       pe.presignatures: "${PRESIGNATURES}"
