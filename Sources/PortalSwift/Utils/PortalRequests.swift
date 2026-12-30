@@ -26,6 +26,9 @@ public protocol PortalUnauthorizedReporting: AnyObject {
 
 public protocol PortalRequestsProtocol {
   /// Preferred method for executing requests and mapping responses.
+  ///
+  /// `Data.self` returns the raw response body, without JSON decoding. The SDK reads raw bodies this
+  /// way, so a custom implementation must do the same.
   @discardableResult
   func execute<ResponseType>(
     request: PortalBaseRequestProtocol,

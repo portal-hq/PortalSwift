@@ -355,6 +355,67 @@ final class PortalAggApiTests: XCTestCase {
     }
   }
 
+  // MARK: - 2xx error envelopes
+
+  private static let linkRequiredEnvelope =
+    #"{"error":"This client is not linked to Agg.","id":"AGG_LINK_REQUIRED","details":{"code":"LINK","fields":["walletAddress"]}}"#
+
+  func test_a200ErrorEnvelope_isAFailureWithStatus200AndItsTraceId_onReadsWritesAndDeletes() async throws {
+    let calls: [(name: String, call: (PortalAggApi) async throws -> Void)] = [
+      ("GET", { _ = try await $0.getBalances() }),
+      ("POST", { _ = try await $0.createQuote(request: AggQuoteRequest(outcomeId: "o1", side: .buy, amount: "1")) }),
+      ("DELETE", { _ = try await $0.deleteLink() })
+    ]
+    for (name, call) in calls {
+      spy = PortalRequestsSpy()
+      api = makeApi(retryDelays: [0, 0, 0])
+      spy.returnData = Data(Self.linkRequiredEnvelope.utf8)
+
+      do {
+        try await call(api)
+        XCTFail("Expected the envelope to fail the \(name)")
+      } catch {
+        let requestError = try XCTUnwrap(error as? AggRequestError, name)
+        XCTAssertEqual(requestError.traceId, spy.executeRequestParam.flatMap(traceId(of:)), name)
+        let apiError = try XCTUnwrap(AggApiError.from(error), name)
+        XCTAssertEqual(apiError.status, 200, name)
+        XCTAssertTrue(apiError.isLinkRequired, name)
+        XCTAssertEqual(apiError.message, "This client is not linked to Agg.", name)
+        XCTAssertEqual(apiError.details, AggErrorDetails(code: "LINK", fields: ["walletAddress"]), name)
+        XCTAssertEqual(apiError.traceId, requestError.traceId, name)
+      }
+      XCTAssertEqual(spy.executeCallsCount, 1, name)
+    }
+  }
+
+  /// The session-refresh retry is for the Portal API's 503; a 2xx means it answered.
+  func test_a200ErrorEnvelope_isNotRetried_evenWithTheSessionRefreshId() async {
+    spy.returnData = Data(#"{"error":"The Agg session for this client is being refreshed.","id":"AGG_SESSION_REFRESH_IN_PROGRESS"}"#.utf8)
+
+    do {
+      _ = try await api.getBalances()
+      XCTFail("Expected a failure")
+    } catch {
+      XCTAssertEqual(AggApiError.from(error)?.status, 200)
+      XCTAssertEqual(AggApiError.from(error)?.isSessionRefreshInProgress, true)
+    }
+    XCTAssertEqual(spy.executeCallsCount, 1)
+  }
+
+  func test_aBodyThatDoesNotDecode_isADecodingErrorCarryingTheTraceId() async throws {
+    respond(data: #"{"cash":"nope"}"#)
+
+    do {
+      _ = try await api.getBalances()
+      XCTFail("Expected a decoding failure")
+    } catch {
+      let requestError = try XCTUnwrap(error as? AggRequestError)
+      XCTAssertTrue(requestError.underlyingError is DecodingError, "\(requestError.underlyingError)")
+      XCTAssertEqual(requestError.traceId, spy.executeRequestParam.flatMap(traceId(of:)))
+      XCTAssertNil(AggApiError.from(error))
+    }
+  }
+
   // MARK: - Session refresh retry
 
   func test_sessionRefresh_isRetriedWithANewTraceIdEachAttempt() async throws {

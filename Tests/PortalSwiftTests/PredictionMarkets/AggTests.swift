@@ -133,6 +133,16 @@ final class AggTests: XCTestCase {
 
   private static let linkRequired = apiError(409, #"{"error":"This client is not linked to Agg.","id":"AGG_LINK_REQUIRED"}"#)
 
+  /// The failure `PortalAggApi` throws for a 2xx `{"error": ...}` body, built by the real check.
+  private static func errorEnvelope(_ body: String) -> Error {
+    do {
+      try PortalIntegrationResponse.throwIfErrorEnvelope(Data(body.utf8), url: URL(string: "https://api.portalhq.io")!)
+    } catch {
+      return AggRequestError(traceId: "trace-envelope", underlyingError: error)
+    }
+    preconditionFailure("Not an error envelope: \(body)")
+  }
+
   private func quote(status: String = "ok", warnings: Any = NSNull(), error: Any = NSNull()) throws -> AggCreateQuoteResponse {
     try AggResponse(data: Self.decode(Self.patched(AggFixtures.quotePaper, ["quoteId": "q1", "status": status, "warnings": warnings, "error": error])))
   }
@@ -516,6 +526,20 @@ final class AggTests: XCTestCase {
     XCTAssertEqual(progress.steps.first(where: { $0 == .reconnecting }), .reconnecting)
   }
 
+  /// The reconnect keys on the error id, not the status: a refused call did nothing either way.
+  func test_buy_withAutoReconnect_reconnectsOnALinkRequired200ErrorEnvelope() async throws {
+    try stubTrade(states: [("filled", true)])
+    try stubLink()
+    let quote = try quote()
+    let envelope = Self.errorEnvelope(#"{"error":"This client is not linked to Agg.","id":"AGG_LINK_REQUIRED"}"#)
+    let quotes = Results<AggCreateQuoteResponse>([.failure(envelope), .success(quote)])
+    api.createQuoteHandler = { _ in try quotes.next() }
+
+    _ = try await makeAgg().buy(params: buyParams(autoReconnect: true))
+
+    XCTAssertEqual(api.calls, ["createQuote", "createLinkChallenge", "createLink", "createQuote", "createOrder", "getOrder"])
+  }
+
   func test_buy_withoutAutoReconnect_returnsLinkRequired() async throws {
     api.createQuoteHandler = { _ in throw Self.linkRequired }
 
@@ -591,6 +615,27 @@ final class AggTests: XCTestCase {
       XCTAssertEqual(api.callCount("createOrder"), 1, name)
       XCTAssertEqual(api.callCount("getOrder"), 0, name)
     }
+  }
+
+  /// A 2xx error envelope is the Portal API refusing the fill, so it is thrown as is after one
+  /// attempt, not as an unknown outcome (as a body that did not decode would be).
+  func test_buy_aFillRefusedWithA200ErrorEnvelope_isThrownAsIsAfterOneAttempt() async throws {
+    try stubTrade(states: [("filled", true)])
+    let refused = Self.errorEnvelope(#"{"error":"Quote expired","id":"AGG_QUOTE_EXPIRED"}"#)
+    api.createOrderHandler = { _ in throw refused }
+
+    do {
+      _ = try await makeAgg().buy(params: buyParams())
+      XCTFail("Expected the refusal")
+    } catch AggError.orderOutcomeUnknown {
+      XCTFail("An error envelope is a refusal, not an unknown outcome")
+    } catch {
+      XCTAssertEqual((error as? AggRequestError)?.traceId, "trace-envelope")
+      XCTAssertEqual(AggApiError.from(error)?.status, 200)
+      XCTAssertEqual(AggApiError.from(error)?.id, "AGG_QUOTE_EXPIRED")
+    }
+    XCTAssertEqual(api.callCount("createOrder"), 1)
+    XCTAssertEqual(api.callCount("getOrder"), 0)
   }
 
   /// A rate limit refused the fill before Agg acted on it, so it is not an unknown outcome; like

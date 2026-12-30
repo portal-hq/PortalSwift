@@ -514,6 +514,44 @@ final class PortalMeldApiTests: XCTestCase {
     }
   }
 
+  // MARK: - 2xx error envelopes
+
+  private static let envelope =
+    #"{"error":"Meld is not enabled for this environment.","id":"MELD_NOT_ENABLED","details":{"meldCustomerId":"meld-customer-1"}}"#
+
+  func test_a200ErrorEnvelope_isThrownWithStatus200_onReadsAndWrites() async {
+    let calls: [(name: String, call: (PortalMeldApi) async throws -> Void)] = [
+      ("GET", { _ = try await $0.searchCustomer() }),
+      ("POST", { _ = try await $0.createCustomer() })
+    ]
+    for (name, call) in calls {
+      spy.returnData = Data(Self.envelope.utf8)
+
+      do {
+        try await call(api)
+        XCTFail("Expected the envelope to fail the \(name)")
+      } catch {
+        XCTAssertEqual(error as? PortalRequestsError, .clientError("200 - \(Self.envelope)", url: "\(base)/customers"), name)
+        XCTAssertEqual(
+          MeldApiError.from(error),
+          MeldApiError(status: 200, id: "MELD_NOT_ENABLED", message: "Meld is not enabled for this environment.", meldCustomerId: "meld-customer-1"),
+          name
+        )
+      }
+    }
+  }
+
+  func test_getNetworkPartnerCountryDefaults_a200ErrorEnvelope_failsInsteadOfReturningNoDefaults() async {
+    spy.returnData = Data(#"{"error":"Meld is unavailable."}"#.utf8)
+
+    do {
+      let response = try await api.getNetworkPartnerCountryDefaults(countryCode: "US", category: .cryptoOnramp)
+      XCTFail("Expected the envelope to fail, got \(response)")
+    } catch {
+      XCTAssertEqual(MeldApiError.from(error), MeldApiError(status: 200, message: "Meld is unavailable."))
+    }
+  }
+
   // MARK: - Overloads
 
   func test_overloads_sendNoFilters() async throws {
