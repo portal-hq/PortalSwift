@@ -10,35 +10,44 @@ import XCTest
 
 @MainActor
 final class SDKOptionsTests: XCTestCase {
-  private let on = ["[Portal] Signing with presignature", "using the API MPC Enclave flow"]
+  private let on = ["Signing with presignature for personal_sign", "using the API MPC Enclave flow", "Signing with the Enclave MPC API"]
   private let off = ["Using normal sign", "using the binary MPC flow"]
 
-  private func check(presignatures: Bool, preGenerated: Bool, level: LogLevel = .debug, _ lines: [String]) async throws -> RunRecord {
+  private func check(_ isOn: Bool, level: LogLevel = .debug, _ lines: [String]) async throws -> RunRecord {
     var options = AppOptions()
-    options.usePresignatures = presignatures
-    options.usePreGeneratedWallet = preGenerated
+    options.useEnclave = isOn
+    options.usePresignatures = isOn
+    options.usePreGeneratedWallet = isOn
     options.logLevel = level
     return try await run(SDKOptionsInUse(options: { [options] in options }, lines: { lines }))
   }
 
-  func testTheLogProvesBothOptions() async throws {
-    let allOn = try await check(presignatures: true, preGenerated: true, on)
+  func testTheLogProvesEveryOption() async throws {
+    let allOn = try await check(true, on)
     XCTAssertEqual(allOn.outcome, .passed, allOn.reason?.hidden ?? "")
-    let allOff = try await check(presignatures: false, preGenerated: false, off)
+    let allOff = try await check(false, off)
     XCTAssertEqual(allOff.outcome, .passed, allOff.reason?.hidden ?? "")
   }
 
   /// Signing works without presignatures too, so nothing else would show that the option did nothing.
   func testAnOptionThatDidNothingFails() async throws {
-    let record = try await check(presignatures: true, preGenerated: true, [off[0], on[1]])
+    for (lines, name) in [([off[0], on[1], on[2]], "Presignatures: on"), ([on[0], on[1]], "Enclave MPC: on")] {
+      let record = try await check(true, lines)
+      XCTAssertEqual(record.outcome, .failed, name)
+      XCTAssertEqual(record.checks.filter { !$0.passed }.map(\.name), [name])
+    }
+  }
+
+  func testAnOptionThatCannotBeTurnedOffFails() async throws {
+    let record = try await check(false, off + [on[2]])
     XCTAssertEqual(record.outcome, .failed)
-    XCTAssertEqual(record.checks.filter { !$0.passed }.map(\.name), ["Presignatures: on"])
+    XCTAssertEqual(record.checks.filter { !$0.passed }.map(\.name), ["Enclave MPC: off"])
   }
 
   func testWithoutTheLinesThereIsNothingToCheck() async throws {
-    let nothingLogged = try await check(presignatures: true, preGenerated: true, [])
+    let nothingLogged = try await check(true, [])
     XCTAssertEqual(nothingLogged.outcome, .notRun)
-    let noDebugLines = try await check(presignatures: true, preGenerated: true, level: .info, on)
+    let noDebugLines = try await check(true, level: .info, on)
     XCTAssertEqual(noDebugLines.outcome, .failed)
   }
 

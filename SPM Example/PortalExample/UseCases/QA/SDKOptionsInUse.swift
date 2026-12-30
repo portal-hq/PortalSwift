@@ -27,11 +27,14 @@ struct SDKOptionsInUse: UseCase {
     }
     let presignatures = try isOn(whenLogged: "Signing with presignature", notWhenLogged: "Using normal sign", "presignatures")
     let preGenerated = try isOn(whenLogged: "using the API MPC Enclave flow", notWhenLogged: "using the binary MPC flow", "preGeneratedWallet")
+    // The SDK has no line for "off". The lines above show that it signed, so without this one it was off.
+    let enclave = lines.contains { $0.contains("Signing with the Enclave MPC API") }
     return UseCaseOutput(
-      Report(presignatures: presignatures, preGeneratedWallet: preGenerated, enclave: "The SDK doesn't log it"),
+      Report(presignatures: presignatures, preGeneratedWallet: preGenerated, enclave: enclave),
       extraChecks: [
         check("Presignatures", presignatures, wanted: options.usePresignatures),
-        check("Pre-generated wallet", preGenerated, wanted: options.usePreGeneratedWallet)
+        check("Pre-generated wallet", preGenerated, wanted: options.usePreGeneratedWallet),
+        check("Enclave MPC", enclave, wanted: options.useEnclave)
       ]
     )
   }
@@ -43,7 +46,7 @@ struct SDKOptionsInUse: UseCase {
   private struct Report {
     let presignatures: Bool
     let preGeneratedWallet: Bool
-    let enclave: String
+    let enclave: Bool
   }
 }
 

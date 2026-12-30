@@ -1,5 +1,5 @@
 {
   "presignatures": false,
   "preGeneratedWallet": true,
-  "enclave": "The SDK doesn't log it"
+  "enclave": false
 }
