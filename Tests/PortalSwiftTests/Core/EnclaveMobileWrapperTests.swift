@@ -1127,6 +1127,27 @@ extension EnclaveMobileWrapperTests {
     recordingLogger.assertNoSecret(IdempotencyFixtures.key)
   }
 
+  func test_signRequests_willLogOnce_thatTheEnclaveSigns_andNothingOfTheRequest() async throws {
+    for (name, sign) in try signRequests() {
+      let recorder = RecordingLogger()
+      recordingLogger.uninstall()
+      recorder.install()
+      defer { recorder.uninstall() }
+
+      _ = try await sign(makeWrapper(requests: signingSpy()))
+
+      XCTAssertEqual(recorder.messages, ["[EnclaveMobileWrapper] Signing with the Enclave MPC API"], name)
+      XCTAssertEqual(recorder.entries.first?.level, .debug, name)
+    }
+  }
+
+  func test_MobilePresign_willNotLogThatTheEnclaveSigns() async throws {
+    _ = try await makeWrapper(requests: presigningSpy())
+      .MobilePresign(EnclaveFixtures.token, "host", "share", "", EnclaveFixtures.curve)
+
+    XCTAssertFalse(recordingLogger.contains("Signing with the Enclave MPC API"), "A presignature isn't a signature.")
+  }
+
   func test_signRequests_401_keepTheirResultWithNoError() async throws {
     // A 401's body is discarded by the transport; see `PortalMpcError.isAuthFailure`.
     for (name, sign) in try signRequests() {

@@ -940,6 +940,18 @@ extension PortalMpcSignerTests {
     self.logger.assertNoSecret(token)
   }
 
+  func test_sign_withoutTheEnclave_willNotLogThatTheEnclaveSigns_onEitherPath() async throws {
+    let mobileSpy = MobileSpy()
+    mobileSpy.mobileSignWithPresignatureReturnValue = MpcJSON.error(id: "PRESIG_FAIL")
+    mobileSpy.mobileSignReturnValue = MockConstants.mockSignatureResponse
+
+    try await self.signWithToken(self.makeSigner(binary: mobileSpy, source: self.makePresignatureSource()), token: "tok")
+
+    XCTAssertTrue(self.logger.contains("Signing with presignature"))
+    XCTAssertTrue(self.logger.contains("Using normal sign"))
+    XCTAssertFalse(self.logger.contains("Enclave MPC API"))
+  }
+
   // MARK: PortalMpcError.isAuthFailure
 
   func test_isAuthFailure_willBeTrue_forAuthFailedId() {
