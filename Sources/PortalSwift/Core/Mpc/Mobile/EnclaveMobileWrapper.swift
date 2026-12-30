@@ -32,6 +32,8 @@ class EnclaveMobileWrapper: MPCMobile {
     _ curve: PortalCurve?,
     isRaw: Bool?
   ) async -> String {
+    logSigning()
+
     if isRaw ?? false {
       return await enclaveRawSign(
         token: token,
@@ -51,6 +53,11 @@ class EnclaveMobileWrapper: MPCMobile {
         metadata: metadata
       )
     }
+  }
+
+  /// The only log line that tells a signature made by the Enclave from one made by the MPC binary.
+  private func logSigning() {
+    PortalLogger.shared.debug("[EnclaveMobileWrapper] Signing with the Enclave MPC API")
   }
 
   // Helper function to encode success results
@@ -261,6 +268,8 @@ extension EnclaveMobileWrapper {
     _ curve: PortalCurve?,
     isRaw: Bool?
   ) async -> String {
+    logSigning()
+
     if isRaw ?? false {
       return await enclaveRawSignWithPresignature(
         token: token,
