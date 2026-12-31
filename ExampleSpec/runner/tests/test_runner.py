@@ -300,6 +300,29 @@ class DeviceTests(unittest.TestCase):
         device._saved = lambda file: devices.lines_of(saved[file])
         self.assertEqual([run["startedAt"][8:10] for run in device.runs("2026-01-01T12:00:00.000Z")], ["02", "03"])
 
+    def test_the_files_of_a_release_build_are_read_as_root(self):
+        """Android 6 says that it isn't allowed, and still ends with 0."""
+        asked = []
+
+        def answers(command):
+            asked.append(command[-1])
+            if command[-1].startswith("run-as"):
+                return "run-as: Package 'io.portal.android.app' is not debuggable\r\nno\r\n"
+            return '{"a": 1}\r\n' if command[-1].startswith("cd /data/data/") else ""
+
+        self.assertEqual(self.emulator(answers)._saved("Runs/runs.jsonl"), [{"a": 1}])
+        self.assertIn("root", asked)
+
+    def test_the_files_of_a_debug_build_need_no_root(self):
+        asked = []
+
+        def answers(command):
+            asked.append(command[-1])
+            return "yes\n" if "echo yes" in command[-1] else '{"a": 1}\n'
+
+        self.assertEqual(self.emulator(answers)._saved("Runs/runs.jsonl"), [{"a": 1}])
+        self.assertNotIn("root", asked)
+
     def test_a_crash_of_another_app_is_not_copied(self):
         with tempfile.TemporaryDirectory() as folder:
             self.emulator(lambda _: "FATAL EXCEPTION in com.other").copy_crash_reports(0, Path(folder))

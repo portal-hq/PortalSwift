@@ -202,9 +202,9 @@ class AndroidEmulator(Device):
         """Android lets nobody read the files of a release build, so that one needs an emulator that
         gives root access. The images with Google APIs do."""
         find = f"if [ -f files/{file} ]; then cat files/{file}; fi"
-        own = subprocess.run([adb(), "-s", self.id, "shell", f"run-as {self.app_id} sh -c '{find}'"], capture_output=True, text=True)
-        if own.returncode == 0:
-            return lines_of(own.stdout)
+        # It has to say so in words: before Android 7, a command that failed ends with 0 too.
+        if "yes" in self._shell(f"run-as {self.app_id} true && echo yes || echo no").split():
+            return lines_of(self._shell(f"run-as {self.app_id} sh -c '{find}'"))
         output_of(adb(), "-s", self.id, "root")
         output_of(adb(), "-s", self.id, "wait-for-device")
         return lines_of(self._shell(f"cd /data/data/{self.app_id} && {find}"))
