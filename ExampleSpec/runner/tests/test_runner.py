@@ -300,6 +300,10 @@ class DeviceTests(unittest.TestCase):
         device._saved = lambda file: devices.lines_of(saved[file])
         self.assertEqual([run["startedAt"][8:10] for run in device.runs("2026-01-01T12:00:00.000Z")], ["02", "03"])
 
+    def test_maestro_needs_android_7(self):
+        for version, runs in (("23\r\n", False), ("24\n", True), ("36\n", True)):
+            self.assertEqual(self.emulator(lambda _, version=version: version).runs_maestro, runs)
+
     def test_the_files_of_a_release_build_are_read_as_root(self):
         """Android 6 says that it isn't allowed, and still ends with 0."""
         asked = []
@@ -322,6 +326,15 @@ class DeviceTests(unittest.TestCase):
 
         self.assertEqual(self.emulator(answers)._saved("Runs/runs.jsonl"), [{"a": 1}])
         self.assertNotIn("root", asked)
+
+    def test_an_element_is_tapped_in_its_middle(self):
+        page = '<node resource-id="" bounds="[0,0][9,9]"/><node index="0" resource-id="sanity.start" class="b" bounds="[42,1764][1038,1794]"/>'
+        self.assertEqual(self.emulator(lambda _: page).on_screen(), {"sanity.start": (540, 1779)})
+
+    def test_an_app_that_did_not_open_is_an_error(self):
+        device = self.emulator(lambda command: "Error: Activity class {x} does not exist." if "am start" in command[-1] else "")
+        with self.assertRaisesRegex(devices.DeviceError, "does not exist"):
+            device.open({"pe.open": "sanity"})
 
     def test_a_crash_of_another_app_is_not_copied(self):
         with tempfile.TemporaryDirectory() as folder:

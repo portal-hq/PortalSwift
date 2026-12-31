@@ -29,6 +29,7 @@ python3 sanity.py --platform ios --suite full --only send backup.password.backup
 - It builds the app first, with the SDK source of this repository. `--app <path>` takes an app that is already built, so make sure that it isn't older than the change you want to test.
 - `--only` takes use cases, groups and journeys, separated by spaces. Most journeys, like `J3`, need `--suite full`. The runner adds what a new user needs first, like `wallet.create`, and counts it in the result.
 - `--backup-mode self` tests a client that keeps its own backups. Noah and Meld need it on staging.
+- Maestro can't drive Android 6, so on `clean-android-6` only the whole Smoke suite runs, from the app's own Sanity screen. Its report has no pictures.
 - `sanity.py doctor` says what is missing when a run can't start. It takes about 3 minutes, because it installs the app and signs in the long-lived users.
 - `sanity.py lifecycle` tests updates and reinstalls. `sanity.py release` runs everything before a release, on production. A part of it waits for a person, so ask them to run it in their own terminal.
 - `--help` has the rest.

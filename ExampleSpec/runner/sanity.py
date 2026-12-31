@@ -30,7 +30,8 @@ and config.json says what the run was started with. Sensitive values are left ou
 run. Set SANITY_PASSWORD to choose it, for example to look at a wallet again later.
 
 It needs Maestro (https://docs.maestro.dev), the simulator or emulator, and a network that the demo
-backend accepts. Ends with 0 only if every case passed.
+backend accepts. Maestro can't drive Android 6. Smoke runs there from the app's own Sanity screen.
+Ends with 0 only if every case passed.
 """
 
 import argparse
@@ -49,6 +50,7 @@ import pairs
 import person
 import releases
 import report
+import sanity_screen
 import treasury
 from app_session import SIGN_IN, SIGN_UP, SKIP_SIGN_IN, START, AppSession, now, on_or_off
 from devices import DEVICES, OWN_PLATFORM, REPO, DeviceError, find_device
@@ -257,12 +259,16 @@ def run_suite(options):
     spec, began, started = Spec(), time.time(), now()
     password = os.environ.get("SANITY_PASSWORD") or secrets.token_urlsafe(16)
     device = find_device(options)
+    if not device.runs_maestro:
+        sanity_screen.refuse_the_rest(options, device)
     folder = new_folder(device, options.suite)
     print(f"Installing the app on {device.name}" if options.app else f"Building the app for {device.name}", flush=True)
     device.prepare(options)
     parts, money = spec.parts(options.suite, options.platform, options.only), []
     if options.suite == "mainnet":
         cases, money = mainnet.run(parts, spec, device, options, folder)
+    elif not device.runs_maestro:
+        cases = sanity_screen.run(parts, device, options)
     else:
         cases = run_parts(parts, lambda part: run_part(part, spec, device, options, password, folder))
     write_report(folder, options.suite, cases, device, options, began, started, money)

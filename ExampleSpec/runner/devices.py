@@ -3,6 +3,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -29,6 +30,9 @@ def output_of(*command):
 
 class Device:
     """What the runner needs from a device. `_saved` reads a file of the app, one value on each line."""
+
+    # Without it, sanity_screen.py starts what the app can run by itself.
+    runs_maestro = True
 
     def prepare(self, options):
         """Installs the app that the options name, or builds it first."""
@@ -123,6 +127,7 @@ class AndroidEmulator(Device):
     platform = "android"
     system = "Android"
     app_id = "io.portal.android.app"
+    main_page = "io.portal.android.example.MainActivity"
     keeps_keys = False
 
     def __init__(self, name):
@@ -172,6 +177,37 @@ class AndroidEmulator(Device):
 
     def close(self):
         self._shell(f"am force-stop {self.app_id}")
+
+    @property
+    def runs_maestro(self):
+        """The helper app that Maestro installs needs Android 7."""
+        return int(self._shell("getprop ro.build.version.sdk")) >= 24
+
+    def open(self, launch_options):
+        """Starts the app again, because one that is open already doesn't read them."""
+        self.close()
+        extras = " ".join(f"--es {name} {value}" for name, value in launch_options.items())
+        answer = self._shell(f"am start -W -n {self.app_id}/{self.main_page} {extras}")
+        if "Status: ok" not in answer:
+            raise DeviceError(f"The app didn't open: {answer.strip()[-300:]}")
+
+    def is_open(self):
+        return self.app_id in self._shell("ps")
+
+    def on_screen(self):
+        """The middle of each element by its ID, without Maestro. Empty while the page moves, so ask again."""
+        file = "/data/local/tmp/screen.xml"
+        # A screen that is asleep shows nothing, and a dump that fails would leave the one before it.
+        page = self._shell(f"input keyevent KEYCODE_WAKEUP; rm -f {file}; uiautomator dump {file} >/dev/null 2>&1; if [ -f {file} ]; then cat {file}; fi")
+        found = re.findall(r'resource-id="([^"]+)"[^>]*? bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', page)
+        return {id: ((int(left) + int(right)) // 2, (int(top) + int(bottom)) // 2) for id, left, top, right, bottom in found}
+
+    def tap(self, point):
+        self._shell(f"input tap {point[0]} {point[1]}")
+
+    def swipe(self, start, end):
+        """Slowly, so the page stops where the finger does."""
+        self._shell(f"input swipe {start[0]} {start[1]} {end[0]} {end[1]} 800")
 
     def back_up_data(self):
         """Android's own backup, as it goes to Google Drive on a phone. Here it stays on the device."""
