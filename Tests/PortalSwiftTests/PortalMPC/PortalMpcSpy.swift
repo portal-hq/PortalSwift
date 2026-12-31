@@ -96,10 +96,15 @@ class PortalMpcSpy: PortalMpcProtocol {
   var recoverWithCompletionBackupConfigsParam: PortalSwift.BackupConfigs?
   var recoverWithCompletionProgressCallbackParam: ((PortalSwift.MpcStatus) -> Void)?
 
+  var backupReturnValue: PortalSwift.PortalMpcBackupResponse?
+
   func backup(_ method: PortalSwift.BackupMethods, usingProgressCallback: ((PortalSwift.MpcStatus) -> Void)?) async throws -> PortalSwift.PortalMpcBackupResponse {
     backupCallsCount += 1
     backupMethodParam = method
     backupUsingProgressCallbackParam = usingProgressCallback
+    if let backupReturnValue {
+      return backupReturnValue
+    }
     return PortalMpcBackupResponse(
       cipherText: MockConstants.mockCiphertext,
       shareIds: [MockConstants.mockMpcShareId, MockConstants.mockMpcShareId],
@@ -185,6 +190,13 @@ class PortalMpcSpy: PortalMpcProtocol {
   func setPassword(_ value: String) throws {
     setPasswordCallsCount += 1
     setPasswordParam = value
+  }
+
+  var setPasskeyPrfUserCallsCount = 0
+  var setPasskeyPrfUserParam: PortalSwift.PasskeyPrfUser?
+  func setPasskeyPrfUser(_ user: PortalSwift.PasskeyPrfUser?) throws {
+    setPasskeyPrfUserCallsCount += 1
+    setPasskeyPrfUserParam = user
   }
 
   func backup(method: PortalSwift.BackupMethods.RawValue, backupConfigs: PortalSwift.BackupConfigs?, completion _: @escaping (PortalSwift.Result<String>) -> Void, progress: ((PortalSwift.MpcStatus) -> Void)?) {

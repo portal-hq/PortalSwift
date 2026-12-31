@@ -13,6 +13,7 @@ class PortalApiMock: PortalApiProtocol {
   var yieldxyz: PortalSwift.PortalYieldXyzApiProtocol
   var yieldxyzPerps: PortalSwift.PortalYieldXyzPerpsApiProtocol
   var yieldxyzBorrow: PortalSwift.PortalYieldXyzBorrowApiProtocol
+  var agg: PortalSwift.PortalAggApiProtocol
   var lifi: PortalSwift.PortalLifiTradingApiProtocol
   var zeroX: PortalSwift.PortalZeroXTradingApiProtocol
   var hypernative: PortalSwift.PortalHypernativeApiProtocol
@@ -20,6 +21,7 @@ class PortalApiMock: PortalApiProtocol {
   var delegations: PortalSwift.PortalDelegationsApiProtocol
   var evmAccountType: PortalSwift.PortalEvmAccountTypeApiProtocol
   var noah: PortalSwift.PortalNoahApiProtocol
+  var meld: PortalSwift.PortalMeldApiProtocol
 
   var client: PortalSwift.ClientResponse?
 
@@ -27,6 +29,7 @@ class PortalApiMock: PortalApiProtocol {
     yieldxyz: PortalSwift.PortalYieldXyzApiProtocol = PortalYieldXyzApiMock(),
     yieldxyzPerps: PortalSwift.PortalYieldXyzPerpsApiProtocol = PortalYieldXyzPerpsApiMock(),
     yieldxyzBorrow: PortalSwift.PortalYieldXyzBorrowApiProtocol = PortalYieldXyzBorrowApiMock(),
+    agg: PortalSwift.PortalAggApiProtocol = PortalAggApiMock(),
     lifi: PortalSwift.PortalLifiTradingApiProtocol = PortalLifiTradingApiMock(),
     zeroX: PortalSwift.PortalZeroXTradingApiProtocol = PortalZeroXTradingApiMock(),
     hypernative: PortalSwift.PortalHypernativeApiProtocol = PortalHypernativeApiMock(),
@@ -34,11 +37,13 @@ class PortalApiMock: PortalApiProtocol {
     delegations: PortalSwift.PortalDelegationsApiProtocol = PortalDelegationsApiMock(),
     evmAccountType: PortalSwift.PortalEvmAccountTypeApiProtocol = PortalEvmAccountTypeApiMock(),
     noah: PortalSwift.PortalNoahApiProtocol = PortalNoahApiMock(),
+    meld: PortalSwift.PortalMeldApiProtocol = PortalMeldApiMock(),
     client: PortalSwift.ClientResponse? = nil
   ) {
     self.yieldxyz = yieldxyz
     self.yieldxyzPerps = yieldxyzPerps
     self.yieldxyzBorrow = yieldxyzBorrow
+    self.agg = agg
     self.lifi = lifi
     self.zeroX = zeroX
     self.hypernative = hypernative
@@ -46,6 +51,7 @@ class PortalApiMock: PortalApiProtocol {
     self.delegations = delegations
     self.evmAccountType = evmAccountType
     self.noah = noah
+    self.meld = meld
     self.client = client
   }
 
@@ -72,7 +78,8 @@ class PortalApiMock: PortalApiProtocol {
   var getClientTraceIdParam: String?
   func getClient(traceId: String?) async throws -> PortalSwift.ClientResponse {
     getClientTraceIdParam = traceId
-    return getClientReturnValue ?? ClientResponse.stub()
+    // A fresh read returns the client the test configured, like the cached one.
+    return getClientReturnValue ?? client ?? ClientResponse.stub()
   }
 
   var getClientCipherTextReturnValue: String?
@@ -170,8 +177,11 @@ class PortalApiMock: PortalApiProtocol {
   var storeClientCipherTextReturnValue: Bool?
   var storeClientCipherTextCallsCount: Int = 0
   var storeClientCipherTextTraceIdParam: String?
-  func storeClientCipherText(_: String, cipherText _: String, traceId: String?) async throws -> Bool {
+  /// The `(backupSharePairId, cipherText)` of every call, in order.
+  var storeClientCipherTextParams: [(backupSharePairId: String, cipherText: String)] = []
+  func storeClientCipherText(_ backupSharePairId: String, cipherText: String, traceId: String?) async throws -> Bool {
     storeClientCipherTextCallsCount += 1
+    storeClientCipherTextParams.append((backupSharePairId, cipherText))
     storeClientCipherTextTraceIdParam = traceId
     return storeClientCipherTextReturnValue ?? false
   }
@@ -332,5 +342,39 @@ class PortalApiMock: PortalApiProtocol {
   func getWalletCapabilities(traceId: String?) async throws -> PortalSwift.WalletCapabilitiesResponse {
     getWalletCapabilitiesTraceIdParam = traceId
     return [:]
+  }
+
+  // MARK: - Passkey PRF
+
+  /// Results returned by successive `getPasskeyPrfCredential` calls; `nil` (no record) once empty.
+  var getPasskeyPrfCredentialResults: [Swift.Result<PasskeyPrfCredential?, Error>] = []
+  var getPasskeyPrfCredentialCallsCount = 0
+  var getPasskeyPrfCredentialTraceIds: [String?] = []
+  func getPasskeyPrfCredential(traceId: String?) async throws -> PasskeyPrfCredential? {
+    getPasskeyPrfCredentialCallsCount += 1
+    getPasskeyPrfCredentialTraceIds.append(traceId)
+    if !getPasskeyPrfCredentialResults.isEmpty {
+      return try getPasskeyPrfCredentialResults.removeFirst().get()
+    }
+    return nil
+  }
+
+  /// Results returned by successive `storePasskeyPrfCredential` calls; echoes the body once empty.
+  var storePasskeyPrfCredentialResults: [Swift.Result<PasskeyPrfCredential, Error>] = []
+  var storePasskeyPrfCredentialParams: [PasskeyPrfCredential] = []
+  var storePasskeyPrfCredentialTraceIds: [String?] = []
+  /// Awaited at the start of every `storePasskeyPrfCredential` call, so a test can hold the call.
+  var storePasskeyPrfCredentialHook: (() async -> Void)?
+  /// Whether the calling task was cancelled when each `storePasskeyPrfCredential` call ran.
+  var storePasskeyPrfCredentialSawCancellation: [Bool] = []
+  func storePasskeyPrfCredential(_ credential: PasskeyPrfCredential, traceId: String?) async throws -> PasskeyPrfCredential {
+    await storePasskeyPrfCredentialHook?()
+    storePasskeyPrfCredentialSawCancellation.append(Task.isCancelled)
+    storePasskeyPrfCredentialParams.append(credential)
+    storePasskeyPrfCredentialTraceIds.append(traceId)
+    if !storePasskeyPrfCredentialResults.isEmpty {
+      return try storePasskeyPrfCredentialResults.removeFirst().get()
+    }
+    return credential
   }
 }

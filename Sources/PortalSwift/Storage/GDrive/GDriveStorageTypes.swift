@@ -26,6 +26,8 @@ struct GDriveFilesListResponse: Codable {
   let kind: String
   let incompleteSearch: Bool
   let files: [GDriveFile]
+  /// Present when more files match than one page holds.
+  var nextPageToken: String? = nil
 }
 
 struct GDriveNoFileFoundError: Error {}
