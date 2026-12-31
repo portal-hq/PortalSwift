@@ -43,6 +43,24 @@ class MockLocalFileStorage: LocalFileStorage {
     return true
   }
 
+  // Labelled backup keys are not stored by the mock.
+  override public func write(_: String, backupSharePairIds _: [String]) async throws -> Bool {
+    return true
+  }
+
+  // Reads the single mock key instead of the key-value store.
+  override public func readFirstMatchingKey(
+    backupSharePairIds _: [String],
+    matches: (String) async throws -> Bool
+  ) async throws -> String? {
+    let key = try await read()
+    return try await matches(key) ? key : nil
+  }
+
+  override public func promoteBackupKey(backupSharePairIds _: [String]) async throws {}
+
+  override public func deleteBackupKeys(backupSharePairIds _: [String]) async throws {}
+
   // Completion write implementation
   override public func write(privateKey _: String, completion: @escaping (Result<Bool>) -> Void) {
     completion(Result(data: true))
