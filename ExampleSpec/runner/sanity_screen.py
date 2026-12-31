@@ -38,8 +38,12 @@ def run(parts, device, options):
     device.open(launch_options(options))
     start(device)
     print(f"{part.title}, by the app itself", flush=True)
-    error = wait_for_the_end(device, limit)
+    error, is_late = wait_for_the_end(device, limit)
     records = device.runs(started)
+    if is_late:
+        device.close()
+        # The app writes each run down as a crash before it starts, and this one is only late.
+        records = [record | {"outcome": "failed", "reason": error} if record["outcome"] == "crashed" else record for record in records]
     if not records:
         reason = device.last_error(started) or error or "The app saved no run"
         return [report.Case(id, part.title, "notRun", reason) for id in ids]
@@ -86,14 +90,13 @@ def wait_for(device, *ids):
 
 
 def wait_for_the_end(device, seconds):
-    """What went wrong, or None if the screen says that everything passed."""
+    """What went wrong, or None if the screen says that everything passed. Then, if it took too long."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         screen = device.on_screen()
         if DONE in screen:
-            return None if PASSED in screen else "The Sanity screen doesn't say that everything passed"
+            return None if PASSED in screen else "The Sanity screen doesn't say that everything passed", False
         if not device.is_open():
-            return "The app closed"
+            return "The app closed", False
         time.sleep(3)
-    device.close()
-    return f"The app didn't finish in {seconds} s"
+    return f"The app didn't finish in {seconds} s", True

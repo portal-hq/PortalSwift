@@ -92,6 +92,12 @@ class SanityScreenTests(unittest.TestCase):
         self.assertIn("didn't finish", cases[2].reason)
         self.device.close.assert_called_once()
 
+    def test_a_case_that_never_ends_is_not_a_crash(self):
+        """The app writes a run down as a crash before it starts, and removes that when the run ends."""
+        cases = self.smoke(SUITES, SUITES, RUNNING, records=self.records(3, last="crashed"))
+        self.assertEqual([case.outcome for case in cases][:4], ["passed", "passed", "failed", "notRun"])
+        self.assertIn("didn't finish", cases[2].reason)
+
     def test_the_app_gets_longer_than_its_own_time_limits(self):
         self.smoke(SUITES, SUITES, RUNNING, records=self.records(2))
         clock = 3 * self.device.is_open.call_count
