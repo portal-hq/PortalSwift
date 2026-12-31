@@ -22,6 +22,8 @@ Possible Types of changes include:
     - Passkey failures throw `PortalPasskeyPrfError`; branch on its `reason`.
 - `backupWalletWithResult(_:usingProgressCallback:)` backs up the wallet and also returns the backup share pair IDs, for apps that store the cipher text themselves.
 - New `MpcError` cases: `backupCompletionNotConfirmed`, `backupSharePairNotActive`, and `unableToDeriveBackupSharePairId`.
+- 0x same-chain swaps in one call.
+    - `portal.trading.zeroX.tradeAsset` fetches a quote, then signs, submits, and waits for on-chain confirmation before resolving. Track progress with the optional `onProgress` callback (`fetching_quote` → `signing` → `submitted` → `confirming` → `confirmed`, or `failed`).
 
 ### Changed
 
