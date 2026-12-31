@@ -150,6 +150,9 @@ public class PortalMpcSigner: PortalSignerProtocol {
   /// - Throws: `PortalIdempotencyError.invalidKey` before anything is signed when `idempotencyKey`
   ///   breaks Portal's rules, checked as `PortalProvider` does. A raw sign's key is dropped unchecked,
   ///   and a key on any other method Portal does not protect is dropped with a warning.
+  ///   `PortalMpcError` when the MPC service returns an error. When a failed presignature attempt
+  ///   is followed by a fallback sign that Portal refuses over its idempotency key, the error keeps
+  ///   the rejection's `id`, and its `message` also says how the presignature attempt ended.
   public func sign(
     _ chainId: String,
     withPayload: PortalSignRequest,
@@ -236,8 +239,12 @@ public class PortalMpcSigner: PortalSignerProtocol {
       let mpcError = PortalMpcError(error)
       if mpcError.isIdempotencyRejection, let presignatureFailure = presignatureFailure {
         // The presignature attempt carried the same key, so it may be what the fallback was
-        // refused over. Surface its failure, which the thrown error no longer carries.
-        self.logger.warn("[PortalMpcSigner] The fallback sign was rejected with \(mpcError.id ?? "unknown") after the presignature attempt failed with \(Self.logDescription(of: presignatureFailure)); that attempt may already have used this idempotency key. Check the transaction's status before retrying with a new key.")
+        // refused over. Name its failure in the thrown error as well as the log, keeping the
+        // rejection's id so callers that match on it behave as before. The attempt failed on this
+        // device but may still have reached Portal, so both end with `unknownOutcomeAdvice`.
+        let presignatureFailureDescription = Self.failureDescription(of: presignatureFailure)
+        self.logger.warn("[PortalMpcSigner] The fallback sign was rejected with \(mpcError.id ?? "unknown") after the presignature attempt ended with \(presignatureFailureDescription); that attempt may already have used this idempotency key. \(Self.unknownOutcomeAdvice)")
+        mpcError.message = "\(mpcError.message ?? "unknown"); an earlier presignature attempt with this key ended with: \(presignatureFailureDescription). \(Self.unknownOutcomeAdvice)"
       }
       throw mpcError
     }
@@ -248,14 +255,37 @@ public class PortalMpcSigner: PortalSignerProtocol {
     return signature
   }
 
+  /// What `sign` tells the caller when a fallback sign is refused over its idempotency key after a
+  /// failed presignature attempt. It has to be safe for every rejection id. After
+  /// `PortalIdempotencyErrorId.requestInProgress` the transaction may not be on-chain yet, so
+  /// advice to check its status and then retry with a new key could send it twice.
+  private static let unknownOutcomeAdvice = "Portal may still be processing the transaction or may already have broadcast it, so not seeing it on-chain yet doesn't mean it wasn't sent. Don't send it again with a new key until its outcome is known."
+
   /// The id and message of a `PortalMpcError`, or the type and description of any other error,
-  /// for a log line. Neither carries the token or the idempotency key.
-  private static func logDescription(of error: Error) -> String {
+  /// for a log line and for the message of the error `sign` throws. Neither carries the token or
+  /// the idempotency key. One trailing period is dropped, because `sign` puts its own punctuation
+  /// after this text.
+  ///
+  /// Cut to `maxFailureDescriptionLength` Unicode scalars, followed by `…`, because the message can
+  /// carry a server's response body, such as a proxy's HTML error page, and this text reaches the
+  /// integrator's error. Android caps the same text at the same length.
+  private static func failureDescription(of error: Error) -> String {
+    let description: String
     if let mpcError = error as? PortalMpcError {
-      return "id=\(mpcError.id ?? "unknown") message=\(mpcError.message ?? "unknown")"
+      description = "id=\(mpcError.id ?? "unknown") message=\(mpcError.message ?? "unknown")"
+    } else {
+      description = "\(type(of: error)): \(error.localizedDescription)"
     }
-    return "\(type(of: error)): \(error.localizedDescription)"
+    let trimmed = description.trimmingCharacters(in: .whitespacesAndNewlines)
+    if trimmed.unicodeScalars.count > self.maxFailureDescriptionLength {
+      return String(String.UnicodeScalarView(trimmed.unicodeScalars.prefix(self.maxFailureDescriptionLength))) + "…"
+    }
+    return trimmed.hasSuffix(".") ? String(trimmed.dropLast()) : trimmed
   }
+
+  /// The most Unicode scalars of a presignature failure's description that `sign` logs and puts in
+  /// the error it throws. The same as Android's `MAX_FAILURE_DESCRIPTION_LENGTH`.
+  static let maxFailureDescriptionLength = 300
 
   private func signWithPresignature(
     _ chainId: String,

@@ -126,11 +126,6 @@ extension PortalTests {
       ]
     )
   }
-
-  func test_createPortalConnectInstance() async throws {
-    let portalConnect = try portal.createPortalConnectInstance()
-    XCTAssertNotNil(portalConnect)
-  }
 }
 
 // MARK: - Create Wallet tests
@@ -315,6 +310,7 @@ extension PortalTests {
   }
 
   @available(iOS 16, *)
+  @MainActor
   func test_setPasskeyAuthenticationAnchor_willCall_mpc_setPasskeyAuthenticationAnchor_onlyOnce() async throws {
     // given
     let portalMpcSpy = PortalMpcSpy()
@@ -350,6 +346,17 @@ extension PortalTests {
 
     // then
     XCTAssertEqual(portalMpcSpy.setPasswordCallsCount, 1)
+  }
+
+  func test_setPasskeyPrfUser_willCall_mpc_setPasskeyPrfUser_onlyOnce() async throws {
+    let portalMpcSpy = PortalMpcSpy()
+    try initPortalWithSpy(portalMpc: portalMpcSpy)
+    let user = PasskeyPrfUser(name: "jane@example.com", displayName: "Jane")
+
+    try portal.setPasskeyPrfUser(user)
+
+    XCTAssertEqual(portalMpcSpy.setPasskeyPrfUserCallsCount, 1)
+    XCTAssertEqual(portalMpcSpy.setPasskeyPrfUserParam, user)
   }
 
   func testBackupWallet() async throws {
@@ -693,9 +700,9 @@ extension PortalTests {
     setToPortal(portalProvider: portalProviderSpy)
 
     // and given
-    portal.on(event: Events.PortalConnectSigningRequested.rawValue, callback: { _ in })
+    portal.on(event: Events.PortalSigningRequested.rawValue, callback: { _ in })
 
-    XCTAssertEqual(portalProviderSpy.onEventParam, Events.PortalConnectSigningRequested.rawValue)
+    XCTAssertEqual(portalProviderSpy.onEventParam, Events.PortalSigningRequested.rawValue)
   }
 
   func test_on_willCall_provider_on_onlyOnce() async throws {
@@ -715,9 +722,9 @@ extension PortalTests {
     setToPortal(portalProvider: portalProviderSpy)
 
     // and given
-    portal.on(event: Events.PortalConnectSigningRequested, callback: { _ in })
+    portal.on(event: Events.PortalSigningRequested, callback: { _ in })
 
-    XCTAssertEqual(portalProviderSpy.onEventParam, Events.PortalConnectSigningRequested.rawValue)
+    XCTAssertEqual(portalProviderSpy.onEventParam, Events.PortalSigningRequested.rawValue)
   }
 
   func test_deprecated_once_willCall_provider_once_onlyOnce() async throws {
@@ -1183,18 +1190,6 @@ extension PortalTests {
 
   // MARK: - Connect Parameter Tests
 
-  func test_requestWithChainIdMethodParams_willPass_nilConnect() async throws {
-    // given
-    let portalProviderSpy = try PortalProviderSpy()
-    setToPortal(portalProvider: portalProviderSpy)
-
-    // when
-    _ = try await portal.request(chainId: "eip155:1", method: .eth_accounts, params: [])
-
-    // then
-    XCTAssertNil(portalProviderSpy.requestOptionsConnectParam)
-  }
-
   // MARK: - Full Integration Tests
 
   func test_requestWithChainIdMethodParams_willPass_allParametersCorrectly() async throws {
@@ -1216,7 +1211,6 @@ extension PortalTests {
     XCTAssertEqual(portalProviderSpy.requestOptionsParamsParam, ["0xabc", "0x123"])
     XCTAssertEqual(portalProviderSpy.requestOptionsOptionsParam?.signatureApprovalMemo, expectedMemo)
     XCTAssertEqual(portalProviderSpy.requestOptionsOptionsParam?.sponsorGas, true)
-    XCTAssertNil(portalProviderSpy.requestOptionsConnectParam)
   }
 
   func test_requestWithChainIdMethodParams_willConvertParamsToAnyCodable() async throws {
@@ -4181,5 +4175,177 @@ extension PortalTests {
       XCTAssertTrue(error.message.contains(MockConstants.mockEip155Address))
       XCTAssertTrue(providerSpy.requestOptionsHistory.isEmpty)
     }
+  }
+}
+
+// MARK: - predictionMarkets property tests
+
+extension PortalTests {
+  private static let aggChallengeMessage = "0x706f7274616c68712e696f2077616e7473"
+
+  /// A Portal whose Agg API answers the link with a challenge for the mock wallet, and whose
+  /// provider is a spy.
+  private func initPortalForAgg() throws -> (PortalAggApiMock, PortalProviderSpy) {
+    let aggApi = PortalAggApiMock()
+    let challenge = AggLinkChallenge(
+      message: "portalhq.io wants you to sign in with your Ethereum account",
+      signParams: [Self.aggChallengeMessage, MockConstants.mockEip155Address],
+      expiresAt: "2026-10-29T13:30:36.281Z"
+    )
+    let link = AggLink(
+      linked: true,
+      aggUserId: "cmu1o0diz0xy609jxo13xrxm2",
+      linkedAddress: MockConstants.mockEip155Address,
+      linkedChainId: Agg.defaultLinkChainId,
+      externalIdLinked: true
+    )
+    aggApi.createLinkChallengeHandler = { _ in AggCreateLinkChallengeResponse(data: challenge) }
+    aggApi.createLinkHandler = { _ in AggCreateLinkResponse(data: link) }
+    try initPortalWithSpy(api: PortalApiMock(agg: aggApi))
+    let providerSpy = try PortalProviderSpy()
+    setToPortal(portalProvider: providerSpy)
+    return (aggApi, providerSpy)
+  }
+
+  func test_predictionMarkets_returnsTheSameAggInstance() {
+    let first = portal.predictionMarkets
+    let second = portal.predictionMarkets
+
+    XCTAssertTrue(first === second)
+    XCTAssertTrue(first.agg is Agg)
+  }
+
+  func test_predictionMarkets_connect_signsTheChallengeWithPersonalSignAndLinksWithTheSignature() async throws {
+    let (aggApi, providerSpy) = try initPortalForAgg()
+    providerSpy.requestOptionsReturnValues[.personal_sign] = "0xsignature"
+    var linkSignature: String?
+    let createLink = aggApi.createLinkHandler
+    aggApi.createLinkHandler = { request in
+      linkSignature = request.signature
+      return try await XCTUnwrap(createLink)(request)
+    }
+
+    _ = try await portal.predictionMarkets.agg.connect()
+
+    let call = try XCTUnwrap(providerSpy.requestOptionsHistory.first)
+    XCTAssertEqual(call.chainId, Agg.defaultLinkChainId)
+    XCTAssertEqual(call.method, .personal_sign)
+    XCTAssertEqual(call.params?.compactMap { $0.value as? String }, [Self.aggChallengeMessage, MockConstants.mockEip155Address])
+    XCTAssertEqual(linkSignature, "0xsignature")
+  }
+
+  func test_predictionMarkets_connect_refusesAChainWithoutAnRpcEndpoint() async throws {
+    let (aggApi, providerSpy) = try initPortalForAgg()
+    providerSpy.getRpcUrlError = PortalProviderError.noRpcUrlFoundForChainId(Agg.defaultLinkChainId)
+
+    do {
+      _ = try await portal.predictionMarkets.agg.connect()
+      XCTFail("Expected error not thrown.")
+    } catch AggError.missingRpcUrl(let chainId) {
+      XCTAssertEqual(chainId, Agg.defaultLinkChainId)
+    }
+    XCTAssertTrue(aggApi.calls.isEmpty)
+    XCTAssertTrue(providerSpy.requestOptionsHistory.isEmpty)
+  }
+
+  func test_predictionMarkets_connect_failsWhenPersonalSignReturnsNoSignature() async throws {
+    let (aggApi, providerSpy) = try initPortalForAgg()
+    providerSpy.requestOptionsReturnValues[.personal_sign] = 42
+
+    do {
+      _ = try await portal.predictionMarkets.agg.connect()
+      XCTFail("Expected error not thrown.")
+    } catch PortalClassError.invalidResponseTypeForRequest {}
+    XCTAssertEqual(aggApi.callCount("createLink"), 0)
+  }
+
+  func test_predictionMarkets_deposit_sendsThroughSendAssetWithTheIdempotencyKey() async throws {
+    let (aggApi, providerSpy) = try initPortalForAgg()
+    let addresses = try JSONDecoder().decode(AggDepositAddresses.self, from: Data(#"""
+    {"ready":true,"evmAddress":"0x44EE540F4663813277Cb6f4ee6A6299D80834ECC","svmAddress":"7Ct6tubhdLFsWmbjQNumjoLSyPM9ENLpkh5mPu9DCwUu",
+     "supportedChains":[{"chainId":"eip155:8453","name":"Base","tokens":[{"symbol":"USDC","address":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","decimals":6}]}]}
+    """#.utf8))
+    aggApi.getDepositAddressesHandler = { AggGetDepositAddressesResponse(data: addresses) }
+    providerSpy.requestOptionsReturnValues[.eth_sendTransaction] = "0xdeposit"
+
+    let result = try await portal.predictionMarkets.agg.deposit(params: AggDepositParams(
+      chainId: "eip155:8453",
+      token: "USDC",
+      amount: "2",
+      idempotencyKey: "agg-deposit-1",
+      addressPoll: AggPollOptions(interval: 0, timeout: 1)
+    ))
+
+    XCTAssertEqual(result.txHash, "0xdeposit")
+    XCTAssertEqual(result.depositAddress, "0x44EE540F4663813277Cb6f4ee6A6299D80834ECC")
+    XCTAssertEqual(result.idempotencyKey, "agg-deposit-1")
+    let call = try XCTUnwrap(providerSpy.requestOptionsHistory.last)
+    XCTAssertEqual(call.method, .eth_sendTransaction)
+    XCTAssertEqual(call.chainId, "eip155:8453")
+    XCTAssertEqual(call.options?.idempotencyKey, "agg-deposit-1")
+  }
+
+  /// A Portal whose Agg deposit addresses are ready, with Base USDC.
+  private func initPortalForAggDeposit() throws -> (PortalAggApiMock, PortalProviderSpy) {
+    let (aggApi, providerSpy) = try initPortalForAgg()
+    let addresses = try JSONDecoder().decode(AggDepositAddresses.self, from: Data(#"""
+    {"ready":true,"evmAddress":"0x44EE540F4663813277Cb6f4ee6A6299D80834ECC","svmAddress":"7Ct6tubhdLFsWmbjQNumjoLSyPM9ENLpkh5mPu9DCwUu",
+     "supportedChains":[{"chainId":"eip155:8453","name":"Base","tokens":[{"symbol":"USDC","address":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","decimals":6}]}]}
+    """#.utf8))
+    aggApi.getDepositAddressesHandler = { AggGetDepositAddressesResponse(data: addresses) }
+    return (aggApi, providerSpy)
+  }
+
+  private func aggDeposit() async throws -> AggDepositResult {
+    try await portal.predictionMarkets.agg.deposit(params: AggDepositParams(
+      chainId: "eip155:8453",
+      token: "USDC",
+      amount: "2",
+      idempotencyKey: "agg-deposit-2",
+      addressPoll: AggPollOptions(interval: 0, timeout: 1)
+    ))
+  }
+
+  func test_predictionMarkets_deposit_onAChainWithoutAnRpcUrl_sendsNothing() async throws {
+    let (aggApi, providerSpy) = try initPortalForAggDeposit()
+    providerSpy.getRpcUrlError = PortalProviderError.noRpcUrlFoundForChainId("eip155:8453")
+
+    do {
+      _ = try await aggDeposit()
+      XCTFail("Expected missingRpcUrl")
+    } catch AggError.missingRpcUrl(let chainId) {
+      XCTAssertEqual(chainId, "eip155:8453")
+    }
+    XCTAssertEqual(providerSpy.getRpcUrlChainIdParam, "eip155:8453")
+    XCTAssertEqual(aggApi.callCount("getDepositAddresses"), 0)
+    XCTAssertTrue(providerSpy.requestOptionsHistory.isEmpty)
+  }
+
+  func test_predictionMarkets_deposit_whoseSendIsCutOff_failsWithOutcomeUnknown() async throws {
+    let (_, providerSpy) = try initPortalForAggDeposit()
+    providerSpy.requestOptionsError = URLError(.networkConnectionLost)
+
+    do {
+      _ = try await aggDeposit()
+      XCTFail("Expected depositOutcomeUnknown")
+    } catch let AggError.depositOutcomeUnknown(idempotencyKey, chainId, depositAddress, token, amount, underlyingError) {
+      XCTAssertEqual(idempotencyKey, "agg-deposit-2")
+      XCTAssertEqual(chainId, "eip155:8453")
+      XCTAssertEqual(depositAddress, "0x44EE540F4663813277Cb6f4ee6A6299D80834ECC")
+      XCTAssertEqual(token.address, "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913")
+      XCTAssertEqual(amount, "2")
+      XCTAssertEqual((underlyingError as? URLError)?.code, .networkConnectionLost)
+    }
+    XCTAssertEqual(providerSpy.requestOptionsHistory.last?.options?.idempotencyKey, "agg-deposit-2")
+  }
+
+  func test_predictionMarkets_deposit_whoseSigningApprovalIsDeclined_failsWithThatError() async throws {
+    let (_, providerSpy) = try initPortalForAggDeposit()
+    providerSpy.requestOptionsError = ProviderSigningError.userDeclinedApproval
+
+    do {
+      _ = try await aggDeposit()
+      XCTFail("Expected userDeclinedApproval")
+    } catch ProviderSigningError.userDeclinedApproval {}
   }
 }

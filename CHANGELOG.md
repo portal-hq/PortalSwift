@@ -16,32 +16,80 @@ Possible Types of changes include:
 
 ### Added
 
-- Yield.xyz Perps: trade perpetual futures on venues such as Hyperliquid with the Portal wallet, through the new `portal.perps.yieldxyz` namespace.
-    - Market data: `getProviders()`, `getProvider(providerId:)`, `getMarkets(params:)`, `getMarket(marketId:)` and `getMarketCandles(marketId:params:)`.
-    - Account data: `getPositions(params:)`, `getOrders(params:)` and `getBalances(params:)`. The account defaults to the wallet's EVM address.
-    - Actions: `createAction(params:)` builds an action (`open`, `close`, `setTpAndSl`, `fund`, `withdraw`, `approveAgent` and more) with its unsigned transactions; `getActions(params:)`, `getAction(actionId:)` and `submitTransaction(params:)` track and submit them.
-    - `executeAction(params:options:)` and `signAndSubmitAction(_:options:)` sign every transaction of an action in order (EIP-712 typed data and on-chain legs), submit it, and track the action to a final status, with progress reported through `onProgress`.
-    - On-chain legs are sent with an idempotency key derived from the transaction, so a resumed action does not broadcast the same leg again while Portal remembers the key (at least 24 hours). A leg broadcast by an earlier attempt can be resumed from its hash with `broadcastHashes`.
-    - History and health: `getActivity(params:)`, `getEvents(params:)`, `getEvent(eventId:)`, `getHealth()` and `getProvidersHealth()`.
-    - `YieldXyzPerpsApiError.from(_:)` reads the Portal error `id` and `details` of a failed request, for example `INTEGRATION_REQUIRES_EOA_CLIENT` or `INTEGRATION_RESPONSE_SCHEMA_DRIFT`.
-    - `Perps(yieldxyz:)` builds the namespace around your own `YieldXyzPerpsProtocol`, for example for a `PortalProtocol` test double.
-    - Perps requires a client without account abstraction, and runs on mainnet only.
-- Arbitrum One (`eip155:42161`) in the default `rpcConfig`, so it is also offered to dApps through Portal Connect. Perps signs its EIP-712 requests through it, and funds and withdraws on it. If you pass your own `rpcConfig`, add `eip155:42161` to use Perps.
-- Yield.xyz Borrow: supply, borrow, repay and withdraw on lending markets such as Morpho Blue and Aave with the Portal wallet, through the new `portal.borrow.yieldxyz` namespace.
-    - Discovery: `getHealth()`, `getIntegrations()`, `getIntegration(integrationId:)`, `getMarkets(params:)` (pass `scope: .all` to list every market) and `getMarket(marketId:)`.
-    - Positions: `getPositions(params:)` and `getLiquidations(params:)`, including health factors and the actions available on each balance.
-    - Actions: `createAction(params:)` builds a lending action (`supply`, `borrow`, `repay`, `withdraw`, `enableCollateral`, `disableCollateral`, `supplyAndBorrow`) with its unsigned transactions and the predicted health factor and LTV; `getActions(params:)`, `getAction(actionId:)`, `stepAction(actionId:)` and `submitTransaction(transactionId:params:)` track, advance and submit it.
-    - `executeAction(params:options:)` and `signAndSubmitAction(_:options:)` sign every transaction of an action in order on its own chain, submit it, wait for Yield.xyz to confirm it, and continue through multi-step actions until the action succeeds, with progress reported through `onProgress`.
-    - Transactions are sent with an idempotency key derived from the transaction, so a resumed action does not broadcast the same transaction again while Portal remembers the key (at least 24 hours). A transaction broadcast by an earlier attempt can be resumed from its hash with `broadcastHashes`, and a later step of a multi-step action from the `action` its `nextStep` progress event reports. To sign a transaction again after a failed send you have checked did not reach the chain, build a new action or set `useIdempotencyKeys` to `false`.
-    - `YieldXyzBorrowApiError.from(_:)` reads the Portal error `id` and `details` of a failed request, for example `INTEGRATION_RESPONSE_SCHEMA_DRIFT`.
-    - `Borrow(yieldxyz:)` builds the namespace around your own `YieldXyzBorrowProtocol`, for example for a `PortalProtocol` test double.
-    - Every chain a transaction is signed on needs an RPC endpoint in `rpcConfig`, unless you pass your own signer in `signAndSendTransaction`.
+- Passkey PRF backup (`BackupMethods.PasskeyPrf`, iOS 18.4+): back up with a secret derived from a passkey, and recover with the same passkey on iOS, React Native, or web.
+    - Register `PasskeyPrfStorage(relyingParty:)` with `portal.registerBackupMethod(.PasskeyPrf, withStorage:)`. The app needs the relying party's domain in its `webcredentials` Associated Domains.
+    - `portal.setPasskeyPrfUser(_:)` names the passkey the first backup creates.
+    - Passkey failures throw `PortalPasskeyPrfError`; branch on its `reason`.
+- `backupWalletWithResult(_:usingProgressCallback:)` backs up the wallet and also returns the backup share pair IDs, for apps that store the cipher text themselves.
+- New `MpcError` cases: `backupCompletionNotConfirmed`, `backupSharePairNotActive`, and `unableToDeriveBackupSharePairId`.
 - 0x same-chain swaps in one call.
     - `portal.trading.zeroX.tradeAsset` fetches a quote, then signs, submits, and waits for on-chain confirmation before resolving. Track progress with the optional `onProgress` callback (`fetching_quote` → `signing` → `submitted` → `confirming` → `confirmed`, or `failed`).
 
 ### Changed
 
-- `PortalProtocol` gains `perps` and `borrow`, and `PortalApiProtocol` gains `yieldxyzPerps` and `yieldxyzBorrow`. If you conform to either protocol yourself, for example in a test double, add the new members.
+- `BackupMethods` gains `PasskeyPrf`. If you switch exhaustively over `BackupMethods`, add it.
+- **Breaking:** `MpcError` has three new cases (see Added), so exhaustive `switch` statements over it need updating.
+- Backup, recovery, and ejection read the client from Portal first, and throw if it can't be read. With Portal-Managed Backups, `backupWallet` can throw `MpcError.backupCompletionNotConfirmed` after Portal stored the cipher text.
+- With Self-Managed Backups, calling a backup's `storageCallback` throws `MpcError.walletModificationAlreadyInProgress` while a wallet is being generated, backed up, recovered, or ejected, or another `storageCallback` is running, as backup and recovery already do.
+- Client Auth: a session saved by this version is not restored after the app is deleted and installed again, so `restoreSession()` returns `nil` and the reinstalled app starts signed out. Sessions saved by earlier versions are kept when the app is updated.
+    - The SDK records the install in Application Support/PortalSwift; deleting that folder signs the user out on the next launch.
+- Ejecting a wallet throws `MpcError.walletModificationAlreadyInProgress` while a wallet is being generated, backed up, or recovered, and those operations throw it while an eject runs.
+- `PasskeyStorageError` gains `noPresentationAnchor`, and `PasskeyAuthError` gains `MissingAttestationObject` and `UnableToEncodeCredential`. If you switch exhaustively over them, add the new cases.
+- `.Passkey` backup, recovery, and eject check the presentation anchor when they start, not when the passkey prompt appears, so set it with `portal.setPasskeyAuthenticationAnchor(_:)` before calling them.
+
+### Removed
+
+- **Breaking:** Portal Connect is removed because its backend (`connect.portalhq.io`) shuts down on 2026-11-30. Apps that use any of the APIs below no longer compile and need to drop those calls.
+    - `PortalConnect` and `Portal.createPortalConnectInstance(webSocketServer:)`.
+    - The `connect:` parameter of `PortalProvider.request(...)`, `updateChain(newChainId:)`, and `setChainId(value:)`, and of the matching `PortalProviderProtocol` requirements. Calls that passed `connect: nil` only need the argument removed.
+    - The Portal Connect events `Events.PortalConnectChainChanged`, `Events.PortalConnectSigningRequested`, `Events.ConnectError`, `Events.PortalDappSessionRequested`, `Events.PortalDappSessionApproved`, and `Events.PortalDappSessionRejected`. A listener registered with one of their raw strings, such as `portal.on(event: "portalConnect_chainChanged")`, still compiles but never fires.
+    - The Portal Connect WebSocket message types (`ConnectData`, `ConnectError`, `SessionRequestData`, and the related types) and their `MockConstants` fixtures.
+- **Breaking:** The Starscream dependency, which only Portal Connect used. Apps that `import Starscream` without declaring it themselves need to add it to their own dependencies.
+
+### Fixed
+
+- `.Passkey` backup, recovery, and eject no longer hang when no presentation anchor is set. They throw `PasskeyStorageError.noPresentationAnchor`, and later wallet operations no longer fail with `MpcError.walletModificationAlreadyInProgress`.
+- With presignatures on, when Portal refuses a send's fallback sign over its idempotency key, the thrown `PortalMpcError` keeps the rejection's `id` and its `message` now also says how the presignature attempt ended, which was previously only logged.
+
+### Improved
+
+- A client with a backup made by a method this SDK version doesn't know yet still loads; that method is reported as `.Unknown`.
+- Running a backup again keeps the previous backup recoverable until the new backup completes, with Google Drive, iCloud, local storage, Passkey, Passkey PRF, Firebase, and Password. With Self-Managed Backups, keep the previous cipher text until `storageCallback` succeeds.
+    - Google Drive and iCloud keep the previous backup's key next to the new one, and recovery reads the key of the active backup.
+    - With Self-Managed Backups, `storageCallback` completes exactly this backup and confirms Portal lists it as the active backup. Calling it again is safe. With Portal-Managed Backups, the backup is complete when `backupWallet` returns, and `storageCallback` returns right away.
+- `.Passkey` backup, recovery, and eject only offer the passkeys Portal has on record for the user, instead of any passkey the device has for the domain. If the device has none of them, no passkey sheet appears and the call fails with `ASAuthorizationError.canceled`, the same error as when the user closes the sheet.
+
+## 8.2.0 - 2026-11-23
+
+### Added
+
+- Yield.xyz Perps: trade perpetual futures on venues such as Hyperliquid through the new `portal.perps.yieldxyz` namespace.
+    - Market and account data, such as `getMarkets(params:)` and `getPositions(params:)`.
+    - `executeAction(params:options:)` creates, signs, and submits an action, such as opening or closing a position, in one call.
+- Arbitrum One (`eip155:42161`) in the default `rpcConfig`.
+- Yield.xyz Borrow: supply, borrow, repay, and withdraw on lending markets such as Morpho Blue and Aave through the new `portal.borrow.yieldxyz` namespace.
+    - Market and position data, such as `getMarkets(params:)` and `getPositions(params:)`.
+    - `executeAction(params:options:)` creates, signs, and submits a lending action in one call.
+- Agg prediction markets: browse and trade prediction markets on venues such as Polymarket, Kalshi, and Limitless through the new `portal.predictionMarkets.agg` namespace.
+    - `connect(chainId:)` links the Portal wallet to an Agg account.
+    - `deposit(params:)`, `buy(params:)`, `sell(params:)`, `placeLimitOrder(params:)`, `redeemAll(params:)`, and `withdraw(params:)` cover the common flows.
+    - Paper mode (`mode: .paper`) for simulated trading.
+- Meld: buy crypto with fiat through Meld's ramp providers, such as Transak, with the new `portal.ramps.meld` namespace.
+    - `getRetailQuote(request:)` compares provider quotes, and `createRetailWidget(request:)` returns Meld's hosted purchase widget.
+- Client Auth: let the user confirm a magic link's email address before signing in.
+    - `portalAuth.parseRedirect(_:)` reads an incoming redirect.
+    - `portalAuth.getMagicLinkDetails(_:)` returns the email the link signs in to, and `portalAuth.confirmMagicLink(_:)` completes the sign-in.
+    - `portalAuth.completeOAuthLogin(_:)` completes a Google or Apple sign-in redirect.
+
+### Changed
+
+- **Breaking:** Completing a Google or Apple sign-in throws the new `PortalAuthError.oauthFlowNotStarted` when the sign-in was not started in this app within the last 15 minutes.
+- **Breaking:** `clearPersistedSession()` also cancels a Google or Apple sign-in in progress.
+- `PortalAuthError` gains `grantRejected` and `oauthFlowNotStarted`, and `PortalProtocol` and `PortalApiProtocol` gain the new namespaces. If you switch exhaustively over `PortalAuthError`, or conform to either protocol yourself, add them.
+
+### Deprecated
+
+- `portalAuth.handleRedirect(_:)`, to be removed in the next major version. Use `parseRedirect(_:)`, then `confirmMagicLink(_:)` or `completeOAuthLogin(_:)`.
 
 ## 8.1.0 - 2026-10-08
 
