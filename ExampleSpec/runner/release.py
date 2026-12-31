@@ -33,14 +33,11 @@ import sanity
 from devices import REPO, DeviceError, find_device
 
 # Besides the newest system. Smoke runs on these too.
-OLDER = {"ios": ["clean-ios-16", "clean-ios-18"], "android": ["clean-android-13"]}
+OLDER = {"ios": ["clean-ios-16", "clean-ios-18"], "android": ["clean-android-6", "clean-android-13"]}
 RESULTS = {0: "Passed", 1: "Failed", 2: "Not run"}
 BY_HAND = {
     "ios": ["Assisted on a real iPhone: open Sanity in the app, run Assisted, and share its report."],
-    "android": [
-        "Assisted on a real phone: open Sanity in the app, run Assisted, and share its report.",
-        "Smoke on Android 6: open Sanity in the app and run Smoke. Maestro needs Android 7.",
-    ],
+    "android": ["Assisted on a real phone: open Sanity in the app, run Assisted, and share its report."],
 }
 
 

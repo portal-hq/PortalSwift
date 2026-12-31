@@ -60,6 +60,9 @@ The names of the simulators and emulators are fixed:
 |---|---|
 | `clean-ios`, `clean-android` | Every suite, and the long-lived users |
 | `clean-ios-lifecycle`, `clean-android-lifecycle` | Lifecycle, which deletes the app. Never sign a long-lived user in there |
+| `clean-ios-16`, `clean-ios-18`, `clean-android-6`, `clean-android-13` | Smoke on older systems, in the release check |
+
+Maestro can't drive Android 6. There the runner starts Smoke on the app's own Sanity screen and reads the result from the app.
 
 Make a simulator with `xcrun simctl create clean-ios-lifecycle 'iPhone 17'`. Make an emulator in Android Studio, with a **Google APIs** image without the Play Store.
 

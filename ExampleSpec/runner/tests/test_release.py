@@ -24,7 +24,7 @@ ADDRESSES = {"eip155": "0xabc"}
 
 
 class ReleaseTests(unittest.TestCase):
-    def check(self, *arguments, doctor=0, codes=None, missing=()):
+    def check(self, *arguments, doctor=0, codes=None, missing=(), platform="ios"):
         """Each suite that ran as (suite, backup mode, only, device), the exit code and the summary."""
         ran = []
 
@@ -45,8 +45,8 @@ class ReleaseTests(unittest.TestCase):
             mock.patch.object(releases, "RELEASES", kept),
             mock.patch("builtins.print"),
         ):
-            code = release.main(["--platform", "ios", *arguments])
-        return ran, code, next(kept.glob("*/ios.md")).read_text()
+            code = release.main(["--platform", platform, *arguments])
+        return ran, code, next(kept.glob(f"*/{platform}.md")).read_text()
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -63,6 +63,12 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("[Report](ios-full/report.md)", text)
         self.assertIn("--sdk 9.0.0", text)
         self.assertIn("real iPhone", text)
+
+    def test_smoke_runs_on_the_oldest_android_too(self):
+        ran, _, text = self.check(platform="android")
+        self.assertEqual([device for suite, *_, device, _ in ran if suite == "smoke"], ["clean-android-6", "clean-android-13"])
+        self.assertIn("| Smoke on clean-android-6 | Passed |", text)
+        self.assertNotIn("Android 6", text.split("## By hand")[1])
 
     def test_real_funds_are_spent_only_when_asked(self):
         self.assertNotIn("mainnet", [suite for suite, *_ in self.check()[0]])
