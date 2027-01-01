@@ -96,6 +96,50 @@ final class PortalMpcEjectOrderTests: XCTestCase {
     XCTAssertEqual(api.ejectableWalletIds, ["secp256k1-wallet", "ed25519-wallet"])
   }
 
+  // MARK: - A backup that isn't the active one leaves the eject permission in place
+
+  func test_eject_whenTheBackupIsNotTheActiveOne_doesNotAskPortalForTheOrganizationShare() async throws {
+    // given: the stored backup never completed
+    gDriveStorage.decryptReturnValue = RecordingStorage.backupShares(secp256k1: "pending-secp256k1", ed25519: "pending-ed25519")
+
+    // when
+    await XCTAssertThrowsAsync(try await self.mpc.eject(.GoogleDrive)) { error in
+      XCTAssertEqual(error as? MpcError, .backupSharePairNotActive("pending-secp256k1, pending-ed25519"))
+    }
+
+    // then
+    XCTAssertEqual(api.prepareEjectCallsCount, 0)
+    XCTAssertEqual(api.ejectableWalletIds, ["secp256k1-wallet", "ed25519-wallet"])
+  }
+
+  func test_eject_whenOnlyTheSolanaPairIsNotActive_doesNotAskPortalForTheOrganizationShare() async throws {
+    // given
+    gDriveStorage.decryptReturnValue = RecordingStorage.backupShares(secp256k1: "secp256k1-gdrive", ed25519: "pending-ed25519")
+
+    // when
+    await XCTAssertThrowsAsync(try await self.mpc.eject(.GoogleDrive)) { error in
+      XCTAssertEqual(error as? MpcError, .backupSharePairNotActive("pending-ed25519"))
+    }
+
+    // then
+    XCTAssertEqual(api.prepareEjectCallsCount, 0)
+    XCTAssertEqual(api.ejectableWalletIds, ["secp256k1-wallet", "ed25519-wallet"])
+  }
+
+  // MARK: - A wallet the custodian didn't enable
+
+  func test_eject_whenOnlyTheEthereumWalletIsEjectable_ejectsOnlyTheEthereumWallet() async throws {
+    // given
+    api.ejectableWalletIds = ["secp256k1-wallet"]
+
+    // when
+    let privateKeys = try await mpc.eject(.GoogleDrive)
+
+    // then
+    XCTAssertNotNil(privateKeys[.eip155])
+    XCTAssertNil(privateKeys[.solana])
+  }
+
   // MARK: - Falling back to another backup method
 
   func test_eject_afterAFailedPasskeyRead_canRetryWithGoogleDrive_withoutTheCustodianEnablingEjectAgain() async throws {
@@ -176,7 +220,7 @@ private final class EjectEvents {
 /// refuses, the way the server clears the wallet's eject permission when it returns the share.
 private final class PermissionConsumingApi: PortalApiMock {
   private let events: EjectEvents
-  private(set) var ejectableWalletIds: Set<String> = ["secp256k1-wallet", "ed25519-wallet"]
+  var ejectableWalletIds: Set<String> = ["secp256k1-wallet", "ed25519-wallet"]
 
   init(events: EjectEvents) {
     self.events = events
