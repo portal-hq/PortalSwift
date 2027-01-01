@@ -34,6 +34,7 @@ final class PortalMpcEjectOrderTests: XCTestCase {
       keychain: keychain,
       mobile: MockMobileWrapper()
     )
+    mpc.backupCompletionReadBackDelays = [0]
     mpc.registerBackupMethod(.Passkey, withStorage: passkeyStorage)
     mpc.registerBackupMethod(.GoogleDrive, withStorage: gDriveStorage)
   }
@@ -202,7 +203,7 @@ private final class PermissionConsumingApi: PortalApiMock {
   }
 }
 
-/// A backup storage that records its reads and decrypts.
+/// A backup storage that records its reads and decrypts. Its backup is the active one of `name`.
 private final class RecordingStorage: PortalStorageMock {
   private let name: String
   private let events: EjectEvents
@@ -211,7 +212,17 @@ private final class RecordingStorage: PortalStorageMock {
     self.name = name
     self.events = events
     super.init()
-    self.decryptReturnValue = UnitTestMockConstants.decodedShare
+    self.decryptReturnValue = Self.backupShares(secp256k1: "secp256k1-\(name)", ed25519: "ed25519-\(name)")
+  }
+
+  /// Decrypted backup shares that name these backup share pairs.
+  static func backupShares(secp256k1: String, ed25519: String) -> String {
+    """
+    {
+      "SECP256K1": { "id": "\(secp256k1)", "share": { "backupSharePairId": "\(secp256k1)" } },
+      "ED25519": { "id": "\(ed25519)", "share": { "backupSharePairId": "\(ed25519)" } }
+    }
+    """
   }
 
   override func read() async throws -> String {

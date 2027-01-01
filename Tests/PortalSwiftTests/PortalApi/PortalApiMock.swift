@@ -78,7 +78,8 @@ class PortalApiMock: PortalApiProtocol {
   var getClientTraceIdParam: String?
   func getClient(traceId: String?) async throws -> PortalSwift.ClientResponse {
     getClientTraceIdParam = traceId
-    return getClientReturnValue ?? ClientResponse.stub()
+    // A fresh read returns the client the test configured, like the cached one.
+    return getClientReturnValue ?? client ?? ClientResponse.stub()
   }
 
   var getClientCipherTextReturnValue: String?
