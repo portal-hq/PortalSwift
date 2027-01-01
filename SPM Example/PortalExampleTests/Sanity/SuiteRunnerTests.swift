@@ -16,6 +16,7 @@ final class SuiteRunnerTests: XCTestCase {
   private let session = FakeSuiteSession()
   private let history = SuiteHistory(folder: .temporaryDirectory.appendingPathComponent(UUID().uuidString))
   private var config = ConfigSnapshot.sample
+  private let log = FakeLog()
 
   /// Each one is a new launch of the app.
   private func suites() throws -> SuiteRunner {
@@ -23,7 +24,7 @@ final class SuiteRunnerTests: XCTestCase {
     session.appState = appState
     return SuiteRunner(
       catalog: spec.catalog, runner: runner, session: session, appState: appState, history: history,
-      inputs: { try spec.defaultInputs(for: $0, environment: .staging) }, config: { [unowned self] in config }, log: FakeLog()
+      inputs: { try spec.defaultInputs(for: $0, environment: .staging) }, config: { [unowned self] in config }, log: log
     )
   }
 
@@ -121,6 +122,34 @@ final class SuiteRunnerTests: XCTestCase {
     XCTAssertEqual(run.cases.last?.ending?.reason?.hidden, "Back up with password didn't pass")
     XCTAssertEqual(run.summary, "3 passed, \(notReached) not run, 1 failed")
     XCTAssertEqual(run.tone, .danger)
+  }
+
+  // MARK: - The faucet's money
+
+  func testAUserGivesBackWhatIsLeftAlsoAfterAFailure() async throws {
+    runner.outcomes = ["api.getAssets.evm": .failed]
+    _ = try await smoke()
+    XCTAssertEqual(runner.started.suffix(2), ["api.getAssets.evm", "send.returnFunds"])
+  }
+
+  func testAUserWhoGotNothingGivesNothingBack() async throws {
+    runner.outcomes = ["backup.password.backup": .failed]
+    _ = try await smoke()
+    XCTAssertFalse(runner.started.contains("send.returnFunds"))
+  }
+
+  func testMoneyThatStaysOnlyLeavesAWarning() async throws {
+    runner.outcomes = ["send.returnFunds": .failed]
+    let run = try await smoke()
+    XCTAssertEqual(run.summary, "\(run.cases.count) passed")
+    XCTAssertEqual(log.lines.filter { $0.level == .warn }.count, 1)
+  }
+
+  private func smoke() async throws -> SuiteRun {
+    let suites = try suites()
+    let run = suites.start(.smoke)
+    await finish(suites)
+    return run
   }
 
   /// The options of a journey belong to its user, and the person gets their own back at the end.
@@ -332,7 +361,7 @@ final class SuiteRunnerTests: XCTestCase {
     let suites = try suites()
     suites.goOn(suites.runs[0])
     await finish(suites)
-    XCTAssertEqual(runner.started, suites.runs[0].cases.map(\.entry.id))
+    XCTAssertEqual(runner.started, suites.runs[0].cases.map(\.entry.id) + ["send.returnFunds"])
   }
 
   func testTheCaseThatTheAppDidNotSurviveIsACrash() throws {

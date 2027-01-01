@@ -144,6 +144,16 @@ final class SuiteRunner: ObservableObject {
       if ending.outcome != .passed, blocker == nil, part.isNeededByTheRest(entry) { blocker = "\(entry.title) didn't pass" }
       save(run)
     }
+    let gotMoney = cases.contains { CatalogEntry.fromFaucet.contains(run.cases[$0].entry.id) && run.cases[$0].ending?.runID != nil }
+    if gotMoney { await returnFunds(of: part) }
+  }
+
+  /// Everybody shares the faucet, so a user who is done gives back what is left, also after a failure.
+  /// This isn't a case of the suite and never changes how it ended.
+  private func returnFunds(of part: SuitePart) async {
+    guard let entry = catalog.entry(CatalogEntry.returnFunds), let record = try? await perform(entry, password: "", typed: [:]),
+          record.outcome != .passed else { return }
+    log.write(.warn, .app, "Returning the test funds of \(part.title) didn't pass. \(record.reason?.hidden ?? "")")
   }
 
   /// The app can have closed in a use case that the rest of its part needs. That rest doesn't run any

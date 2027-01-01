@@ -76,6 +76,9 @@ extension CatalogEntry {
   static let fundWallet = "send.fundWallet"
   /// What every new user does first.
   static let setUp: Set = [createWallet, fundWallet]
+  /// What asks the faucet for money, and what gives the rest of it back.
+  static let fromFaucet: Set = [fundWallet, "yield.fundWallet", "send.receiveTestnet"]
+  static let returnFunds = "send.returnFunds"
 
   /// The prepared test user it needs.
   var role: String? {
