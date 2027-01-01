@@ -48,6 +48,7 @@ Possible Types of changes include:
 
 - `.Passkey` backup, recovery, and eject no longer hang when no presentation anchor is set. They throw `PasskeyStorageError.noPresentationAnchor`, and later wallet operations no longer fail with `MpcError.walletModificationAlreadyInProgress`.
 - With presignatures on, when Portal refuses a send's fallback sign over its idempotency key, the thrown `PortalMpcError` keeps the rejection's `id` and its `message` now also says how the presignature attempt ended, which was previously only logged.
+- Eject reads and decrypts the backup before it fetches the organization share, so a failed backup read (no passkey on the device, a dismissed prompt, a wrong password, a Drive error) no longer uses up the custodian's eject permission, and the app can retry with another backup method. A wallet that is not ejectable now fails after the backup prompt instead of before it.
 
 ### Improved
 

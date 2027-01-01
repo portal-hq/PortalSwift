@@ -825,6 +825,40 @@ public class PortalMpc: PortalMpcProtocol {
     let backupWithPortal = client.environment?.backupWithPortalEnabled ?? false
     if backupWithPortal {
       cipherText = try await self.api?.getClientCipherText(backupSharePairId, traceId: traceId)
+    }
+
+    // Always enforce Ethereum values are present
+    guard let cipherText else {
+      throw MpcError.noBackupCipherTextFound
+    }
+    // An organization share the app passed in is checked here, before the backup prompt, as before.
+    if !backupWithPortal, organizationShare == nil {
+      throw MpcError.noOrganizationShareFound("No organization share found for Ethereum wallet.")
+    }
+
+    // Read and decrypt the backup before asking Portal for the organization share. `prepareEject`
+    // uses up the custodian's eject permission when it returns the share, so a read that failed
+    // after it (no passkey on this device, a dismissed prompt, a wrong password, a Drive error)
+    // would leave the user unable to retry with another backup method until the custodian enabled
+    // eject again.
+    //
+    // The same goes for a backup that isn't the active one, so its pairs are checked here too.
+    // Whether Portal returns an ED25519 organization share isn't known yet, so that pair is
+    // checked whenever there is one to ask for.
+    let mayEjectEd25519 = Ed25519WalletId != nil || organizationShareEd25519 != nil
+    let decryptedString = try await self.decryptBackupShares(
+      cipherText,
+      method: method,
+      storage: storage,
+      client: client,
+      purpose: .eject(curves: mayEjectEd25519 ? [.SECP256K1, .ED25519] : [.SECP256K1]),
+      traceId: traceId
+    )
+
+    // Use the new formatShares function
+    let formattedShares = try await formatShares(sharesJSONString: decryptedString)
+
+    if backupWithPortal {
       organizationShare = try await self.api?.prepareEject(SECP256K1WalletId, method, traceId: traceId)
 
       // Conditionally prepare eject for Solana wallets
@@ -833,26 +867,9 @@ public class PortalMpc: PortalMpcProtocol {
       }
     }
 
-    // Always enforce Ethereum values are present
-    guard let cipherText else {
-      throw MpcError.noBackupCipherTextFound
-    }
     guard let organizationShare else {
       throw MpcError.noOrganizationShareFound("No organization share found for Ethereum wallet.")
     }
-
-    let decryptedString = try await self.decryptBackupShares(
-      cipherText,
-      method: method,
-      storage: storage,
-      client: client,
-      // The ED25519 share is ejected only with an organization share for it.
-      purpose: .eject(curves: organizationShareEd25519 == nil ? [.SECP256K1] : [.SECP256K1, .ED25519]),
-      traceId: traceId
-    )
-
-    // Use the new formatShares function
-    let formattedShares = try await formatShares(sharesJSONString: decryptedString)
 
     var privateKeys: [PortalNamespace: String] = [:]
 
