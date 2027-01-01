@@ -242,6 +242,19 @@ final class UseCaseRunnerTests: XCTestCase {
     XCTAssertEqual(try RunJournal(folder: folder).load().ended.map(\.id), runs.suffix(200).map(\.id))
   }
 
+  /// A phone that loses its power in the middle of a write leaves empty bytes and no line end.
+  func testARunSavedAfterADamagedLineIsKept() throws {
+    let runs = [RunRecord.sample(.passed), .sample(.passed)]
+    try RunJournal(folder: folder).end(runs[0])
+    let file = folder.appendingPathComponent("runs.jsonl")
+    try (Data(contentsOf: file) + Data(count: 1173)).write(to: file)
+
+    let afterRestart = RunJournal(folder: folder)
+    XCTAssertEqual(try afterRestart.load().ended.map(\.id), [runs[0].id])
+    try afterRestart.end(runs[1])
+    XCTAssertEqual(try RunJournal(folder: folder).load().ended.map(\.id), runs.map(\.id))
+  }
+
   func testRunsOfEarlierLaunchesAreStillKnown() async throws {
     let first = try await record(runner { _ in UseCaseOutput([:]) }, .sample())
     let afterRestart = runner { _ in UseCaseOutput([:]) }

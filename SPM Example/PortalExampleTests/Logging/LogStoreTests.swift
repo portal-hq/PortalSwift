@@ -85,14 +85,17 @@ final class LogStoreTests: XCTestCase {
     XCTAssertEqual(try? FileManager.default.contentsOfDirectory(atPath: folder.path), [])
   }
 
-  func testALineThatWasCutOffIsSkipped() async throws {
+  func testALineThatWasCutOffIsSkippedAndTheNextOneIsKept() async throws {
     let store = store()
     store.write(.info, .app, "whole")
     _ = await store.entries()
     let log = folder.appendingPathComponent("log.jsonl")
     try Data((file("log.jsonl") + #"{"id":2,"da"#).utf8).write(to: log)
+    let afterRestart = self.store()
+    afterRestart.write(.info, .app, "next")
+    _ = await afterRestart.entries()
     let entries = await self.store().entries()
-    XCTAssertEqual(entries.map(\.message.hidden), ["whole"])
+    XCTAssertEqual(entries.map(\.message.hidden), ["whole", "next"])
   }
 
   /// This replaces the handler of the app that hosts the tests. No other test needs that one.

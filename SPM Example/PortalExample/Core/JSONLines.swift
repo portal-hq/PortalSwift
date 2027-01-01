@@ -27,10 +27,18 @@ struct JSONLines<Line: Codable> {
       try data.write(to: file)
       return
     }
-    let handle = try FileHandle(forWritingTo: file)
+    let handle = try FileHandle(forUpdating: file)
     defer { try? handle.close() }
-    try handle.seekToEnd()
+    if try endsMidLine(handle) { try handle.write(contentsOf: Data("\n".utf8)) }
     try handle.write(contentsOf: data)
+  }
+
+  /// True after a line that was cut off. The next line would be lost with it. Leaves the handle at the end.
+  private func endsMidLine(_ handle: FileHandle) throws -> Bool {
+    let end = try handle.seekToEnd()
+    guard end > 0 else { return false }
+    try handle.seek(toOffset: end - 1)
+    return try handle.read(upToCount: 1) != Data("\n".utf8)
   }
 
   /// The old lines stay until the new ones are on the disk, so closing the app in the middle loses nothing.
