@@ -1,0 +1,113 @@
+{
+  "accountAddress": "TKhJBwsH7hvegxrUHW4oHT5t1BUDds2UG4",
+  "block": "89277667",
+  "chain": "tron:mainnet",
+  "events": null,
+  "features": null,
+  "gasEstimation": null,
+  "simulation": {
+    "accountAddress": null,
+    "accountSummary": {
+      "assetsDiffs": [
+        {
+          "asset": {
+            "address": "TMacq4TDUw5q8NFBwmbY4RLXvzvG5JTkvi",
+            "chainId": null,
+            "chainName": null,
+            "decimals": 18,
+            "logoUrl": "https://dm8wquhbuh2eq.cloudfront.net/token/0x7F5bd5235a22EBe67ff9c619082601273A0D3B70/tron/sec/42eda673-1365-46ea-a589-39ffc7184e49",
+            "name": "PePe",
+            "symbol": "PePe",
+            "type": "ERC20"
+          },
+          "assetType": "ERC20",
+          "balanceChanges": {
+            "after": {
+              "rawValue": "0x824ab6793b559e286c5aba",
+              "usdPrice": "77698.100302133289404532",
+              "value": "157513177.712725601582602938"
+            },
+            "before": {
+              "rawValue": "0x824bc5862bba7b818c5aba",
+              "usdPrice": "77700.56670213328940468",
+              "value": "157518177.712725601582602938"
+            }
+          },
+          "in": [],
+          "out": [
+            {
+              "rawValue": "0x10f0cf064dd59200000",
+              "summary": "Sending 5000 PePe",
+              "usdPrice": "2.466400000000000148",
+              "value": "5000.0"
+            }
+          ]
+        }
+      ],
+      "exposures": [],
+      "totalUsdDiff": {
+        "in": "0.0",
+        "out": "2.466400000000000148",
+        "total": "-2.466400000000000148"
+      },
+      "totalUsdExposure": {},
+      "traces": [
+        {
+          "asset": {
+            "address": "TMacq4TDUw5q8NFBwmbY4RLXvzvG5JTkvi",
+            "chainId": null,
+            "chainName": null,
+            "decimals": 18,
+            "logoUrl": "https://dm8wquhbuh2eq.cloudfront.net/token/0x7F5bd5235a22EBe67ff9c619082601273A0D3B70/tron/sec/42eda673-1365-46ea-a589-39ffc7184e49",
+            "name": "PePe",
+            "symbol": "PePe",
+            "type": "ERC20"
+          },
+          "diff": {
+            "rawValue": "0x10f0cf064dd59200000",
+            "summary": null,
+            "usdPrice": "2.466400000000000148",
+            "value": "5000.0"
+          },
+          "fromAddress": "TKhJBwsH7hvegxrUHW4oHT5t1BUDds2UG4",
+          "toAddress": "TAEFwcT1FckZMAu9PzSqcZbUxYuMNXyQmD",
+          "traceType": "AssetTrace",
+          "type": "ERC20AssetTrace"
+        }
+      ]
+    },
+    "addressDetails": {
+      "TAEFwcT1FckZMAu9PzSqcZbUxYuMNXyQmD": {
+        "isEoa": true,
+        "nameTag": null
+      },
+      "TKhJBwsH7hvegxrUHW4oHT5t1BUDds2UG4": {
+        "isEoa": false,
+        "nameTag": null
+      },
+      "TMacq4TDUw5q8NFBwmbY4RLXvzvG5JTkvi": {
+        "isEoa": false,
+        "nameTag": "PePe Token"
+      }
+    },
+    "status": "Success"
+  },
+  "validation": {
+    "classification": "known_malicious",
+    "description": "The transaction transfers tokens to a known malicious address",
+    "error": null,
+    "features": [
+      {
+        "address": "TMacq4TDUw5q8NFBwmbY4RLXvzvG5JTkvi",
+        "description": "This contract is verified",
+        "entity": "address",
+        "featureId": "VERIFIED_CONTRACT",
+        "metadata": null,
+        "type": "Benign"
+      }
+    ],
+    "reason": "transfer_farming",
+    "resultType": "Malicious",
+    "status": "Success"
+  }
+}

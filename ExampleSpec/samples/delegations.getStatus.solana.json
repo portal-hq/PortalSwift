@@ -1,0 +1,15 @@
+{
+  "chainId": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+  "token": "USDC",
+  "tokenAddress": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+  "tokenAccount": "6YfgsfkMgeAUHDF4iFmZMu4tcGRF1B15nyQ9t1TSW1dL",
+  "balance": "0.100000",
+  "balanceRaw": "100000",
+  "delegations": [
+    {
+      "address": "J1H58nHSrixTrr379XQog7S93bvptepSX1mBCwQj7mxn",
+      "delegateAmount": "0.020000",
+      "delegateAmountRaw": "20000"
+    }
+  ]
+}

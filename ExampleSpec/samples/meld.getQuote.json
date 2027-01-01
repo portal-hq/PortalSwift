@@ -1,0 +1,15 @@
+{
+  "quotes": [
+    {
+      "transactionType": "CRYPTO_PURCHASE",
+      "sourceAmount": 100,
+      "sourceAmountWithoutFees": 94.01,
+      "destinationAmount": 0.05687742,
+      "totalFee": 5.99,
+      "serviceProvider": "TRANSAK"
+    }
+  ],
+  "message": null,
+  "error": null,
+  "timestamp": null
+}

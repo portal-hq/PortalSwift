@@ -1,0 +1,16 @@
+{
+  "nfts": [
+    {
+      "address": "0x5c1b9caa8492585182ed994633e76d744a876548",
+      "evmChainId": "eip155:143",
+      "accept": false,
+      "chain": "eip155:143"
+    },
+    {
+      "address": "0xc2e0ca5fe0b9abe1b86f3cc0b865448908d20a16",
+      "evmChainId": "eip155:143",
+      "accept": false,
+      "chain": "eip155:143"
+    }
+  ]
+}

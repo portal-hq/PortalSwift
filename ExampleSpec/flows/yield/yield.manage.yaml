@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: yield.manage
+---
+- launchApp:
+    arguments:
+      pe.open: "yield.manage"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.yield.manage.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.yield.manage.run" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.manage.done" }, timeout: 320000 }
+- takeScreenshot: yield.manage
+- extendedWaitUntil: { visible: { id: "usecase.yield.manage.passed" }, timeout: 2000 }

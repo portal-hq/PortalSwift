@@ -1,0 +1,16 @@
+{
+  "marketId": "hyperliquid-btc-usdc",
+  "interval": "1h",
+  "candles": [
+    {
+      "openTime": 1798426800000,
+      "closeTime": 1798430399999,
+      "open": "48504.0",
+      "high": "48617.0",
+      "low": "48427.0",
+      "close": "48582.0",
+      "volume": "1950.2931",
+      "trades": 12172
+    }
+  ]
+}

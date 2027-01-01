@@ -1,0 +1,16 @@
+{
+  "providerId": "hyperliquid",
+  "collateral": {
+    "symbol": "USDC",
+    "name": null,
+    "network": "hyperliquid",
+    "decimals": null,
+    "address": null,
+    "logoURI": null
+  },
+  "accountValue": 0,
+  "usedMargin": 0,
+  "availableBalance": 0,
+  "unrealizedPnl": 0,
+  "unifiedAccountMode": false
+}

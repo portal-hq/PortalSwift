@@ -1,0 +1,8 @@
+Waiting for flows to complete...
+[Passed] wallet.create (8s)
+[Failed] signing.ethSign (10s) (Assertion is false: id: usecase.signing.ethSign.passed is visible)
+[Failed] qa.drill.hang (10s) (Assertion is false: id: usecase.qa.drill.hang.passed is visible)
+[Failed] dapp.browser (12s)
+
+3/4 Flows Failed
+

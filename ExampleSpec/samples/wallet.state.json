@@ -1,0 +1,9 @@
+{
+  "walletExists": true,
+  "onDevice": true,
+  "backedUp": true,
+  "recoverable": true,
+  "recoveryMethods": [
+    "Password"
+  ]
+}

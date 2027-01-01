@@ -1,0 +1,7 @@
+{
+  "madeUp": true,
+  "txHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "outcome": "success",
+  "status": "EIP_7702_EOA",
+  "eoaAddress": "0x1111111111111111111111111111111111111111"
+}

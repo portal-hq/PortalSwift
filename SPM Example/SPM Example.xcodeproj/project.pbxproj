@@ -10,6 +10,16 @@
 		2510AC4B2F50C6DE0021F8F3 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 2510AC4A2F50C6DE0021F8F3 /* GoogleService-Info.plist */; };
 		2510AC4C2F50C7000021F8F3 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 2510AC4D2F50C7000021F8F3 /* FirebaseAuth */; };
 		2510AC4E2F50C7000021F8F3 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2510AC4F2F50C7000021F8F3 /* FirebaseCore */; };
+		5E469A000000000000000020 /* PortalSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 5E469A000000000000000010 /* PortalSwift */; };
+		5E469A000000000000000021 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 5E469A000000000000000011 /* FirebaseAuth */; };
+		5E469A000000000000000022 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5E469A000000000000000012 /* FirebaseCore */; };
+		5E469A000000000000000023 /* Pulse in Frameworks */ = {isa = PBXBuildFile; productRef = 5E469A000000000000000013 /* Pulse */; };
+		5E469A000000000000000024 /* PulseUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5E469A000000000000000014 /* PulseUI */; };
+		5E469A000000000000000025 /* PulseProxy in Frameworks */ = {isa = PBXBuildFile; productRef = 5E469A000000000000000015 /* PulseProxy */; };
+		5E469A000000000000000040 /* catalog.json in Resources */ = {isa = PBXBuildFile; fileRef = 5E469A000000000000000030 /* catalog.json */; };
+		5E469A000000000000000041 /* networks.json in Resources */ = {isa = PBXBuildFile; fileRef = 5E469A000000000000000031 /* networks.json */; };
+		5E469A000000000000000042 /* data in Resources */ = {isa = PBXBuildFile; fileRef = 5E469A000000000000000032 /* data */; };
+		5E469A000000000000000043 /* samples in Resources */ = {isa = PBXBuildFile; fileRef = 5E469A000000000000000033 /* samples */; };
 		607FACD61AFB9204008FA782 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 607FACD51AFB9204008FA782 /* AppDelegate.swift */; };
 		607FACDB1AFB9204008FA782 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 607FACD91AFB9204008FA782 /* Main.storyboard */; };
 		607FACDD1AFB9204008FA782 /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 607FACDC1AFB9204008FA782 /* Images.xcassets */; };
@@ -25,9 +35,25 @@
 		F9BF35A62BF8115000BF2862 /* Web3PromiseKit in Frameworks */ = {isa = PBXBuildFile; productRef = F9BF35A52BF8115000BF2862 /* Web3PromiseKit */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		5E469A000000000000000050 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 607FACC81AFB9204008FA782 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5E469A000000000000000001;
+			remoteInfo = "Portal Example";
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		2510AC4A2F50C6DE0021F8F3 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		2510ACBB2F50E0E30021F8F3 /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
+		5E469A000000000000000003 /* Portal Example.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Portal Example.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E469A000000000000000004 /* Portal Example Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Portal Example Tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E469A000000000000000030 /* catalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = catalog.json; sourceTree = "<group>"; };
+		5E469A000000000000000031 /* networks.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = networks.json; sourceTree = "<group>"; };
+		5E469A000000000000000032 /* data */ = {isa = PBXFileReference; lastKnownFileType = folder; path = data; sourceTree = "<group>"; };
+		5E469A000000000000000033 /* samples */ = {isa = PBXFileReference; lastKnownFileType = folder; path = samples; sourceTree = "<group>"; };
 		607FACD01AFB9204008FA782 /* SPM Example.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "SPM Example.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		607FACD41AFB9204008FA782 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		607FACD51AFB9204008FA782 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -42,6 +68,15 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		5E469A000000000000000005 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"App/add-build-files.sh",
+				App/Info.plist,
+				README.md,
+			);
+			target = 5E469A000000000000000001 /* Portal Example */;
+		};
 		D8A2B4FD2D0229B300890CDA /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -54,11 +89,33 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		5E469A000000000000000006 /* PortalExample */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (5E469A000000000000000005 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = PortalExample; sourceTree = "<group>"; };
+		5E469A000000000000000007 /* PortalExampleTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = PortalExampleTests; sourceTree = "<group>"; };
 		D8A2B4F92D02280000890CDA /* Settings */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (D8A2B4FD2D0229B300890CDA /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Settings; sourceTree = "<group>"; };
 		D8AA920A2EF1ECE200F69B06 /* MainViewController */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = MainViewController; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		5E469A000000000000000060 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E469A000000000000000020 /* PortalSwift in Frameworks */,
+				5E469A000000000000000021 /* FirebaseAuth in Frameworks */,
+				5E469A000000000000000022 /* FirebaseCore in Frameworks */,
+				5E469A000000000000000023 /* Pulse in Frameworks */,
+				5E469A000000000000000024 /* PulseUI in Frameworks */,
+				5E469A000000000000000025 /* PulseProxy in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E469A000000000000000061 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		607FACCD1AFB9204008FA782 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -78,11 +135,26 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		5E469A000000000000000008 /* ExampleSpec */ = {
+			isa = PBXGroup;
+			children = (
+				5E469A000000000000000030 /* catalog.json */,
+				5E469A000000000000000031 /* networks.json */,
+				5E469A000000000000000032 /* data */,
+				5E469A000000000000000033 /* samples */,
+			);
+			name = ExampleSpec;
+			path = ../ExampleSpec;
+			sourceTree = "<group>";
+		};
 		607FACC71AFB9204008FA782 = {
 			isa = PBXGroup;
 			children = (
 				2510ACBB2F50E0E30021F8F3 /* Secrets.xcconfig */,
 				7E1A4FD82AF46A0A00A6F7A5 /* SPM Example.entitlements */,
+				5E469A000000000000000006 /* PortalExample */,
+				5E469A000000000000000007 /* PortalExampleTests */,
+				5E469A000000000000000008 /* ExampleSpec */,
 				607FACD21AFB9204008FA782 /* SPM Example */,
 				607FACD11AFB9204008FA782 /* Products */,
 				984F47A8E526CC82C36C391B /* Frameworks */,
@@ -93,6 +165,8 @@
 			isa = PBXGroup;
 			children = (
 				607FACD01AFB9204008FA782 /* SPM Example.app */,
+				5E469A000000000000000003 /* Portal Example.app */,
+				5E469A000000000000000004 /* Portal Example Tests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -135,6 +209,56 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		5E469A000000000000000001 /* Portal Example */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E469A000000000000000070 /* Build configuration list for PBXNativeTarget "Portal Example" */;
+			buildPhases = (
+				5E469A000000000000000064 /* Sources */,
+				5E469A000000000000000060 /* Frameworks */,
+				5E469A000000000000000062 /* Resources */,
+				5E469A000000000000000066 /* Add build files */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5E469A000000000000000006 /* PortalExample */,
+			);
+			name = "Portal Example";
+			packageProductDependencies = (
+				5E469A000000000000000010 /* PortalSwift */,
+				5E469A000000000000000011 /* FirebaseAuth */,
+				5E469A000000000000000012 /* FirebaseCore */,
+				5E469A000000000000000013 /* Pulse */,
+				5E469A000000000000000014 /* PulseUI */,
+				5E469A000000000000000015 /* PulseProxy */,
+			);
+			productName = "Portal Example";
+			productReference = 5E469A000000000000000003 /* Portal Example.app */;
+			productType = "com.apple.product-type.application";
+		};
+		5E469A000000000000000002 /* Portal Example Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E469A000000000000000071 /* Build configuration list for PBXNativeTarget "Portal Example Tests" */;
+			buildPhases = (
+				5E469A000000000000000065 /* Sources */,
+				5E469A000000000000000061 /* Frameworks */,
+				5E469A000000000000000063 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5E469A000000000000000051 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5E469A000000000000000007 /* PortalExampleTests */,
+			);
+			name = "Portal Example Tests";
+			productName = "Portal Example Tests";
+			productReference = 5E469A000000000000000004 /* Portal Example Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		607FACCF1AFB9204008FA782 /* SPM Example */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 607FACEF1AFB9204008FA782 /* Build configuration list for PBXNativeTarget "SPM Example" */;
@@ -177,6 +301,15 @@
 				LastUpgradeCheck = 1500;
 				ORGANIZATIONNAME = CocoaPods;
 				TargetAttributes = {
+					5E469A000000000000000001 = {
+						CreatedOnToolsVersion = 27.1;
+						DevelopmentTeam = WTQ4Q66FY6;
+					};
+					5E469A000000000000000002 = {
+						CreatedOnToolsVersion = 27.1;
+						DevelopmentTeam = WTQ4Q66FY6;
+						TestTargetID = 5E469A000000000000000001;
+					};
 					607FACCF1AFB9204008FA782 = {
 						CreatedOnToolsVersion = 6.3.1;
 						DevelopmentTeam = WTQ4Q66FY6;
@@ -207,11 +340,31 @@
 			projectRoot = "";
 			targets = (
 				607FACCF1AFB9204008FA782 /* SPM Example */,
+				5E469A000000000000000001 /* Portal Example */,
+				5E469A000000000000000002 /* Portal Example Tests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		5E469A000000000000000062 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E469A000000000000000040 /* catalog.json in Resources */,
+				5E469A000000000000000041 /* networks.json in Resources */,
+				5E469A000000000000000042 /* data in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E469A000000000000000063 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E469A000000000000000043 /* samples in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		607FACCE1AFB9204008FA782 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -225,7 +378,41 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		5E469A000000000000000066 /* Add build files */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Add build files";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/build-info.json",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/PortalExample/App/add-build-files.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
+		5E469A000000000000000064 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E469A000000000000000065 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		607FACCC1AFB9204008FA782 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -237,6 +424,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5E469A000000000000000051 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5E469A000000000000000001 /* Portal Example */;
+			targetProxy = 5E469A000000000000000050 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		607FACD91AFB9204008FA782 /* Main.storyboard */ = {
@@ -258,6 +453,151 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		5E469A000000000000000072 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 2510ACBB2F50E0E30021F8F3 /* Secrets.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CODE_SIGN_ENTITLEMENTS = "SPM Example.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WTQ4Q66FY6;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PortalExample/App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 8.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.portalhq.ios.SPM-Example";
+				PRODUCT_MODULE_NAME = PortalExample;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5E469A000000000000000073 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 2510ACBB2F50E0E30021F8F3 /* Secrets.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CODE_SIGN_ENTITLEMENTS = "SPM Example.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WTQ4Q66FY6;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PortalExample/App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 8.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.portalhq.ios.SPM-Example";
+				PRODUCT_MODULE_NAME = PortalExample;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		5E469A000000000000000074 /* Automation */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 2510ACBB2F50E0E30021F8F3 /* Secrets.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CODE_SIGN_ENTITLEMENTS = "SPM Example.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WTQ4Q66FY6;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PortalExample/App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 8.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.portalhq.ios.SPM-Example";
+				PRODUCT_MODULE_NAME = PortalExample;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "GitHub Actions SPM Example Dev";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Automation;
+		};
+		5E469A000000000000000075 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = WTQ4Q66FY6;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.portalhq.ios.SPM-Example.tests";
+				PRODUCT_MODULE_NAME = PortalExampleTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Portal Example.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Portal Example";
+			};
+			name = Debug;
+		};
+		5E469A000000000000000076 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = WTQ4Q66FY6;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.portalhq.ios.SPM-Example.tests";
+				PRODUCT_MODULE_NAME = PortalExampleTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Portal Example.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Portal Example";
+			};
+			name = Release;
+		};
+		5E469A000000000000000077 /* Automation */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = WTQ4Q66FY6;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.portalhq.ios.SPM-Example.tests";
+				PRODUCT_MODULE_NAME = PortalExampleTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Portal Example.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Portal Example";
+			};
+			name = Automation;
+		};
 		607FACED1AFB9204008FA782 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -510,6 +850,26 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		5E469A000000000000000070 /* Build configuration list for PBXNativeTarget "Portal Example" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E469A000000000000000072 /* Debug */,
+				5E469A000000000000000073 /* Release */,
+				5E469A000000000000000074 /* Automation */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5E469A000000000000000071 /* Build configuration list for PBXNativeTarget "Portal Example Tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E469A000000000000000075 /* Debug */,
+				5E469A000000000000000076 /* Release */,
+				5E469A000000000000000077 /* Automation */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		607FACCB1AFB9204008FA782 /* Build configuration list for PBXProject "SPM Example" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -600,6 +960,35 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 2510AC502F50C7000021F8F3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCore;
+		};
+		5E469A000000000000000010 /* PortalSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PortalSwift;
+		};
+		5E469A000000000000000011 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2510AC502F50C7000021F8F3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		5E469A000000000000000012 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2510AC502F50C7000021F8F3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		5E469A000000000000000013 /* Pulse */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D8PU00072EF2000000000007 /* XCRemoteSwiftPackageReference "Pulse" */;
+			productName = Pulse;
+		};
+		5E469A000000000000000014 /* PulseUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D8PU00072EF2000000000007 /* XCRemoteSwiftPackageReference "Pulse" */;
+			productName = PulseUI;
+		};
+		5E469A000000000000000015 /* PulseProxy */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D8PU00072EF2000000000007 /* XCRemoteSwiftPackageReference "Pulse" */;
+			productName = PulseProxy;
 		};
 		D8PU00022EF2000000000002 /* Pulse */ = {
 			isa = XCSwiftPackageProductDependency;

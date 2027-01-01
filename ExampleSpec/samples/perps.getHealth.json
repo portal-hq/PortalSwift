@@ -1,0 +1,14 @@
+{
+  "service": {
+    "status": "OK",
+    "timestamp": "2026-12-29T02:18:09.995Z"
+  },
+  "venues": [
+    {
+      "providerId": "hyperliquid",
+      "state": "healthy",
+      "message": null,
+      "setAt": null
+    }
+  ]
+}

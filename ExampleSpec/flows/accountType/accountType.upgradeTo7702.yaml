@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: accountType.upgradeTo7702
+---
+- launchApp:
+    arguments:
+      pe.open: "accountType.upgradeTo7702"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.accountType.upgradeTo7702.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.accountType.upgradeTo7702.run" }
+- extendedWaitUntil: { visible: { id: "usecase.accountType.upgradeTo7702.done" }, timeout: 200000 }
+- takeScreenshot: accountType.upgradeTo7702
+- extendedWaitUntil: { visible: { id: "usecase.accountType.upgradeTo7702.passed" }, timeout: 2000 }

@@ -1,0 +1,21 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: agg.deposit
+---
+- launchApp:
+    arguments:
+      pe.open: "agg.deposit"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+      pe.confirmRealFunds: "on"
+- extendedWaitUntil: { visible: { id: "usecase.agg.deposit.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.deposit.run" }
+- extendedWaitUntil: { visible: { id: "sheet.confirm.send" }, timeout: 120000 }
+- tapOn: { id: "sheet.confirm.send" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.deposit.done" }, timeout: 200000 }
+- takeScreenshot: agg.deposit
+- extendedWaitUntil: { visible: { id: "usecase.agg.deposit.passed" }, timeout: 2000 }

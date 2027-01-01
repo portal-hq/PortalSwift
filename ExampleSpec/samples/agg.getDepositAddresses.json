@@ -1,0 +1,17 @@
+{
+  "evmAddress": "0xb494D831157f4adeFCC3C474d9A86d3255310a55",
+  "svmAddress": "BXevFAdBJJvYHP166rBUVvC1g1Lcx2EUAJp8SCuZ7sWa",
+  "supportedChains": [
+    {
+      "chainId": "eip155:137",
+      "name": "Polygon",
+      "tokens": [
+        {
+          "symbol": "USDC.e",
+          "address": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+          "decimals": 6
+        }
+      ]
+    }
+  ]
+}

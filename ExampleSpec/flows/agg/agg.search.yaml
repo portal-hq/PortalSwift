@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: agg.search
+---
+- launchApp:
+    arguments:
+      pe.open: "agg.search"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.agg.search.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.search.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.search.done" }, timeout: 50000 }
+- takeScreenshot: agg.search
+- extendedWaitUntil: { visible: { id: "usecase.agg.search.passed" }, timeout: 2000 }

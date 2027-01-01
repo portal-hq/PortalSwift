@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {
+      "error": "PortalException.Api.HttpBadRequest",
+      "message": "Chain ID eip155:0 is not supported for this operation",
+      "name": "An EVM transaction on an unknown network"
+    }
+  ]
+}

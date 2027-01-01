@@ -1,0 +1,27 @@
+{
+  "users": [
+    {
+      "role": "treasury",
+      "platform": "ios",
+      "environment": "staging",
+      "backupMode": "portal",
+      "account": "normal",
+      "username": "the name to sign in with",
+      "password": "the password of its backup",
+      "addresses": { "eip155": "0x…", "solana": "…", "bip122.testnet": "tb1…" },
+      "devices": ["the ID of each device that holds its wallet"],
+      "notes": ""
+    }
+  ],
+  "devices": [
+    {
+      "name": "clean-ios",
+      "platform": "ios",
+      "id": "the UDID of a simulator, the name of an emulator, or the serial number of a phone",
+      "model": "iPhone18,1",
+      "osVersion": "27.0",
+      "account": "the Apple ID or Google account signed in on it, or null",
+      "hasScreenLock": false
+    }
+  ]
+}

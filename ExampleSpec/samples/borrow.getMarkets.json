@@ -1,0 +1,20 @@
+{
+  "total": 75,
+  "offset": 0,
+  "limit": 5,
+  "items": [
+    {
+      "id": "morpho-blue-borrow-monad-aa_falconxusdc-ausd-0xd8140d6b3f1ab6aaa7b921fb03f91e7fca17c77c306c03118a8dcc0089e80a00",
+      "integrationId": "morpho-blue-borrow",
+      "network": "eip155:143",
+      "loanToken": {
+        "address": "0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a",
+        "symbol": "AUSD",
+        "name": "AUSD",
+        "decimals": 6,
+        "logoURI": "https://assets.stakek.it/tokens/ausd.svg"
+      },
+      "borrowRate": "0.06545645279097545"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "answered": 31,
+  "answers": {
+    "eth_accounts": [
+      "0xfa565a5a53d21d5994f842bb4b2edbf83489f132"
+    ],
+    "eth_blockNumber": "0xbdb561",
+    "eth_call": "0x"
+  }
+}

@@ -1,0 +1,23 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-provider
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.provider" }, direction: DOWN }
+- tapOn: { id: "group.provider" }
+- scrollUntilVisible: { element: { id: "usecase.provider.rpcBatch.row" }, direction: DOWN }
+- tapOn: { id: "usecase.provider.rpcBatch.row" }
+- extendedWaitUntil: { visible: { id: "usecase.provider.rpcBatch.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.provider.rpcBatch.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.provider.rpcBatch.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.provider.ethHelpers.row" }, direction: DOWN }
+- takeScreenshot: menu-provider
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.provider" }, direction: DOWN }

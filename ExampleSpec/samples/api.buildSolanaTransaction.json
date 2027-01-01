@@ -1,0 +1,13 @@
+{
+  "transaction": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEDc2yiE042iQe5ZlZAEOqmqf0HYDve9Q9msyhHuiXSyTRaUV/q8rCkYm5Cw38QFa6J0WVbD1/rY7eCTuE2Bz8jVgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP4qUzd5GsJOCZ0zpY6zpTouiR72eMekdWDXj25118/0BAgIAAQwCAAAAoIYBAAAAAAA=",
+  "metadata": {
+    "amount": "0.0001",
+    "fromAddress": "8mZxjWgnDH4jvn1DLJahkGq5JicGdLGAU85kSWd3iWLB",
+    "toAddress": "75ZfLXXsSpycDvHTQuHnGQuYgd2ihb6Bu4viiCCQ7P4H",
+    "tokenAddress": null,
+    "tokenDecimals": 9,
+    "tokenSymbol": "SOL",
+    "rawAmount": "100000"
+  },
+  "error": null
+}

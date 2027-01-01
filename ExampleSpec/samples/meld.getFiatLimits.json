@@ -1,0 +1,13 @@
+{
+  "fiatLimits": [
+    {
+      "provider": "TRANSAK",
+      "category": "CRYPTO_ONRAMP",
+      "countryCode": "US",
+      "currencyCode": "USD",
+      "paymentMethod": "APPLE_PAY",
+      "min": 30,
+      "max": 1000
+    }
+  ]
+}

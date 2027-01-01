@@ -1,0 +1,44 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: journey-J13
+---
+- runFlow: ../shared/skip-sign-in.yaml
+
+# 1. Sign in with Apple
+- scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }
+- tapOn: { id: "group.clientAuth" }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.apple.row" }, direction: DOWN }
+- tapOn: { id: "usecase.clientAuth.apple.row" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.apple.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.apple.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.apple.done" }, timeout: 620000 }
+- takeScreenshot: 01-clientAuth.apple
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.apple.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 2. Restore the session
+- scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }
+- tapOn: { id: "group.clientAuth" }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.restoreSession.row" }, direction: DOWN }
+- tapOn: { id: "usecase.clientAuth.restoreSession.row" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.restoreSession.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.restoreSession.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.restoreSession.done" }, timeout: 50000 }
+- takeScreenshot: 02-clientAuth.restoreSession
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.restoreSession.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 3. Sign out of Portal
+- scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }
+- tapOn: { id: "group.clientAuth" }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.clearSession.row" }, direction: DOWN }
+- tapOn: { id: "usecase.clientAuth.clearSession.row" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.clearSession.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.clearSession.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.clearSession.done" }, timeout: 50000 }
+- takeScreenshot: 03-clientAuth.clearSession
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.clearSession.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

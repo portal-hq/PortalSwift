@@ -46,3 +46,8 @@ SPM Example/PortalSwift/GoogleService-Info.plist
 
 # Claude Code — personal settings (shared .claude/settings.json is tracked)
 .claude/settings.local.json
+
+# Example app tests: reports, the long-lived test users, and what Python leaves behind
+sanity-runs/
+test-users.local.*
+__pycache__/

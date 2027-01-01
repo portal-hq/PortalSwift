@@ -1,0 +1,70 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: journey-J5
+---
+- runFlow: ../shared/sign-in.yaml
+
+# 1. Get payment methods
+- scrollUntilVisible: { element: { id: "group.noah" }, direction: DOWN }
+- tapOn: { id: "group.noah" }
+- scrollUntilVisible: { element: { id: "usecase.noah.getPaymentMethods.row" }, direction: DOWN }
+- tapOn: { id: "usecase.noah.getPaymentMethods.row" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPaymentMethods.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.noah.getPaymentMethods.run" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPaymentMethods.done" }, timeout: 50000 }
+- takeScreenshot: 01-noah.getPaymentMethods
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPaymentMethods.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 2. Pay in
+- scrollUntilVisible: { element: { id: "group.noah" }, direction: DOWN }
+- tapOn: { id: "group.noah" }
+- scrollUntilVisible: { element: { id: "usecase.noah.initiatePayin.row" }, direction: DOWN }
+- tapOn: { id: "usecase.noah.initiatePayin.row" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayin.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.noah.initiatePayin.run" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayin.done" }, timeout: 80000 }
+- takeScreenshot: 02-noah.initiatePayin
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayin.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 3. Simulate a payment in
+- scrollUntilVisible: { element: { id: "group.noah" }, direction: DOWN }
+- tapOn: { id: "group.noah" }
+- scrollUntilVisible: { element: { id: "usecase.noah.simulatePayin.row" }, direction: DOWN }
+- tapOn: { id: "usecase.noah.simulatePayin.row" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.simulatePayin.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.noah.simulatePayin.run" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.simulatePayin.done" }, timeout: 80000 }
+- takeScreenshot: 03-noah.simulatePayin
+- extendedWaitUntil: { visible: { id: "usecase.noah.simulatePayin.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 4. Get a payout quote
+- scrollUntilVisible: { element: { id: "group.noah" }, direction: DOWN }
+- tapOn: { id: "group.noah" }
+- scrollUntilVisible: { element: { id: "usecase.noah.getPayoutQuote.row" }, direction: DOWN }
+- tapOn: { id: "usecase.noah.getPayoutQuote.row" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutQuote.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.noah.getPayoutQuote.run" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutQuote.done" }, timeout: 50000 }
+- takeScreenshot: 04-noah.getPayoutQuote
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutQuote.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 5. Pay out
+- scrollUntilVisible: { element: { id: "group.noah" }, direction: DOWN }
+- tapOn: { id: "group.noah" }
+- scrollUntilVisible: { element: { id: "usecase.noah.initiatePayout.row" }, direction: DOWN }
+- tapOn: { id: "usecase.noah.initiatePayout.row" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayout.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.noah.initiatePayout.run" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayout.done" }, timeout: 80000 }
+- takeScreenshot: 05-noah.initiatePayout
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiatePayout.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

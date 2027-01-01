@@ -1,0 +1,11 @@
+{
+  "resultType": "Benign",
+  "features": [
+    {
+      "type": "Benign",
+      "featureId": "TRUSTED_CONTRACT",
+      "description": "A trusted contract, safe to interact with"
+    }
+  ],
+  "error": null
+}

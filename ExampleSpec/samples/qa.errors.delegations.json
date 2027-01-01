@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {
+      "error": "PortalException.Api.HttpBadRequest",
+      "message": "tokenAddress must be a valid eip155 address.",
+      "name": "Approve"
+    }
+  ]
+}

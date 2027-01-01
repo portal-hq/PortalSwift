@@ -1,0 +1,20 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: qa.approval.reject
+---
+- launchApp:
+    arguments:
+      pe.open: "qa.approval.reject"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.qa.approval.reject.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.approval.reject.run" }
+- extendedWaitUntil: { visible: { id: "sheet.sign.reject" }, timeout: 60000 }
+- tapOn: { id: "sheet.sign.reject" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.approval.reject.done" }, timeout: 80000 }
+- takeScreenshot: qa.approval.reject
+- extendedWaitUntil: { visible: { id: "usecase.qa.approval.reject.passed" }, timeout: 2000 }

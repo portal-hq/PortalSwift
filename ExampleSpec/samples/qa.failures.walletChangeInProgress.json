@@ -1,0 +1,5 @@
+{
+  "active": true,
+  "error": "PortalException.Mpc.WalletModificationAlreadyInProgress",
+  "message": "[PortalMpc] A wallet modification operation is already in progress."
+}

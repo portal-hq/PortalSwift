@@ -1,0 +1,28 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-send
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.send" }, direction: DOWN }
+- tapOn: { id: "group.send" }
+- scrollUntilVisible: { element: { id: "usecase.send.receiveTestnet.row" }, direction: DOWN }
+- tapOn: { id: "usecase.send.receiveTestnet.row" }
+- extendedWaitUntil: { visible: { id: "usecase.send.receiveTestnet.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.send.receiveTestnet.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.send.receiveTestnet.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.send.fundWallet.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.send.returnFunds.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.send.asset.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.send.evmTransaction.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.send.solana.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.send.bitcoin.row" }, direction: DOWN }
+- takeScreenshot: menu-send
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.send" }, direction: DOWN }

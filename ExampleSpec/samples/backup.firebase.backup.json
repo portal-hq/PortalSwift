@@ -1,0 +1,8 @@
+{
+  "method": "Firebase",
+  "keptBy": "Portal",
+  "active": true,
+  "backupSharePairIds": [
+    "id"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "madeUp": true,
+  "chainId": "bip122:000000000933ea01ad0ee984209779ba-p2wpkh",
+  "idempotencyKey": "None",
+  "outcome": "success",
+  "txHash": "cb56ab9f10559c412d4a1ec4adaa46d48df1a4c3da50e6b84b70789ecedfadd0"
+}

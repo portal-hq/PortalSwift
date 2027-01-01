@@ -1,0 +1,30 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-yield
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.yield" }, direction: DOWN }
+- tapOn: { id: "group.yield" }
+- scrollUntilVisible: { element: { id: "usecase.yield.discover.row" }, direction: DOWN }
+- tapOn: { id: "usecase.yield.discover.row" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.discover.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.yield.discover.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.yield.discover.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.yield.getValidators.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.yield.fundWallet.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.yield.deposit.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.yield.getPositions.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.yield.withdraw.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.yield.enter.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.yield.exit.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.yield.manage.row" }, direction: DOWN }
+- takeScreenshot: menu-yield
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.yield" }, direction: DOWN }

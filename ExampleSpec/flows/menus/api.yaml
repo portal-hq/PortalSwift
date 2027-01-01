@@ -1,0 +1,37 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-api
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.api" }, direction: DOWN }
+- tapOn: { id: "group.api" }
+- scrollUntilVisible: { element: { id: "usecase.api.getBalances.row" }, direction: DOWN }
+- tapOn: { id: "usecase.api.getBalances.row" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getBalances.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.api.getBalances.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.api.getBalances.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.getAssets.evm.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.getAssets.solana.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.getAssets.bitcoin.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.getNftAssets.evm.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.getNftAssets.solana.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.getTransactions.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.getTransactionDetails.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.solGetTransaction.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.getSigningShares.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.getBackupShares.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.getWalletCapabilities.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.evaluateTransaction.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.simulateTransaction.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.buildEip155Transaction.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.api.buildSolanaTransaction.row" }, direction: DOWN }
+- takeScreenshot: menu-api
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.api" }, direction: DOWN }

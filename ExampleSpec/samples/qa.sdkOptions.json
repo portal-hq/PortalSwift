@@ -1,0 +1,5 @@
+{
+  "presignatures": false,
+  "preGeneratedWallet": true,
+  "enclave": false
+}

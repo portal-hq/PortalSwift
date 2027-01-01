@@ -1,0 +1,11 @@
+{
+  "madeUp": true,
+  "totalSuppliedUsd": "1",
+  "totalBorrowedUsd": "0",
+  "healthFactor": null,
+  "supplyBalances": [
+    {
+      "tokenSymbol": "WMON"
+    }
+  ]
+}

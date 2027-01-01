@@ -1,0 +1,36 @@
+{
+  "partners": [
+    {
+      "serviceProvider": "TRANSAK",
+      "name": "Transak",
+      "status": "LIVE",
+      "categories": [
+        "CRYPTO_OFFRAMP"
+      ],
+      "capabilities": [
+        {
+          "category": "CRYPTO_OFFRAMP",
+          "domains": [
+            "PAYMENT"
+          ],
+          "status": "LIVE"
+        }
+      ],
+      "url": "https://transak.com",
+      "isExchange": false,
+      "kycMode": "NONE",
+      "lastLoadedAt": "2026-11-10T17:14:10.915806Z",
+      "logo": {
+        "dark": "https://cdn.meld.io/images-serviceprovider/TRANSAK/logo_dark.png",
+        "light": "https://cdn.meld.io/images-serviceprovider/TRANSAK/logo_light.png",
+        "darkShort": "https://cdn.meld.io/images-serviceprovider/TRANSAK/short_logo_dark.png",
+        "lightShort": "https://cdn.meld.io/images-serviceprovider/TRANSAK/short_logo_light.png"
+      },
+      "headless": {
+        "supported": false,
+        "kycMode": null,
+        "uiCustomization": false
+      }
+    }
+  ]
+}

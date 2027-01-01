@@ -1,0 +1,26 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-zeroX
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.zeroX" }, direction: DOWN }
+- tapOn: { id: "group.zeroX" }
+- scrollUntilVisible: { element: { id: "usecase.zeroX.getSources.row" }, direction: DOWN }
+- tapOn: { id: "usecase.zeroX.getSources.row" }
+- extendedWaitUntil: { visible: { id: "usecase.zeroX.getSources.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.zeroX.getSources.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.zeroX.getSources.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.zeroX.getPrice.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.zeroX.getQuote.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.zeroX.trade.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.zeroX.deprecatedSwap.row" }, direction: DOWN }
+- takeScreenshot: menu-zeroX
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.zeroX" }, direction: DOWN }

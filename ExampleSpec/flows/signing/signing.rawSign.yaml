@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: signing.rawSign
+---
+- launchApp:
+    arguments:
+      pe.open: "signing.rawSign"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.signing.rawSign.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.signing.rawSign.run" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.rawSign.done" }, timeout: 80000 }
+- takeScreenshot: signing.rawSign
+- extendedWaitUntil: { visible: { id: "usecase.signing.rawSign.passed" }, timeout: 2000 }

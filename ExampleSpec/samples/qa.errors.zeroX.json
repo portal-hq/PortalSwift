@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {
+      "error": "PortalException.Api.HttpBadRequest",
+      "message": "Invalid chainId: eip155:0. Must be a valid CAIP-2 chainId in the format namespace:reference (e.g. eip155:1) and one of the following: eip155:1, eip155:10, eip155:56, eip155:130, eip155:137, eip155:143, eip155:480, eip155:5000, eip155:8453, eip155:34443, eip155:42161, eip155:43114, eip155:57073, eip155:59144, eip155:80094, eip155:81457, eip155:534352",
+      "name": "Exchanges on a network that doesn't exist"
+    }
+  ]
+}

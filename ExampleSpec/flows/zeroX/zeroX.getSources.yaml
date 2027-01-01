@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: zeroX.getSources
+---
+- launchApp:
+    arguments:
+      pe.open: "zeroX.getSources"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.zeroX.getSources.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.zeroX.getSources.run" }
+- extendedWaitUntil: { visible: { id: "usecase.zeroX.getSources.done" }, timeout: 50000 }
+- takeScreenshot: zeroX.getSources
+- extendedWaitUntil: { visible: { id: "usecase.zeroX.getSources.passed" }, timeout: 2000 }

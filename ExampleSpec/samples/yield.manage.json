@@ -1,0 +1,10 @@
+{
+  "actions": [
+    "WITHDRAW on ethereum-sepolia-link-aave-v3-lending"
+  ],
+  "allHashes": [
+    "0x34ed207bd0eb1ed04359e505a04250e88d57e09a9e1371a82571e44afbb4335d"
+  ],
+  "outcome": "success",
+  "txHash": "0x34ed207bd0eb1ed04359e505a04250e88d57e09a9e1371a82571e44afbb4335d"
+}

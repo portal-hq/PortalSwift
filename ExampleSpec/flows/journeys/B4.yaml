@@ -1,0 +1,145 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: journey-B4
+---
+- runFlow: ../shared/sign-up.yaml
+
+# 1. Create wallet
+- scrollUntilVisible: { element: { id: "group.wallet" }, direction: DOWN }
+- tapOn: { id: "group.wallet" }
+- scrollUntilVisible: { element: { id: "usecase.wallet.create.row" }, direction: DOWN }
+- tapOn: { id: "usecase.wallet.create.row" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.wallet.create.run" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
+- takeScreenshot: 01-wallet.create
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 2. Fund the wallet
+- scrollUntilVisible: { element: { id: "group.send" }, direction: DOWN }
+- tapOn: { id: "group.send" }
+- scrollUntilVisible: { element: { id: "usecase.send.fundWallet.row" }, direction: DOWN }
+- tapOn: { id: "usecase.send.fundWallet.row" }
+- extendedWaitUntil: { visible: { id: "usecase.send.fundWallet.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.send.fundWallet.run" }
+- extendedWaitUntil: { visible: { id: "usecase.send.fundWallet.done" }, timeout: 260000 }
+- takeScreenshot: 02-send.fundWallet
+- extendedWaitUntil: { visible: { id: "usecase.send.fundWallet.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 3. Personal sign
+- scrollUntilVisible: { element: { id: "home.search" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
+- scrollUntilVisible: { element: { id: "group.signing" }, direction: DOWN }
+- tapOn: { id: "group.signing" }
+- scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
+- tapOn: { id: "usecase.signing.personalSign.row" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.signing.personalSign.run" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.done" }, timeout: 80000 }
+- takeScreenshot: 03-signing.personalSign
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 4. Send asset
+- scrollUntilVisible: { element: { id: "group.send" }, direction: DOWN }
+- tapOn: { id: "group.send" }
+- scrollUntilVisible: { element: { id: "usecase.send.asset.row" }, direction: DOWN }
+- tapOn: { id: "usecase.send.asset.row" }
+- extendedWaitUntil: { visible: { id: "usecase.send.asset.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.send.asset.run" }
+- extendedWaitUntil: { visible: { id: "usecase.send.asset.done" }, timeout: 140000 }
+- takeScreenshot: 04-send.asset
+- extendedWaitUntil: { visible: { id: "usecase.send.asset.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 5. Firebase: sign up
+- scrollUntilVisible: { element: { id: "home.search" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
+- scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }
+- tapOn: { id: "group.backup" }
+- scrollUntilVisible: { element: { id: "usecase.backup.firebase.signUp.row" }, direction: DOWN }
+- tapOn: { id: "usecase.backup.firebase.signUp.row" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.signUp.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.backup.firebase.signUp.run" }
+- extendedWaitUntil: { visible: { id: "sheet.password.input" }, timeout: 10000 }
+- tapOn: { id: "sheet.password.input" }
+- inputText: "${PASSWORD}"
+- tapOn: { id: "sheet.password.continue" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.signUp.done" }, timeout: 80000 }
+- takeScreenshot: 05-backup.firebase.signUp
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.signUp.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 6. Back up with Firebase
+- scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }
+- tapOn: { id: "group.backup" }
+- scrollUntilVisible: { element: { id: "usecase.backup.firebase.backup.row" }, direction: DOWN }
+- tapOn: { id: "usecase.backup.firebase.backup.row" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.backup.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.backup.firebase.backup.run" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.backup.done" }, timeout: 260000 }
+- takeScreenshot: 06-backup.firebase.backup
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.backup.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 7. Delete keychain
+- scrollUntilVisible: { element: { id: "home.search" }, direction: UP }
+- waitForAnimationToEnd: { timeout: 3000 }
+- scrollUntilVisible: { element: { id: "group.wallet" }, direction: DOWN }
+- tapOn: { id: "group.wallet" }
+- scrollUntilVisible: { element: { id: "usecase.wallet.deleteKeychain.row" }, direction: DOWN }
+- tapOn: { id: "usecase.wallet.deleteKeychain.row" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.deleteKeychain.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.wallet.deleteKeychain.run" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.deleteKeychain.done" }, timeout: 50000 }
+- takeScreenshot: 07-wallet.deleteKeychain
+- extendedWaitUntil: { visible: { id: "usecase.wallet.deleteKeychain.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 8. Recover with Firebase
+- scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }
+- tapOn: { id: "group.backup" }
+- scrollUntilVisible: { element: { id: "usecase.backup.firebase.recover.row" }, direction: DOWN }
+- tapOn: { id: "usecase.backup.firebase.recover.row" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.recover.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.backup.firebase.recover.run" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.recover.done" }, timeout: 260000 }
+- takeScreenshot: 08-backup.firebase.recover
+- extendedWaitUntil: { visible: { id: "usecase.backup.firebase.recover.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 9. Personal sign
+- scrollUntilVisible: { element: { id: "group.signing" }, direction: DOWN }
+- tapOn: { id: "group.signing" }
+- scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
+- tapOn: { id: "usecase.signing.personalSign.row" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.signing.personalSign.run" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.done" }, timeout: 80000 }
+- takeScreenshot: 09-signing.personalSign
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 10. SDK options in use
+- scrollUntilVisible: { element: { id: "group.qa" }, direction: DOWN }
+- tapOn: { id: "group.qa" }
+- scrollUntilVisible: { element: { id: "usecase.qa.sdkOptions.row" }, direction: DOWN }
+- tapOn: { id: "usecase.qa.sdkOptions.row" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.sdkOptions.run" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.done" }, timeout: 50000 }
+- takeScreenshot: 10-qa.sdkOptions
+- extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

@@ -1,0 +1,36 @@
+{
+  "outcomeId": "dl44sv96roj14v2avzdzrqze",
+  "shares": "16.041967",
+  "quote": {
+    "quoteId": "sj421pf15g3nquhnu27qpxwz",
+    "status": "ok",
+    "error": null,
+    "totalCostIncFees": 9.99999546987
+  },
+  "status": {
+    "quoteId": "sj421pf15g3nquhnu27qpxwz",
+    "executionId": null,
+    "overallState": "filled",
+    "terminal": true,
+    "errorReason": null,
+    "pollAfterMs": null,
+    "dagProgress": null,
+    "orderIds": [
+      "id"
+    ],
+    "steps": [
+      {
+        "sequence": 0,
+        "stepType": "order-submit",
+        "status": "completed"
+      }
+    ],
+    "orders": [
+      {
+        "orderId": "id",
+        "venue": "polymarket",
+        "status": "filled"
+      }
+    ]
+  }
+}

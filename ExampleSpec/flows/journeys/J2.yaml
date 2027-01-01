@@ -1,0 +1,83 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: journey-J2
+---
+- runFlow: ../shared/sign-up.yaml
+
+# 1. Create wallet
+- scrollUntilVisible: { element: { id: "group.wallet" }, direction: DOWN }
+- tapOn: { id: "group.wallet" }
+- scrollUntilVisible: { element: { id: "usecase.wallet.create.row" }, direction: DOWN }
+- tapOn: { id: "usecase.wallet.create.row" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.wallet.create.run" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
+- takeScreenshot: 01-wallet.create
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 2. Fund the wallet for Yield
+- scrollUntilVisible: { element: { id: "group.yield" }, direction: DOWN }
+- tapOn: { id: "group.yield" }
+- scrollUntilVisible: { element: { id: "usecase.yield.fundWallet.row" }, direction: DOWN }
+- tapOn: { id: "usecase.yield.fundWallet.row" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.fundWallet.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.yield.fundWallet.run" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.fundWallet.done" }, timeout: 260000 }
+- takeScreenshot: 02-yield.fundWallet
+- extendedWaitUntil: { visible: { id: "usecase.yield.fundWallet.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 3. Discover yields
+- scrollUntilVisible: { element: { id: "group.yield" }, direction: DOWN }
+- tapOn: { id: "group.yield" }
+- scrollUntilVisible: { element: { id: "usecase.yield.discover.row" }, direction: DOWN }
+- tapOn: { id: "usecase.yield.discover.row" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.discover.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.yield.discover.run" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.discover.done" }, timeout: 50000 }
+- takeScreenshot: 03-yield.discover
+- extendedWaitUntil: { visible: { id: "usecase.yield.discover.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 4. Deposit
+- scrollUntilVisible: { element: { id: "group.yield" }, direction: DOWN }
+- tapOn: { id: "group.yield" }
+- scrollUntilVisible: { element: { id: "usecase.yield.deposit.row" }, direction: DOWN }
+- tapOn: { id: "usecase.yield.deposit.row" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.deposit.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.yield.deposit.run" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.deposit.done" }, timeout: 320000 }
+- takeScreenshot: 04-yield.deposit
+- extendedWaitUntil: { visible: { id: "usecase.yield.deposit.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 5. Get positions
+- scrollUntilVisible: { element: { id: "group.yield" }, direction: DOWN }
+- tapOn: { id: "group.yield" }
+- scrollUntilVisible: { element: { id: "usecase.yield.getPositions.row" }, direction: DOWN }
+- tapOn: { id: "usecase.yield.getPositions.row" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.getPositions.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.yield.getPositions.run" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.getPositions.done" }, timeout: 80000 }
+- takeScreenshot: 05-yield.getPositions
+- extendedWaitUntil: { visible: { id: "usecase.yield.getPositions.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 6. Withdraw
+- scrollUntilVisible: { element: { id: "group.yield" }, direction: DOWN }
+- tapOn: { id: "group.yield" }
+- scrollUntilVisible: { element: { id: "usecase.yield.withdraw.row" }, direction: DOWN }
+- tapOn: { id: "usecase.yield.withdraw.row" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.withdraw.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.yield.withdraw.run" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.withdraw.done" }, timeout: 320000 }
+- takeScreenshot: 06-yield.withdraw
+- extendedWaitUntil: { visible: { id: "usecase.yield.withdraw.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

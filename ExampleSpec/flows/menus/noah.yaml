@@ -1,0 +1,30 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-noah
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.noah" }, direction: DOWN }
+- tapOn: { id: "group.noah" }
+- scrollUntilVisible: { element: { id: "usecase.noah.initiateKyc.row" }, direction: DOWN }
+- tapOn: { id: "usecase.noah.initiateKyc.row" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.initiateKyc.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.noah.initiateKyc.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.noah.initiateKyc.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.noah.getPaymentMethods.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.noah.initiatePayin.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.noah.simulatePayin.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.noah.getPayoutCountries.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.noah.getPayoutChannels.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.noah.getPayoutChannelForm.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.noah.getPayoutQuote.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.noah.initiatePayout.row" }, direction: DOWN }
+- takeScreenshot: menu-noah
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.noah" }, direction: DOWN }

@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: api.getSigningShares
+---
+- launchApp:
+    arguments:
+      pe.open: "api.getSigningShares"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.api.getSigningShares.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.api.getSigningShares.run" }
+- extendedWaitUntil: { visible: { id: "usecase.api.getSigningShares.done" }, timeout: 50000 }
+- takeScreenshot: api.getSigningShares
+- extendedWaitUntil: { visible: { id: "usecase.api.getSigningShares.passed" }, timeout: 2000 }

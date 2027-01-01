@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: api.evaluateTransaction
+---
+- launchApp:
+    arguments:
+      pe.open: "api.evaluateTransaction"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.api.evaluateTransaction.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.api.evaluateTransaction.run" }
+- extendedWaitUntil: { visible: { id: "usecase.api.evaluateTransaction.done" }, timeout: 50000 }
+- takeScreenshot: api.evaluateTransaction
+- extendedWaitUntil: { visible: { id: "usecase.api.evaluateTransaction.passed" }, timeout: 2000 }

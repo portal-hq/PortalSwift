@@ -1,0 +1,36 @@
+{
+  "live": {
+    "cash": [],
+    "positions": [],
+    "venueCash": null,
+    "paper": null
+  },
+  "paper": {
+    "cash": [
+      {
+        "tokenSymbol": "PAPER_USD",
+        "totalRaw": "10000000000",
+        "availableRaw": null,
+        "reservedRaw": null,
+        "decimals": 6,
+        "chains": [
+          {
+            "chainId": "0",
+            "tokenAddress": "paper:usd",
+            "balanceRaw": "10000000000"
+          }
+        ]
+      }
+    ],
+    "positions": [],
+    "venueCash": null,
+    "paper": {
+      "startingBalance": 10000,
+      "cashBalance": 10000,
+      "positionsValue": 0,
+      "realizedPnl": 0,
+      "unrealizedPnl": 0,
+      "earnings": 0
+    }
+  }
+}

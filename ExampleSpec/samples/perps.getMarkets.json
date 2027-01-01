@@ -1,0 +1,20 @@
+{
+  "total": 177,
+  "offset": 0,
+  "limit": 5,
+  "items": [
+    {
+      "id": "hyperliquid-btc-usdc",
+      "providerId": "hyperliquid",
+      "baseAsset": {
+        "symbol": "BTC",
+        "name": null,
+        "network": "hyperliquid",
+        "decimals": null,
+        "address": null,
+        "logoURI": null
+      },
+      "markPrice": 48727
+    }
+  ]
+}

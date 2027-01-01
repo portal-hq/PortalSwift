@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: send.bitcoin
+---
+- launchApp:
+    arguments:
+      pe.open: "send.bitcoin"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.send.bitcoin.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.send.bitcoin.run" }
+- extendedWaitUntil: { visible: { id: "usecase.send.bitcoin.done" }, timeout: 140000 }
+- takeScreenshot: send.bitcoin
+- extendedWaitUntil: { visible: { id: "usecase.send.bitcoin.passed" }, timeout: 2000 }

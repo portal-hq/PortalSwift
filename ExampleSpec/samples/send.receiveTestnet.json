@@ -1,0 +1,8 @@
+{
+  "data": {
+    "explorerUrl": "https://testnet.monadexplorer.com/tx/0x71d4c2a9b0f35e08a771d4c2a9b0f35e08a771d4c2a9b0f35e08a771d4c2a9b0",
+    "txHash": "0x71d4c2a9b0f35e08a771d4c2a9b0f35e08a771d4c2a9b0f35e08a771d4c2a9b0"
+  },
+  "metadata": { "amount": "0.01", "chainId": "eip155:10143", "clientId": "client", "custodianId": "custodian", "environmentId": "environment", "token": "NATIVE" },
+  "error": null
+}

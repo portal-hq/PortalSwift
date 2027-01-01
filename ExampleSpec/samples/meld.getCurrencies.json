@@ -1,0 +1,14 @@
+{
+  "currencies": [
+    {
+      "currencyCode": "AAVE",
+      "name": "Aave",
+      "decimalPlaces": 18,
+      "type": "CRYPTO",
+      "chainCode": "ETH",
+      "chainId": "1",
+      "contract": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9",
+      "symbol": "https://cdn.meld.io/images-currency/crypto/AAVE/symbol.png"
+    }
+  ]
+}

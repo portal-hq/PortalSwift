@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: qa.drill.partnerDown
+---
+- launchApp:
+    arguments:
+      pe.open: "qa.drill.partnerDown"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.partnerDown.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.drill.partnerDown.run" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.partnerDown.done" }, timeout: 50000 }
+- takeScreenshot: qa.drill.partnerDown
+- extendedWaitUntil: { visible: { id: "usecase.qa.drill.partnerDown.passed" }, timeout: 2000 }

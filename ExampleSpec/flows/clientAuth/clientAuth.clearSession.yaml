@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: clientAuth.clearSession
+---
+- launchApp:
+    arguments:
+      pe.open: "clientAuth.clearSession"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.clearSession.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.clearSession.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.clearSession.done" }, timeout: 50000 }
+- takeScreenshot: clientAuth.clearSession
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.clearSession.passed" }, timeout: 2000 }

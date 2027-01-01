@@ -1,0 +1,55 @@
+{
+  "history": [
+    {
+      "id": "d0b8b7b7-e534-4fad-908d-f5d44029913a",
+      "intent": "enter",
+      "type": "STAKE"
+    }
+  ],
+  "latest": {
+    "id": "10f7d82b-c908-4b19-83cd-ef755cc1fe69",
+    "title": "APPROVAL Transaction",
+    "network": "eip155:11155111",
+    "status": "CONFIRMED",
+    "type": "APPROVAL",
+    "hash": "0x252ac5a43fcfc6bade0cc83b9fa3c31790f5a019e739f8c3a2d8e4f63399ef26",
+    "createdAt": "2026-12-29T01:48:57.809Z",
+    "broadcastedAt": "2026-12-29T01:49:01.071Z",
+    "signedTransaction": null,
+    "unsignedTransaction": "{\"from\":\"0xb746Be3C86ddB9721682222690750C8D03b3F385\",\"gasLimit\":\"0x01f8e2\",\"to\":\"0xf8Fb3713D459D7C1018BD0A49D19b4C44290EBE5\",\"data\":\"0x095ea7b30000000000000000000000006ae43d3271ff6888e7fc43fd7321a503ff73895100000000000000000000000000000000000000000000000000470de4df820000\",\"nonce\":0,\"type\":2,\"maxFeePerGas\":\"0x075b9e\",\"maxPriorityFeePerGas\":\"0x02\",\"chainId\":11155111}",
+    "stepIndex": 0,
+    "gasEstimate": "{\"token\":••••••••\"name\":\"Ethereum\",\"symbol\":\"ETH\",\"logoURI\":\"https://assets.stakek.it/tokens/eth.svg\",\"network\":\"eip155:11155111\",\"decimals\":18,\"coinGeckoId\":\"ethereum\"},\"amount\":\"0.000000062325125500\",\"gasLimit\":\"129250\"}"
+  },
+  "positions": [
+    {
+      "yieldId": "ethereum-sepolia-link-aave-v3-lending",
+      "balances": [
+        {
+          "address": "0xb746be3c86ddb9721682222690750c8d03b3f385",
+          "amount": "0.020000000000000026",
+          "amountRaw": "20000000000000026",
+          "type": "active",
+          "token": {
+            "address": "0xf8Fb3713D459D7C1018BD0A49D19b4C44290EBE5",
+            "symbol": "LINK",
+            "name": "LINK",
+            "decimals": 18,
+            "logoURI": "https://assets.stakek.it/tokens/link.svg",
+            "network": "eip155:11155111",
+            "isPoints": false
+          },
+          "pendingActions": [
+            {
+              "intent": "manage",
+              "type": "WITHDRAW",
+              "passthrough": "eyJhZGRyZXNzZXMiOnsiYWRkcmVzcyI6IjB4Yjc0NmJlM2M4NmRkYjk3MjE2ODIyMjI2OTA3NTBjOGQwM2IzZjM4NSJ9LCJhcmdzIjp7ImFtb3VudCI6IjAuMDIwMDAwMDAwMDAwMDAwMDI2In19",
+              "arguments": null
+            }
+          ],
+          "amountUsd": "0.000000",
+          "isEarning": true
+        }
+      ]
+    }
+  ]
+}

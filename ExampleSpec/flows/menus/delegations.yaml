@@ -1,0 +1,32 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-delegations
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.delegations" }, direction: DOWN }
+- tapOn: { id: "group.delegations" }
+- scrollUntilVisible: { element: { id: "usecase.delegations.getStatus.evm.row" }, direction: DOWN }
+- tapOn: { id: "usecase.delegations.getStatus.evm.row" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.getStatus.evm.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.delegations.getStatus.evm.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.delegations.getStatus.evm.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.delegations.approve.evm.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.delegations.transferFrom.evm.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.delegations.revoke.evm.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.delegations.getStatus.solana.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.delegations.approve.solana.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.delegations.transferFrom.solana.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.delegations.revoke.solana.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.delegations.approveAndSubmit.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.delegations.transferAndSubmit.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.delegations.revokeAndSubmit.row" }, direction: DOWN }
+- takeScreenshot: menu-delegations
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.delegations" }, direction: DOWN }

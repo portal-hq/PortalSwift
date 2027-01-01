@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: qa.sdkOptions
+---
+- launchApp:
+    arguments:
+      pe.open: "qa.sdkOptions"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.sdkOptions.run" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.done" }, timeout: 50000 }
+- takeScreenshot: qa.sdkOptions
+- extendedWaitUntil: { visible: { id: "usecase.qa.sdkOptions.passed" }, timeout: 2000 }

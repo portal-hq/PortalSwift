@@ -1,0 +1,33 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-clientAuth
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }
+- tapOn: { id: "group.clientAuth" }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.getMethods.row" }, direction: DOWN }
+- tapOn: { id: "usecase.clientAuth.getMethods.row" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.getMethods.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.clientAuth.getMethods.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.getMethods.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.sendMagicLink.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.confirmMagicLink.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.google.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.apple.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.completeRedirect.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.unsolicitedRedirect.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.cancelSignIn.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.totp.generate.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.totp.verify.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.restoreSession.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.clientAuth.clearSession.row" }, direction: DOWN }
+- takeScreenshot: menu-clientAuth
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.clientAuth" }, direction: DOWN }

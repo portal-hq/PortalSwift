@@ -1,0 +1,20 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: dapp.browser
+---
+- launchApp:
+    arguments:
+      pe.open: "dapp.browser"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.dapp.browser.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.dapp.browser.run" }
+- extendedWaitUntil: { visible: { id: "web.loaded" }, timeout: 60000 }
+- tapOn: { id: "web.done" }
+- extendedWaitUntil: { visible: { id: "usecase.dapp.browser.done" }, timeout: 620000 }
+- takeScreenshot: dapp.browser
+- extendedWaitUntil: { visible: { id: "usecase.dapp.browser.passed" }, timeout: 2000 }

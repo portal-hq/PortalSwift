@@ -72,7 +72,9 @@ It uses the package workspace, which builds only the SDK and its tests: from Xco
 
 Adjust `-destination` to a simulator you have installed. In Xcode, `Product -> Destination -> Manage Run Destinations...` lists them.
 
-The SPM example app does not have a test target.
+## Example App
+
+`Portal Example` in `SPM Example/SPM Example.xcodeproj` has unit tests of its own, run through the `Portal Example` scheme. It can also be tested as a whole on a simulator, and [its README](SPM%20Example/PortalExample/README.md) says how. The older `SPM Example` target has no tests.
 
 # Formatting rules
 

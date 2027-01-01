@@ -1,0 +1,13 @@
+{
+  "madeUp": true,
+  "totalCount": 1,
+  "transactions": [
+    {
+      "id": "t1",
+      "sessionId": "s1",
+      "status": "SETTLED",
+      "sourceAmount": 100,
+      "destinationAmount": 0.02
+    }
+  ]
+}

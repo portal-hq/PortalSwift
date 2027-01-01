@@ -1,0 +1,17 @@
+{
+  "paymentMethods": [
+    {
+      "countryCode": "US",
+      "providerMethod": "apple_pay",
+      "method": "APPLE_PAY",
+      "name": "Apple Pay",
+      "type": "MOBILE_WALLET",
+      "logo": {
+        "dark": "https://cdn.meld.io/images-paymentmethod/APPLE_PAY/logo_dark.png",
+        "light": "https://cdn.meld.io/images-paymentmethod/APPLE_PAY/logo_light.png"
+      },
+      "headlessSupported": false,
+      "cardRenderMode": null
+    }
+  ]
+}

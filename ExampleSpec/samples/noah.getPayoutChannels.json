@@ -1,0 +1,13 @@
+{
+  "channels": [
+    {
+      "id": "e9480746-e6d8-5ebd-b010-3ab34d209e1a",
+      "paymentMethodCategory": "Bank",
+      "paymentMethodType": "BankFedwire",
+      "rate": "1",
+      "calculated": {
+        "totalFee": "20.01"
+      }
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: journey-J17
+---
+- runFlow: ../shared/sign-up.yaml
+
+# 1. Create wallet
+- scrollUntilVisible: { element: { id: "group.wallet" }, direction: DOWN }
+- tapOn: { id: "group.wallet" }
+- scrollUntilVisible: { element: { id: "usecase.wallet.create.row" }, direction: DOWN }
+- tapOn: { id: "usecase.wallet.create.row" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.wallet.create.run" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
+- takeScreenshot: 01-wallet.create
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 2. Connect
+- scrollUntilVisible: { element: { id: "group.agg" }, direction: DOWN }
+- tapOn: { id: "group.agg" }
+- scrollUntilVisible: { element: { id: "usecase.agg.connect.row" }, direction: DOWN }
+- tapOn: { id: "usecase.agg.connect.row" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.connect.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.connect.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.connect.done" }, timeout: 80000 }
+- takeScreenshot: 02-agg.connect
+- extendedWaitUntil: { visible: { id: "usecase.agg.connect.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 3. Is connected
+- scrollUntilVisible: { element: { id: "group.agg" }, direction: DOWN }
+- tapOn: { id: "group.agg" }
+- scrollUntilVisible: { element: { id: "usecase.agg.isConnected.row" }, direction: DOWN }
+- tapOn: { id: "usecase.agg.isConnected.row" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.isConnected.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.isConnected.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.isConnected.done" }, timeout: 50000 }
+- takeScreenshot: 03-agg.isConnected
+- extendedWaitUntil: { visible: { id: "usecase.agg.isConnected.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 4. Get the link
+- scrollUntilVisible: { element: { id: "group.agg" }, direction: DOWN }
+- tapOn: { id: "group.agg" }
+- scrollUntilVisible: { element: { id: "usecase.agg.getLink.row" }, direction: DOWN }
+- tapOn: { id: "usecase.agg.getLink.row" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getLink.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.getLink.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getLink.done" }, timeout: 50000 }
+- takeScreenshot: 04-agg.getLink
+- extendedWaitUntil: { visible: { id: "usecase.agg.getLink.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 5. Get the user
+- scrollUntilVisible: { element: { id: "group.agg" }, direction: DOWN }
+- tapOn: { id: "group.agg" }
+- scrollUntilVisible: { element: { id: "usecase.agg.getUser.row" }, direction: DOWN }
+- tapOn: { id: "usecase.agg.getUser.row" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getUser.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.getUser.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getUser.done" }, timeout: 50000 }
+- takeScreenshot: 05-agg.getUser
+- extendedWaitUntil: { visible: { id: "usecase.agg.getUser.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 6. Get deposit addresses
+- scrollUntilVisible: { element: { id: "group.agg" }, direction: DOWN }
+- tapOn: { id: "group.agg" }
+- scrollUntilVisible: { element: { id: "usecase.agg.getDepositAddresses.row" }, direction: DOWN }
+- tapOn: { id: "usecase.agg.getDepositAddresses.row" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getDepositAddresses.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.getDepositAddresses.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getDepositAddresses.done" }, timeout: 110000 }
+- takeScreenshot: 06-agg.getDepositAddresses
+- extendedWaitUntil: { visible: { id: "usecase.agg.getDepositAddresses.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 7. Get balances
+- scrollUntilVisible: { element: { id: "group.agg" }, direction: DOWN }
+- tapOn: { id: "group.agg" }
+- scrollUntilVisible: { element: { id: "usecase.agg.getBalances.row" }, direction: DOWN }
+- tapOn: { id: "usecase.agg.getBalances.row" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getBalances.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.getBalances.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getBalances.done" }, timeout: 50000 }
+- takeScreenshot: 07-agg.getBalances
+- extendedWaitUntil: { visible: { id: "usecase.agg.getBalances.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 8. Preview a withdrawal
+- scrollUntilVisible: { element: { id: "group.agg" }, direction: DOWN }
+- tapOn: { id: "group.agg" }
+- scrollUntilVisible: { element: { id: "usecase.agg.previewWithdrawal.row" }, direction: DOWN }
+- tapOn: { id: "usecase.agg.previewWithdrawal.row" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.previewWithdrawal.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.previewWithdrawal.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.previewWithdrawal.done" }, timeout: 50000 }
+- takeScreenshot: 08-agg.previewWithdrawal
+- extendedWaitUntil: { visible: { id: "usecase.agg.previewWithdrawal.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 9. Unlink
+- scrollUntilVisible: { element: { id: "group.agg" }, direction: DOWN }
+- tapOn: { id: "group.agg" }
+- scrollUntilVisible: { element: { id: "usecase.agg.deleteLink.row" }, direction: DOWN }
+- tapOn: { id: "usecase.agg.deleteLink.row" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.deleteLink.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.deleteLink.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.deleteLink.done" }, timeout: 80000 }
+- takeScreenshot: 09-agg.deleteLink
+- extendedWaitUntil: { visible: { id: "usecase.agg.deleteLink.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

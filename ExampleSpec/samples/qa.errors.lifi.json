@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {
+      "error": "PortalException.Api.HttpBadRequest",
+      "message": "chainId must be a \"[namespace]:[reference]\".",
+      "name": "Routes with a chain ID that is only a number"
+    }
+  ]
+}

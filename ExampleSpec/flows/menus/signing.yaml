@@ -1,0 +1,27 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-signing
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.signing" }, direction: DOWN }
+- tapOn: { id: "group.signing" }
+- scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
+- tapOn: { id: "usecase.signing.personalSign.row" }
+- extendedWaitUntil: { visible: { id: "usecase.signing.personalSign.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.signing.personalSign.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.signing.personalSign.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.signing.ethSign.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.signing.signTypedDataV4.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.signing.rawSign.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.signing.signTransaction.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.signing.signUserOperation.row" }, direction: DOWN }
+- takeScreenshot: menu-signing
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.signing" }, direction: DOWN }

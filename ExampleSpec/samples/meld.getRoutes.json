@@ -1,0 +1,28 @@
+{
+  "routes": [
+    {
+      "partner": "TRANSAK",
+      "source": "USD",
+      "destination": "ETH",
+      "paymentMethods": [
+        {
+          "paymentType": "MOBILE_WALLET",
+          "name": "APPLE_PAY",
+          "partnerMethodName": "apple_pay",
+          "limits": {
+            "currencyCode": "USD",
+            "min": 30,
+            "max": 1000
+          },
+          "logo": {
+            "dark": "https://cdn.meld.io/images-paymentmethod/APPLE_PAY/logo_dark.png",
+            "light": "https://cdn.meld.io/images-paymentmethod/APPLE_PAY/logo_light.png"
+          },
+          "headlessSupported": false,
+          "cardRenderMode": null
+        }
+      ],
+      "kycLimits": []
+    }
+  ]
+}

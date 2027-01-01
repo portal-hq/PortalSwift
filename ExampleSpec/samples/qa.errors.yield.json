@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {
+      "error": "PortalException.Api.YieldApiBadRequest",
+      "message": "API returned 400 Bad Request: Yield \"non-existent-yield-id\" is not enabled for this project. This usually means required fields are missing (e.g., validatorAddress for staking yields). Try a different yield type like lending.",
+      "name": "Enter a yield that doesn't exist"
+    }
+  ]
+}

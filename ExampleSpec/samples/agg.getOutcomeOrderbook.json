@@ -1,0 +1,75 @@
+{
+  "venueMarketOutcomeId": "dl44sv96roj14v2avzdzrqze",
+  "venueMarketId": "a2tje2atykedgy30tx73ill1",
+  "venue": "polymarket",
+  "orderbook": {
+    "bids": [
+      {
+        "price": 0.6,
+        "size": 3515.45
+      }
+    ],
+    "asks": [
+      {
+        "price": 0.61,
+        "size": 58348.824917
+      }
+    ],
+    "negRisk": null
+  },
+  "midpoint": 0.605,
+  "spread": 0.01000000000000001,
+  "seq": 45859,
+  "checksum": 307294913,
+  "timestamp": 1798529120951,
+  "tick": 0.01,
+  "markSource": "local",
+  "depthSummary": {
+    "currency": "USD",
+    "amountUsd": null,
+    "buy": {
+      "levels": [
+        {
+          "price": 0.61,
+          "size": 58348.824917,
+          "notionalUsd": 35592.78319936999,
+          "cumulativeSize": 58348.824917,
+          "cumulativeNotionalUsd": 35592.78319936999,
+          "fillSize": null,
+          "fillNotionalUsd": null
+        }
+      ],
+      "totalSize": 153686.445891,
+      "totalNotionalUsd": 95681.84010325,
+      "avgPrice": null,
+      "worstPrice": null,
+      "fillsComplete": null,
+      "filledSize": null,
+      "filledNotionalUsd": null,
+      "requestedNotionalUsd": null,
+      "unfilledNotionalUsd": null
+    },
+    "sell": {
+      "levels": [
+        {
+          "price": 0.6,
+          "size": 3515.45,
+          "notionalUsd": 2109.27,
+          "cumulativeSize": 3515.45,
+          "cumulativeNotionalUsd": 2109.27,
+          "fillSize": null,
+          "fillNotionalUsd": null
+        }
+      ],
+      "totalSize": 53593.68,
+      "totalNotionalUsd": 31017.2729,
+      "avgPrice": null,
+      "worstPrice": null,
+      "fillsComplete": null,
+      "filledSize": null,
+      "filledNotionalUsd": null,
+      "requestedNotionalUsd": null,
+      "unfilledNotionalUsd": null
+    }
+  }
+}

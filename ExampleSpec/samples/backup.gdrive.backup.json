@@ -1,0 +1,10 @@
+{
+  "madeUp": true,
+  "method": "Google Drive",
+  "keptBy": "Portal",
+  "active": true,
+  "backupSharePairIds": [
+    "cm1abc",
+    "cm1abd"
+  ]
+}

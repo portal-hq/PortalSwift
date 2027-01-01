@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: yield.withdraw
+---
+- launchApp:
+    arguments:
+      pe.open: "yield.withdraw"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.yield.withdraw.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.yield.withdraw.run" }
+- extendedWaitUntil: { visible: { id: "usecase.yield.withdraw.done" }, timeout: 320000 }
+- takeScreenshot: yield.withdraw
+- extendedWaitUntil: { visible: { id: "usecase.yield.withdraw.passed" }, timeout: 2000 }

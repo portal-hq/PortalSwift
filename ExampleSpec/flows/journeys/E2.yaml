@@ -1,0 +1,44 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: journey-E2
+---
+- runFlow: ../shared/sign-up.yaml
+
+# 1. Create wallet
+- scrollUntilVisible: { element: { id: "group.wallet" }, direction: DOWN }
+- tapOn: { id: "group.wallet" }
+- scrollUntilVisible: { element: { id: "usecase.wallet.create.row" }, direction: DOWN }
+- tapOn: { id: "usecase.wallet.create.row" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.wallet.create.run" }
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.done" }, timeout: 260000 }
+- takeScreenshot: 01-wallet.create
+- extendedWaitUntil: { visible: { id: "usecase.wallet.create.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 2. Back up with a passkey
+- scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }
+- tapOn: { id: "group.backup" }
+- scrollUntilVisible: { element: { id: "usecase.backup.passkey.backup.row" }, direction: DOWN }
+- tapOn: { id: "usecase.backup.passkey.backup.row" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.passkey.backup.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.backup.passkey.backup.run" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.passkey.backup.done" }, timeout: 260000 }
+- takeScreenshot: 02-backup.passkey.backup
+- extendedWaitUntil: { visible: { id: "usecase.backup.passkey.backup.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 3. Eject all with a passkey
+- scrollUntilVisible: { element: { id: "group.backup" }, direction: DOWN }
+- tapOn: { id: "group.backup" }
+- scrollUntilVisible: { element: { id: "usecase.eject.passkey.all.row" }, direction: DOWN }
+- tapOn: { id: "usecase.eject.passkey.all.row" }
+- extendedWaitUntil: { visible: { id: "usecase.eject.passkey.all.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.eject.passkey.all.run" }
+- extendedWaitUntil: { visible: { id: "usecase.eject.passkey.all.done" }, timeout: 260000 }
+- takeScreenshot: 03-eject.passkey.all
+- extendedWaitUntil: { visible: { id: "usecase.eject.passkey.all.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

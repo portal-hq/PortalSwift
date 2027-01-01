@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: qa.errors.hypernative
+---
+- launchApp:
+    arguments:
+      pe.open: "qa.errors.hypernative"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.hypernative.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.qa.errors.hypernative.run" }
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.hypernative.done" }, timeout: 140000 }
+- takeScreenshot: qa.errors.hypernative
+- extendedWaitUntil: { visible: { id: "usecase.qa.errors.hypernative.passed" }, timeout: 2000 }

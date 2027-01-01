@@ -1,0 +1,6 @@
+{
+  "allowedAuthMethods": [
+    "EMAIL_MAGIC_LINK"
+  ],
+  "autoCreateWallet": true
+}

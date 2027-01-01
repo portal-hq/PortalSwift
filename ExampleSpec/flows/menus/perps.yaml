@@ -1,0 +1,34 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: menu-perps
+---
+- launchApp:
+    arguments:
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- waitForAnimationToEnd: { timeout: 10000 }
+- scrollUntilVisible: { element: { id: "group.perps" }, direction: DOWN }
+- tapOn: { id: "group.perps" }
+- scrollUntilVisible: { element: { id: "usecase.perps.getProviders.row" }, direction: DOWN }
+- tapOn: { id: "usecase.perps.getProviders.row" }
+- extendedWaitUntil: { visible: { id: "usecase.perps.getProviders.idle" }, timeout: 60000 }
+- assertVisible: { id: "usecase.perps.getProviders.run" }
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "usecase.perps.getProviders.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.getMarkets.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.getCandles.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.getPositions.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.getOrders.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.getBalances.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.getActivity.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.getEvents.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.getHealth.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.buildApproveAgent.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.executeApproveAgent.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.anyAction.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.perps.loadAction.row" }, direction: DOWN }
+- takeScreenshot: menu-perps
+- tapOn: { id: "nav.back" }
+- scrollUntilVisible: { element: { id: "group.perps" }, direction: DOWN }

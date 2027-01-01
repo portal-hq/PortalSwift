@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: agg.getOutcomeOrderbook
+---
+- launchApp:
+    arguments:
+      pe.open: "agg.getOutcomeOrderbook"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.agg.getOutcomeOrderbook.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.agg.getOutcomeOrderbook.run" }
+- extendedWaitUntil: { visible: { id: "usecase.agg.getOutcomeOrderbook.done" }, timeout: 50000 }
+- takeScreenshot: agg.getOutcomeOrderbook
+- extendedWaitUntil: { visible: { id: "usecase.agg.getOutcomeOrderbook.passed" }, timeout: 2000 }

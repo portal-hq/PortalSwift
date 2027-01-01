@@ -1,0 +1,201 @@
+{
+  "$comment": "The format of catalog.json. runner/spec.py checks it before every run, with the parts of JSON Schema used here.",
+  "type": "object",
+  "required": ["sections", "useCases", "journeys"],
+  "additionalProperties": false,
+  "properties": {
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title", "groups"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string" },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "title"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-zA-Z0-9]+$" },
+                "title": { "type": "string" },
+                "screen": { "enum": ["sanity", "logs", "settings", "clientAuth"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "useCases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id", "group", "title", "summary", "shape", "risk", "requires", "inputs", "highlights", "checks", "suites",
+          "platforms", "sdkCalls", "source", "screen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z0-9]+(\\.[a-zA-Z0-9]+)+$" },
+          "group": { "type": "string" },
+          "title": { "type": "string" },
+          "summary": { "type": "string" },
+          "shape": { "enum": ["single", "flow"] },
+          "risk": { "enum": ["read", "testnet", "mainnet", "oneWay", "assisted"] },
+          "timeoutSeconds": { "type": "number" },
+          "partner": { "type": "string" },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(signedIn|demoUser|clientAuthSession|clientAuth|signedOut|delegation|wallet|walletOnDevice|aaClient|nonAaClient|firebase|backup:.+|funds:.+|role:.+|os:[0-9]+)$"
+            }
+          },
+          "inputs": { "$ref": "#/definitions/inputsPerPlatform" },
+          "highlights": { "type": "array", "items": { "type": "string" } },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["type", "path"],
+              "additionalProperties": false,
+              "properties": {
+                "type": { "enum": ["notEmpty", "hasData", "equals", "matches", "contains", "sameAddress"] },
+                "path": { "$ref": "#/definitions/textPerPlatform" },
+                "value": { "type": "string" }
+              }
+            }
+          },
+          "suites": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/suite" }
+          },
+          "platforms": {
+            "type": "object",
+            "required": ["ios", "android"],
+            "additionalProperties": false,
+            "properties": {
+              "ios": { "enum": ["available", "later", "never"] },
+              "android": { "enum": ["available", "later", "never"] }
+            }
+          },
+          "sdkCalls": { "$ref": "#/definitions/textsPerPlatform" },
+          "source": { "$ref": "#/definitions/textPerPlatform" },
+          "screen": { "enum": ["generic", "clientAuth", "builder", "web"] },
+          "answer": {
+            "$comment": "For a use case that waits for a person: the control to tap, after which other one is there.",
+            "type": "object",
+            "required": ["after", "tap"],
+            "additionalProperties": false,
+            "properties": { "after": { "type": "string" }, "tap": { "type": "string" } }
+          },
+          "person": {
+            "$comment": "For a use case that no test can finish alone: what the person at the device does, and the input that only they can fill in.",
+            "type": "object",
+            "required": ["does"],
+            "additionalProperties": false,
+            "properties": { "does": { "type": "string" }, "types": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "journeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "suites", "account", "useCases"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z0-9]+$" },
+          "title": { "type": "string" },
+          "suites": { "type": "array", "items": { "$ref": "#/definitions/suite" } },
+          "account": { "enum": ["normal", "smart", "none", "pair"] },
+          "platforms": { "type": "array", "items": { "enum": ["ios", "android"] } },
+          "settings": {
+            "type": "object",
+            "required": ["enclave", "presignatures", "preGeneratedWallet"],
+            "additionalProperties": false,
+            "properties": {
+              "enclave": { "enum": [true, false] },
+              "presignatures": { "enum": [true, false] },
+              "preGeneratedWallet": { "enum": [true, false] }
+            }
+          },
+          "useCases": { "type": "array", "items": { "type": "string" } },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "inputs": { "type": "object" },
+                "waitSeconds": { "type": "number" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "suite": { "enum": ["smoke", "quick", "full", "assisted", "mainnet", "selftest", "onDemand"] },
+    "textPerPlatform": {
+      "anyOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "required": ["ios", "android"],
+          "additionalProperties": false,
+          "properties": { "ios": { "type": "string" }, "android": { "type": "string" } }
+        }
+      ]
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "title", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "title": { "type": "string" },
+          "type": { "enum": ["text", "secret", "address", "amount", "network", "choice", "json"] },
+          "default": { "type": "string" },
+          "startsEmpty": { "enum": [true] },
+          "from": {
+            "type": "object",
+            "required": ["useCase", "path"],
+            "additionalProperties": false,
+            "properties": { "useCase": { "type": "string" }, "path": { "type": "string" } }
+          },
+          "choices": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "inputsPerPlatform": {
+      "anyOf": [
+        { "$ref": "#/definitions/inputs" },
+        {
+          "type": "object",
+          "required": ["ios", "android"],
+          "additionalProperties": false,
+          "properties": { "ios": { "$ref": "#/definitions/inputs" }, "android": { "$ref": "#/definitions/inputs" } }
+        }
+      ]
+    },
+    "texts": { "type": "array", "items": { "type": "string" } },
+    "textsPerPlatform": {
+      "anyOf": [
+        { "$ref": "#/definitions/texts" },
+        {
+          "type": "object",
+          "required": ["ios", "android"],
+          "additionalProperties": false,
+          "properties": { "ios": { "$ref": "#/definitions/texts" }, "android": { "$ref": "#/definitions/texts" } }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "madeUp": true,
+  "positions": [
+    {
+      "marketId": "m1",
+      "side": "long",
+      "size": "0.1"
+    }
+  ]
+}

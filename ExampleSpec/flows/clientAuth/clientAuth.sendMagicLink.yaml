@@ -1,0 +1,20 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: clientAuth.sendMagicLink
+---
+- launchApp:
+    arguments:
+      pe.open: "clientAuth.sendMagicLink"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.sendMagicLink.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.clientAuth.sendMagicLink.input.email" }
+- inputText: "${EMAIL}"
+- tapOn: { id: "usecase.clientAuth.sendMagicLink.run" }
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.sendMagicLink.done" }, timeout: 80000 }
+- takeScreenshot: clientAuth.sendMagicLink
+- extendedWaitUntil: { visible: { id: "usecase.clientAuth.sendMagicLink.passed" }, timeout: 2000 }

@@ -1,0 +1,11 @@
+{
+  "countryCode": "US",
+  "category": "CRYPTO_ONRAMP",
+  "currencyCode": "USD",
+  "paymentMethods": [
+    "CREDIT_DEBIT_CARD",
+    "APPLE_PAY",
+    "GOOGLE_PAY",
+    "FEDNOW"
+  ]
+}

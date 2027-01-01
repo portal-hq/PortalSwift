@@ -1,0 +1,22 @@
+# Created by Ahmed Ragab
+# Signs a user in who already exists, on a clean start, and ends on Home.
+appId: ${APP_ID}
+name: sign-in
+---
+- launchApp:
+    arguments:
+      pe.environment: "${ENVIRONMENT}"
+      pe.backupMode: "${BACKUP_MODE}"
+      pe.accountAbstraction: "${ACCOUNT_ABSTRACTION}"
+      pe.signOut: "on"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "signin.username" }, timeout: 30000 }
+- tapOn: { id: "signin.username" }
+- inputText: "${USERNAME}"
+- pressKey: Enter
+- tapOn: { id: "signin.signIn" }
+- extendedWaitUntil: { visible: { id: "home.openWallet" }, timeout: 60000 }

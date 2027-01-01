@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: delegations.revoke.solana
+---
+- launchApp:
+    arguments:
+      pe.open: "delegations.revoke.solana"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.delegations.revoke.solana.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.delegations.revoke.solana.run" }
+- extendedWaitUntil: { visible: { id: "usecase.delegations.revoke.solana.done" }, timeout: 200000 }
+- takeScreenshot: delegations.revoke.solana
+- extendedWaitUntil: { visible: { id: "usecase.delegations.revoke.solana.passed" }, timeout: 2000 }

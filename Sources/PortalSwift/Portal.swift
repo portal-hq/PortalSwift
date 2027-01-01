@@ -660,6 +660,30 @@ public final class Portal: PortalProtocol {
     PortalLogger.shared.setLogLevel(level)
   }
 
+  /// Sends the SDK's log lines to your app, for example to show them on screen or save them to a file.
+  ///
+  /// ```swift
+  /// Portal.setLogHandler(level: .info) { entry in
+  ///   print("[\(entry.level)] \(entry.message)")
+  /// }
+  /// ```
+  ///
+  /// - The handler covers the whole SDK, including Client Auth, so set it before you create a `Portal`.
+  /// - `level` applies to this handler only. `setLogLevel(_:)` keeps controlling the system log, and
+  ///   creating a `Portal` does not change the handler or its level.
+  /// - There is one handler at a time. Setting another one replaces it.
+  /// - The handler runs on the thread that logged the line, so it must return quickly and be safe to
+  ///   call from any thread. Do not call the SDK from it.
+  /// - At `.debug`, lines can contain request and response data. Do not send them anywhere you would
+  ///   not send that data.
+  ///
+  /// - Parameters:
+  ///   - level: The most detailed level the handler receives. Each level includes everything above it.
+  ///   - handler: Called once for each line, or `nil` to stop receiving lines.
+  public static func setLogHandler(level: PortalLogLevel, _ handler: PortalLogHandler?) {
+    PortalLogger.shared.setHandler(level: level, handler)
+  }
+
   /// Ends the session this `Portal` was constructed with.
   ///
   /// Invalidates the underlying `PortalCredentials` — for a `PortalSession` that clears the

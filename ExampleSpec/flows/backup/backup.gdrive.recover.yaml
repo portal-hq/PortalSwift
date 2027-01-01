@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: backup.gdrive.recover
+---
+- launchApp:
+    arguments:
+      pe.open: "backup.gdrive.recover"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.backup.gdrive.recover.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.backup.gdrive.recover.run" }
+- extendedWaitUntil: { visible: { id: "usecase.backup.gdrive.recover.done" }, timeout: 260000 }
+- takeScreenshot: backup.gdrive.recover
+- extendedWaitUntil: { visible: { id: "usecase.backup.gdrive.recover.passed" }, timeout: 2000 }

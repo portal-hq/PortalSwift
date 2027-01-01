@@ -1,0 +1,246 @@
+{
+  "harmless": {
+    "assessmentId": "15109241-f8e9-4cc7-b0c3-f4e405f643f1",
+    "assessmentTimestamp": "2026-12-29T01:30:52.954Z",
+    "recommendation": "accept",
+    "findings": [],
+    "balanceChanges": null,
+    "parsedActions": {
+      "ethValues": [],
+      "tokenValues": null,
+      "nftValues": null,
+      "approval": null,
+      "approve": null
+    },
+    "blockNumber": 26732708,
+    "trace": [
+      {
+        "from": "0x7c01728004d3f2370c1bbc36a4ad680fe6fe8729",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "funcId": "",
+        "callType": "call",
+        "value": 0,
+        "traceAddress": [],
+        "status": null,
+        "callInput": "0x",
+        "extraInfo": {}
+      }
+    ],
+    "riIds": [
+      "ND31OHO5B5L0"
+    ],
+    "involvedAssets": [
+      {
+        "address": "0x7c01728004d3f2370c1bbc36a4ad680fe6fe8729",
+        "alias": null,
+        "chain": "eip155:1",
+        "evmChainId": "eip155:1",
+        "involvementTypes": [
+          "destination"
+        ],
+        "tag": "0x7c01728004d3f2370c1bbc36a4ad680fe6fe8729",
+        "type": "Wallet"
+      }
+    ]
+  },
+  "malicious": {
+    "assessmentId": "87b8bfb6-09b2-47ed-ac5d-334c1a2cfcd3",
+    "assessmentTimestamp": "2026-12-29T01:30:52.055Z",
+    "recommendation": "deny",
+    "findings": [
+      {
+        "typeId": "F-1926",
+        "title": "Phishing - interaction with malicious address",
+        "description": "A wallet initiated a transaction involving a phishing/scamming address",
+        "details": "Wallet 0x7c01728004d3f2370c1bbc36a4ad680fe6fe8729 initiated a transaction involving a phishing address 0x66ba61be3bab35c0c00038f335850a390b086fe3",
+        "severity": "Deny",
+        "relatedAssets": [
+          {
+            "chain": "eip155:1",
+            "evmChainId": "eip155:1",
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "type": "Contract",
+            "involvementTypes": [
+              "destination"
+            ],
+            "alias": "Circle: USDC Token",
+            "tag": "Circle: USDC Token"
+          }
+        ]
+      }
+    ],
+    "balanceChanges": null,
+    "parsedActions": {
+      "ethValues": [],
+      "tokenValues": null,
+      "nftValues": null,
+      "approval": [
+        {
+          "tokenName": "USDC",
+          "tokenSymbol": "usdc",
+          "tokenAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "action": "approval",
+          "amount": 4951760157141521000000000000,
+          "amountAfterDecimals": 4951760157141521000000
+        }
+      ],
+      "approve": null
+    },
+    "blockNumber": 0,
+    "trace": [
+      {
+        "from": "0x7c01728004d3f2370c1bbc36a4ad680fe6fe8729",
+        "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "funcId": "095ea7b3",
+        "callType": "call",
+        "value": 0,
+        "traceAddress": [],
+        "status": true,
+        "callInput": "0x095ea7b300000000000000000000000066ba61be3bab35c0c00038f335850a390b086fe300000000000000000000000000000000000000000fffffffffffffffffffffff",
+        "extraInfo": {}
+      }
+    ],
+    "riIds": [
+      "3TLFB4EPNBSI"
+    ],
+    "involvedAssets": null
+  },
+  "solana": {
+    "assessmentId": "0589d4db-087c-47ef-b319-3bf480cd9afb",
+    "assessmentTimestamp": "2026-12-29T01:30:55.349Z",
+    "recommendation": "warn",
+    "expectedStatus": null,
+    "findings": [
+      {
+        "typeId": "F-1929",
+        "title": "This transaction may fail onchain",
+        "description": "Please check your submitted transaction’s destination, parameters, and gas and submit a corrected one",
+        "details": "Reason: MaxLoadedAccountsDataSizeExceeded",
+        "severity": "Warn",
+        "relatedAssets": [
+          {
+            "chain": "solana",
+            "address": "6MWVTis8rmmk6Vt9zmAJJbmb3VuLpzoQ1aHH4N6wQEGh",
+            "type": "Contract",
+            "involvementTypes": [
+              "destination"
+            ],
+            "alias": null,
+            "tag": "6MWVTis8rmmk6Vt9zmAJJbmb3VuLpzoQ1aHH4N6wQEGh",
+            "evmChainId": null
+          }
+        ]
+      }
+    ],
+    "involvedAssets": null,
+    "balanceChanges": {
+      "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5": [
+        {
+          "changeType": "receive",
+          "tokenSymbol": "SOL",
+          "tokenAddress": null,
+          "usdValue": "0.00040222123590087890625",
+          "amount": "0.000006716",
+          "chain": "solana",
+          "evmChainId": null
+        }
+      ],
+      "cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP": [
+        {
+          "changeType": "send",
+          "tokenSymbol": "SOL",
+          "tokenAddress": null,
+          "usdValue": "-0.00040222123590087890625",
+          "amount": "0.000006716",
+          "chain": "solana",
+          "evmChainId": null
+        }
+      ]
+    },
+    "parsedActions": {
+      "ethValues": [
+        {
+          "amountInUsd": 0.0004022212359008789,
+          "amount": 6.716e-06,
+          "from": "cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP",
+          "to": "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5",
+          "decimals": 9,
+          "decimalValue": 6716,
+          "callIndex": 3,
+          "price": 59.88999938964844,
+          "priceSource": "COINGECKO"
+        }
+      ],
+      "tokenValues": null,
+      "nftValues": null
+    },
+    "blockNumber": 487213115,
+    "trace": [
+      {
+        "from": "cTVLoQdWzfgCArmDYh94fDjAVA6DcCgEf53y3dUzTbP",
+        "to": "ComputeBudget111111111111111111111111111111",
+        "funcId": {
+          "bytes": [
+            2
+          ],
+          "value": [
+            2
+          ]
+        },
+        "callType": "call",
+        "value": 0,
+        "traceAddress": [
+          0
+        ],
+        "status": "True",
+        "callInput": {
+          "type": "unknown",
+          "info": {
+            "string": "K17Tvf"
+          }
+        },
+        "extraInfo": {}
+      }
+    ],
+    "riIds": [
+      "IGY5ACVC4MNT"
+    ]
+  },
+  "typedData": {
+    "assessmentId": "6605222c-5761-401e-8983-5797f1bd9d12",
+    "assessmentTimestamp": "2026-12-29T01:30:54.105Z",
+    "blockNumber": 0,
+    "recommendation": "deny",
+    "trace": [
+      {
+        "from": "0x7b1363f33b86d16ef7c8d03d11f4394a37d95c36",
+        "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "funcId": "095ea7b3",
+        "callType": "call",
+        "value": 0,
+        "traceAddress": [],
+        "status": true,
+        "callInput": "0x095ea7b300000000000000000000000067beb4dd770a9c2cbc7133ba428b9eecdcf091860000000000000000000000000000000000000000000000000000000000000bb8",
+        "extraInfo": {}
+      }
+    ],
+    "riIds": [
+      "G3RGSCTE0K5H"
+    ],
+    "parsedActions": {
+      "approval": [
+        {
+          "tokenName": "USDC",
+          "tokenSymbol": "usdc",
+          "tokenAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "action": "approval",
+          "amount": 3000,
+          "amountAfterDecimals": 0.003
+        }
+      ],
+      "ethValues": [],
+      "nftValues": null,
+      "tokenValues": null
+    }
+  }
+}

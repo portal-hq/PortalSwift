@@ -1,0 +1,170 @@
+{
+  "found": 5,
+  "transactions": {
+    "bitcoin": {
+      "evmTransaction": null,
+      "evmUserOperation": null,
+      "solanaTransaction": null,
+      "bitcoinTransaction": {
+        "txid": "cb56ab9f10559c412d4a1ec4adaa46d48df1a4c3da50e6b84b70789ecedfadd0",
+        "version": 2,
+        "size": 222,
+        "weight": 561,
+        "locktime": 0,
+        "fee": 280,
+        "status": {
+          "confirmed": true,
+          "blockHeight": 4814068,
+          "blockHash": null,
+          "blockTime": 1768583503
+        },
+        "vin": [
+          {
+            "txid": "1451fd4b45309cbb4f795b9bedce542f0a3cb8f3831a733b46fb46823c14c819",
+            "vout": 1,
+            "prevout": {
+              "scriptpubkey": "",
+              "scriptpubkeyAddress": "",
+              "value": 0
+            },
+            "scriptsig": "",
+            "witness": [],
+            "sequence": 4294967295
+          }
+        ],
+        "vout": [
+          {
+            "scriptpubkey": "0014b425cc069dfbff13b59a3b455256c0c44bdf8155",
+            "scriptpubkeyAddress": "tb1qksjucp5al0l38dv68dz4y4kqc39alq244qdyr4",
+            "value": 10000
+          }
+        ]
+      },
+      "stellarTransaction": null,
+      "tronTransaction": null
+    },
+    "evm": {
+      "evmTransaction": {
+        "hash": "0x7a2ddf1031309d847f3e3b3fb13deebea6c4c8e02dbf7da33ef8717224939a29",
+        "from": "0x4337003fcd2f56de3977ccb806383e9161628d0e",
+        "to": "0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789",
+        "blockHash": "0x1d918839b89a79f46807d0cffe034b1de79e441bd938880f41d7ee011ec25369",
+        "blockNumber": "0x11804a5",
+        "contractAddress": null
+      },
+      "evmUserOperation": null,
+      "solanaTransaction": null,
+      "bitcoinTransaction": null,
+      "stellarTransaction": null,
+      "tronTransaction": null
+    },
+    "solana": {
+      "evmTransaction": null,
+      "evmUserOperation": null,
+      "solanaTransaction": {
+        "blockTime": 1747834869,
+        "error": null,
+        "signature": "4U9JaGKb86VtRqoKT1QqY4D6q2LkifKnoewa4vFAZofCxjazRpXB3yWTUY98u1b9GQ9ooeRfDUiNpjed13HUrJ4T",
+        "status": "finalized",
+        "transactionDetails": {
+          "transaction": {
+            "message": {
+              "accountKeys": [
+                "75ZfLXXsSpycDvHTQuHnGQuYgd2ihb6Bu4viiCCQ7P4H"
+              ],
+              "header": {
+                "numReadonlySignedAccounts": 0,
+                "numReadonlyUnsignedAccounts": 2,
+                "numRequiredSignatures": 1
+              },
+              "instructions": [
+                {
+                  "accounts": [],
+                  "data": "3b1H8Rq1T3d1",
+                  "programIdIndex": 3,
+                  "stackHeight": 1
+                }
+              ],
+              "recentBlockhash": "4KLaCt6PjEa4zP2BE3p2yBCfJi8uMCcFtMhcmXhN8rPK"
+            },
+            "signatures": [
+              "4U9JaGKb86VtRqoKT1QqY4D6q2LkifKnoewa4vFAZofCxjazRpXB3yWTUY98u1b9GQ9ooeRfDUiNpjed13HUrJ4T"
+            ]
+          },
+          "signatureDetails": {
+            "blockTime": 1747834869,
+            "confirmationStatus": "finalized",
+            "error": null,
+            "memo": null,
+            "signature": "4U9JaGKb86VtRqoKT1QqY4D6q2LkifKnoewa4vFAZofCxjazRpXB3yWTUY98u1b9GQ9ooeRfDUiNpjed13HUrJ4T",
+            "slot": 382356122
+          },
+          "metadata": {
+            "blockTime": 1747834869,
+            "slot": 382356122,
+            "error": null,
+            "fee": 80000
+          }
+        }
+      },
+      "bitcoinTransaction": null,
+      "stellarTransaction": null,
+      "tronTransaction": null
+    },
+    "stellar": {
+      "evmTransaction": null,
+      "evmUserOperation": null,
+      "solanaTransaction": null,
+      "bitcoinTransaction": null,
+      "stellarTransaction": {
+        "id": "c21b3ba78255b91b5dcfed56868068e91eb9b963f303e64f78269ea67053ef6b",
+        "hash": "c21b3ba78255b91b5dcfed56868068e91eb9b963f303e64f78269ea67053ef6b",
+        "ledger": 1586182,
+        "createdAt": "2026-03-19T14:56:39Z",
+        "sourceAccount": "GC7W7UECSSCQFFCM3RYSBO247KIAEQNFBKPUAFMB436X3LWWXR7PF2UM",
+        "feeCharged": "100",
+        "maxFee": "10000",
+        "operationCount": 1,
+        "successful": true,
+        "memo": null,
+        "memoType": "none",
+        "operations": []
+      },
+      "tronTransaction": null
+    },
+    "tron": {
+      "evmTransaction": null,
+      "evmUserOperation": null,
+      "solanaTransaction": null,
+      "bitcoinTransaction": null,
+      "stellarTransaction": null,
+      "tronTransaction": {
+        "txID": "74ffe63b22b1f3c3dd1d7337f8feccab34ef4229be3a2a0548fc2e43d12b8d0f",
+        "blockNumber": 55205096,
+        "blockTimeStamp": 1741808940000,
+        "contractResult": [
+          "SUCCESS"
+        ],
+        "receipt": {
+          "result": "SUCCESS",
+          "energyUsage": null,
+          "energyUsageTotal": 29650,
+          "netUsage": 344
+        },
+        "contractType": "TriggerSmartContract",
+        "contractData": {
+          "value": {
+            "contract_address": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+            "data": "a9059cbb00000000000000000000000002dbe9e569a531c77cbeac25d911296ca4d443a100000000000000000000000000000000000000000000000000000000000003e8",
+            "owner_address": "414a83df3d3a872b0cdd24ff15669f5838519bd4e5"
+          },
+          "contract_address": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+          "data": "a9059cbb00000000000000000000000002dbe9e569a531c77cbeac25d911296ca4d443a100000000000000000000000000000000000000000000000000000000000003e8",
+          "owner_address": "414a83df3d3a872b0cdd24ff15669f5838519bd4e5"
+        },
+        "result": "SUCCESS",
+        "txId": "74ffe63b22b1f3c3dd1d7337f8feccab34ef4229be3a2a0548fc2e43d12b8d0f"
+      }
+    }
+  }
+}

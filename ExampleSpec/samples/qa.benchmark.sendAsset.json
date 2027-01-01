@@ -1,0 +1,13 @@
+{
+  "averageMs": 3091,
+  "medianMs": 3091,
+  "p90Ms": 3151,
+  "fastestMs": 3031,
+  "slowestMs": 3151,
+  "previousAverageMs": "No earlier result",
+  "previousMedianMs": "No earlier result",
+  "repeats": 2,
+  "failures": 0,
+  "problem": null,
+  "settings": "Staging, Portal-managed backups, normal account, SDK options: Pre-generated wallet"
+}

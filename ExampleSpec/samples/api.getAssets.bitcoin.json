@@ -1,0 +1,13 @@
+{
+  "error": null,
+  "nativeBalance": {
+    "balance": "0",
+    "decimals": 8,
+    "metadata": {},
+    "name": "Bitcoin",
+    "rawBalance": "0",
+    "symbol": "BTC"
+  },
+  "nfts": null,
+  "tokenBalances": []
+}

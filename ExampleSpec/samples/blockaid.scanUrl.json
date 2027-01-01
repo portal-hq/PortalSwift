@@ -1,0 +1,16 @@
+{
+  "status": "hit",
+  "url": "https://uniswap.org",
+  "scanStartTime": "2026-12-26T10:16:47.915000",
+  "maliciousScore": 0,
+  "isMalicious": false,
+  "attackTypes": {},
+  "contractRead": {
+    "contractAddresses": [],
+    "functions": {}
+  },
+  "contractWrite": {
+    "contractAddresses": [],
+    "functions": {}
+  }
+}

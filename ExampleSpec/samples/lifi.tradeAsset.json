@@ -1,0 +1,10 @@
+{
+  "madeUp": true,
+  "txHash": "0xabababababababababababababababababababababababababababababababab",
+  "outcome": "success",
+  "bought": "2100",
+  "progress": [
+    "fetching_routes",
+    "complete"
+  ]
+}

@@ -1,0 +1,44 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: journey-J15
+---
+- runFlow: ../shared/sign-up.yaml
+
+# 1. Get payout countries
+- scrollUntilVisible: { element: { id: "group.noah" }, direction: DOWN }
+- tapOn: { id: "group.noah" }
+- scrollUntilVisible: { element: { id: "usecase.noah.getPayoutCountries.row" }, direction: DOWN }
+- tapOn: { id: "usecase.noah.getPayoutCountries.row" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutCountries.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.noah.getPayoutCountries.run" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutCountries.done" }, timeout: 50000 }
+- takeScreenshot: 01-noah.getPayoutCountries
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutCountries.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 2. Get payout channels
+- scrollUntilVisible: { element: { id: "group.noah" }, direction: DOWN }
+- tapOn: { id: "group.noah" }
+- scrollUntilVisible: { element: { id: "usecase.noah.getPayoutChannels.row" }, direction: DOWN }
+- tapOn: { id: "usecase.noah.getPayoutChannels.row" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannels.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.noah.getPayoutChannels.run" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannels.done" }, timeout: 50000 }
+- takeScreenshot: 02-noah.getPayoutChannels
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannels.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }
+
+# 3. Get the form of a channel
+- scrollUntilVisible: { element: { id: "group.noah" }, direction: DOWN }
+- tapOn: { id: "group.noah" }
+- scrollUntilVisible: { element: { id: "usecase.noah.getPayoutChannelForm.row" }, direction: DOWN }
+- tapOn: { id: "usecase.noah.getPayoutChannelForm.row" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannelForm.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.noah.getPayoutChannelForm.run" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannelForm.done" }, timeout: 50000 }
+- takeScreenshot: 03-noah.getPayoutChannelForm
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutChannelForm.passed" }, timeout: 2000 }
+- tapOn: { id: "nav.back" }
+- tapOn: { id: "nav.back" }

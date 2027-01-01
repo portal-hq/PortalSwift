@@ -1,0 +1,18 @@
+# Written by runner/generate_flows.py. Change catalog.json and run it again.
+appId: ${APP_ID}
+name: noah.getPayoutQuote
+---
+- launchApp:
+    arguments:
+      pe.open: "noah.getPayoutQuote"
+      pe.inputs: "${INPUTS}"
+      pe.logLevel: "debug"
+      pe.enclave: "${ENCLAVE}"
+      pe.presignatures: "${PRESIGNATURES}"
+      pe.preGeneratedWallet: "${PRE_GENERATED_WALLET}"
+      pe.askBeforeSigning: "off"
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutQuote.idle" }, timeout: 60000 }
+- tapOn: { id: "usecase.noah.getPayoutQuote.run" }
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutQuote.done" }, timeout: 50000 }
+- takeScreenshot: noah.getPayoutQuote
+- extendedWaitUntil: { visible: { id: "usecase.noah.getPayoutQuote.passed" }, timeout: 2000 }

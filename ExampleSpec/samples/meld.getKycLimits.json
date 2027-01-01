@@ -1,0 +1,9 @@
+{
+  "madeUp": true,
+  "kycLimits": [
+    {
+      "provider": "TRANSAK",
+      "limitType": "DAILY"
+    }
+  ]
+}
