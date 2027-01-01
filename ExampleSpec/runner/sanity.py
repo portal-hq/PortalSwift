@@ -43,6 +43,7 @@ from datetime import datetime
 from pathlib import Path
 
 import builds
+import faucet
 import generate_flows
 import mainnet
 import maestro
@@ -80,14 +81,15 @@ def new_folder(device, what):
     return REPO / "sanity-runs" / f"{datetime.now():%Y-%m-%d-%H%M%S}-{device.name.replace(' ', '-')}-{what}"
 
 
-def run_part(part, spec, device, options, password, folder):
-    """One user's part of a suite."""
+def run_part(part, spec, device, options, password, folder, stayed):
+    """One user's part of a suite. Adds to `stayed` why money of the faucet couldn't go back."""
     ids = [use_case["id"] for use_case in part.use_cases]
     pictures = folder / "screenshots" / report.folder_of(part.title)
     if part.account == "pair":
         names = {"owner": new_user(device), "delegate": new_user(device)}
         print(f"{part.title}, as {names['owner']} and its delegate {names['delegate']}")
-        cases = pairs.run(part, names, device, options, password, pictures)
+        cases, problems = pairs.run(part, names, spec, device, options, password, pictures)
+        stayed += [f"{part.title}: {problem}" for problem in problems]
         for case in cases:
             case.user = " and ".join(names.values())
         return cases
@@ -111,6 +113,9 @@ def run_part(part, spec, device, options, password, folder):
         cases = run_alone(part, spec, session)
     for case in cases:
         case.user = name
+    # A long-lived user keeps what it has.
+    if not part.role and (problem := faucet.give_back(session, spec)):
+        stayed.append(f"{part.title}: {problem}")
     return cases
 
 
@@ -264,13 +269,14 @@ def run_suite(options):
     folder = new_folder(device, options.suite)
     print(f"Installing the app on {device.name}" if options.app else f"Building the app for {device.name}", flush=True)
     device.prepare(options)
-    parts, money = spec.parts(options.suite, options.platform, options.only), []
+    parts, money, stayed = spec.parts(options.suite, options.platform, options.only), [], []
     if options.suite == "mainnet":
         cases, money = mainnet.run(parts, spec, device, options, folder)
     elif not device.runs_maestro:
         cases = sanity_screen.run(parts, device, options)
     else:
-        cases = run_parts(parts, lambda part: run_part(part, spec, device, options, password, folder))
+        cases = run_parts(parts, lambda part: run_part(part, spec, device, options, password, folder, stayed))
+    money += [("Faucet money that stayed", problem) for problem in stayed]
     write_report(folder, options.suite, cases, device, options, began, started, money)
     if options.suite == "selftest":
         return 0 if drills_are_right(cases) else 1, folder

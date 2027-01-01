@@ -28,6 +28,12 @@ python3 ExampleSpec/runner/sanity.py users setup read --platform ios --backup-mo
 
 It signs the user up, creates and backs up its wallet, asks the faucet for money, and writes the user and the device to `test-users.local.json`. Then copy the name and the password to the password manager. The same command later tops the user up. The faucet has a limit per day.
 
+## The faucet's money goes back
+
+Everybody shares the faucet, and it runs dry. A new user of a run gives back what it has left, without what the transfers cost, also when its test failed. The use case `send.returnFunds` does it: it reads from the faucet's own transfer where the money came from, and sends it there. It only ever sends on test networks. When money stays, the report has a line "Faucet money that stayed" with the reason, and no result changes.
+
+The users on this page keep what they have. To give theirs back, sign in as the user in the app and run "Return test funds" there. It knows only what the faucet gave to this wallet on this device.
+
 By hand:
 
 | What | How |

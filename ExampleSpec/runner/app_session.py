@@ -81,6 +81,8 @@ class AppSession:
     # The SDK options of a journey, which win over the ones of the command line.
     settings: dict = None
     started: str = field(default_factory=now)
+    # Everything this user ran, oldest first.
+    records: list = field(default_factory=list)
 
     def run(self, flows, **more):
         """Runs flows in order. `more` adds values that they read. A failed sign-in stops them."""
@@ -94,4 +96,6 @@ class AppSession:
             errors = maestro.run(self.device, [FLOWS / flow for flow in flows], values, Path(output), needed)
             if self.pictures:
                 maestro.keep_pictures(Path(output), self.pictures)
-        return Result(self.device.runs(started), errors, self.device.last_error(started))
+        records = self.device.runs(started)
+        self.records += records
+        return Result(records, errors, self.device.last_error(started))

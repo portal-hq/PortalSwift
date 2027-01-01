@@ -56,6 +56,7 @@ Only Passed counts as passed. Never call a run green because the rest was "only"
 
 For each case that didn't pass, say in a sentence or two what happened and whose problem it is: the SDK, the app, the test, the backend, a partner, or the setup. Say what you saw and what you only suppose. Several failures with one cause are one point.
 
+- The report says `Faucet money that stayed`: a new user couldn't give back what it had left. It changes no result, but tell them, because the faucet runs dry.
 - Everything fails at sign-in with `403 Forbidden`: this network isn't on the demo backend's list. It isn't a bug.
 - Meld fails with `Meld integration is not enabled`: it's off for the default backup mode on staging. Run `--only meld --backup-mode self` to test it.
 - A flow failed but the app has no record of the run: the test didn't reach the button. Look at the picture.

@@ -14,6 +14,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import devices
+import faucet
 import maestro
 import sanity
 import setup_users
@@ -156,12 +157,17 @@ class PartTests(unittest.TestCase):
 
         def run(session, flows, **more):
             ran.append((session.username, flows))
-            return results.pop(0)
+            result = results.pop(0)
+            if isinstance(result, Exception):
+                raise result
+            session.records += result.records
+            return result
 
         users = mock.Mock(**{"find.return_value": found})
         with mock.patch.object(sanity, "TestUsers", return_value=users), mock.patch.object(AppSession, "run", run), \
                 mock.patch.object(treasury, "hand_over", return_value=problems or {}), mock.patch("builtins.print"):
-            return sanity.run_part(part, self.spec, device(), OPTIONS, "pass", Path("/tmp")), ran
+            self.stayed = []
+            return sanity.run_part(part, self.spec, device(), OPTIONS, "pass", Path("/tmp"), self.stayed), ran
 
     def test_a_missing_role_is_not_run_with_the_way_out(self):
         part = Part("Read user", "normal", [self.spec.use_cases["api.getTransactions"]], role="read")
@@ -185,6 +191,35 @@ class PartTests(unittest.TestCase):
             cases, ran = self.run_part(part, [first, rest], problems={BITCOIN: "The treasury is empty"})
         self.assertEqual({case.id: case.outcome for case in cases}, {"wallet.create": "passed", "signing.personalSign": "passed", "send.bitcoin": "notRun"})
         self.assertNotIn("send/send.bitcoin.yaml", ran[1][1])
+
+    def test_a_new_user_gives_back_the_money_of_the_faucet(self):
+        for outcome in ("passed", "failed"):
+            cases, ran = self.fund_and_return(outcome, Result([passed(faucet.RETURN)], {faucet.RETURN: None}))
+            self.assertEqual(([case.outcome for case in cases], self.stayed), ([outcome], []))
+            self.assertEqual(ran[-1][1], ["send/send.returnFunds.yaml"])
+
+    def test_money_that_stays_is_a_line_and_not_a_result(self):
+        refused = Result([{"useCaseID": faucet.RETURN, "outcome": "failed", "reason": "No gas"}], {})
+        for problem, line in ((refused, "send.returnFunds: No gas"), (maestro.MaestroError("It broke\nin line 3"), "It broke")):
+            cases, _ = self.fund_and_return("passed", problem)
+            self.assertEqual(([case.outcome for case in cases], self.stayed), (["passed"], [f"T: {line}"]))
+
+    def test_nothing_left_is_not_money_that_stayed(self):
+        empty = Result([{"useCaseID": faucet.RETURN, "outcome": "notRun", "reason": "No data to check: Returned is empty"}], {faucet.RETURN: "no"})
+        self.fund_and_return("passed", empty)
+        self.assertEqual(self.stayed, [])
+
+    def test_a_user_who_asked_for_nothing_and_a_long_lived_one_keep_what_they_have(self):
+        signs = Part("T", "normal", [self.spec.use_cases["signing.personalSign"]])
+        _, ran = self.run_part(signs, [Result([passed("signing.personalSign")], {"sign-up": None, "signing.personalSign": None})])
+        self.assertEqual(len(ran), 1)
+        _, ran = self.fund_and_return("passed", None, role="read", found=user("read"))
+        self.assertEqual(len(ran), 1)
+
+    def fund_and_return(self, outcome, returned, **who):
+        part = Part("T", "normal", [self.spec.use_cases["send.fundWallet"]], role=who.get("role"))
+        funded = Result([passed("send.fundWallet") | {"outcome": outcome}], {"sign-up": None, "send.fundWallet": None})
+        return self.run_part(part, [funded, returned], found=who.get("found"))
 
 
 if __name__ == "__main__":

@@ -59,7 +59,7 @@ class PersonTests(unittest.TestCase):
             for platform in DEVICES:
                 (journey,) = spec.parts("assisted", platform, ["B9"])
                 with mock.patch.object(AppSession, "run") as run:
-                    cases = sanity.run_part(journey, spec, mock.Mock(platform=platform), mock.Mock(only=[]), "p", Path("x"))
+                    cases = sanity.run_part(journey, spec, mock.Mock(platform=platform), mock.Mock(only=[]), "p", Path("x"), [])
                 run.assert_not_called()
                 self.assertEqual({(case.outcome, case.reason) for case in cases}, {("notRun", person.NOBODY)})
 
