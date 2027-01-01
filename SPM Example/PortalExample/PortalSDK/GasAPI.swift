@@ -46,7 +46,23 @@ struct GasAPI: GasCalls {
     guard let address = await portal.getAddress(chainID) else { throw SigningError.noAddress(chainID: chainID) }
     let response = try await portal.request(chainId: chainID, method: .eth_getBalance, params: [address, "latest"])
     guard let hex = NodeAnswer(response.result).value as? String, hex.hasPrefix("0x") else { throw ProviderError.noAnswer }
-    return hex.dropFirst(2).reduce(0) { $0 * 16 + Decimal($1.hexDigitValue ?? 0) }
+    return number(hex)
+  }
+
+  /// The most that the wallet pays for sending the native coin, in its smallest unit. The price of gas
+  /// changes all the time, so this is half as much again as it costs now. Portal pays for a smart
+  /// account, or declines the transfer.
+  func transferFee(on chainID: String) async throws -> Decimal {
+    let portal = try await connection.portal()
+    if try await portal.client?.isAccountAbstracted == true { return 0 }
+    let response = try await portal.request(chainId: chainID, method: .eth_gasPrice, params: [])
+    guard let hex = NodeAnswer(response.result).value as? String, hex.hasPrefix("0x") else { throw ProviderError.noAnswer }
+    // On a quiet network the node asks for next to nothing, and the transfer still pays 1 gwei.
+    return max(number(hex), 1_000_000_000) * 21_000 * 1.5
+  }
+
+  private func number(_ hex: String) -> Decimal {
+    hex.dropFirst(2).reduce(0) { $0 * 16 + Decimal($1.hexDigitValue ?? 0) }
   }
 }
 
@@ -61,4 +77,17 @@ protocol GasCalls {
   func sendAsset(_ transfer: Transfer, sponsorGas: Bool?) async throws -> String
   func sendTransaction(_ transfer: Transfer, sponsorGas: Bool?) async throws -> String
   func balance(on chainID: String) async throws -> Decimal
+  func transferFee(on chainID: String) async throws -> Decimal
+}
+
+extension GasCalls {
+  /// The balance after a transfer. A node can be a moment behind the one that answered first.
+  func balance(on chainID: String, after before: Decimal) async throws -> Decimal {
+    var balance = try await balance(on: chainID)
+    while balance == before {
+      try await Task.sleep(nanoseconds: 1_000_000_000)
+      balance = try await self.balance(on: chainID)
+    }
+    return balance
+  }
 }

@@ -132,6 +132,7 @@ private final class FakeGas: GasCalls {
   func sendAsset(_ transfer: Transfer, sponsorGas: Bool?) async throws -> String { try send(transfer, sponsorGas, "asset") }
   func sendTransaction(_ transfer: Transfer, sponsorGas: Bool?) async throws -> String { try send(transfer, sponsorGas, "request") }
   func balance(on _: String) async throws -> Decimal { balance }
+  func transferFee(on _: String) async throws -> Decimal { 0 }
 
   private func send(_ transfer: Transfer, _ sponsorGas: Bool?, _ way: String) throws -> String {
     asked.append("\(way) \(sponsorGas.map(String.init) ?? "nil")")

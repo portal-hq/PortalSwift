@@ -40,13 +40,7 @@ struct SponsorMatrix: UseCase {
     let before = try await gas.balance(on: transfer.chainID)
     let hash = try await send()
     try await transactions.waitForSuccess(of: hash, chainID: transfer.chainID)
-
-    // A node can be a moment behind the one that answered first.
-    var after = try await gas.balance(on: transfer.chainID)
-    while after == before {
-      try await Task.sleep(nanoseconds: 1_000_000_000)
-      after = try await gas.balance(on: transfer.chainID)
-    }
+    let after = try await gas.balance(on: transfer.chainID, after: before)
     let coin = Decimal(sign: .plus, exponent: 18, significand: 1)
     let spentOnGas = (before - after) / coin - (Decimal(string: transfer.amount) ?? 0)
     return [

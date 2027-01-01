@@ -788,6 +788,26 @@
       "screen": "generic"
     },
     {
+      "id": "send.returnFunds",
+      "group": "send",
+      "title": "Return test funds",
+      "summary": "Sends what is left of the faucet's money back to it, without what the transfers cost.",
+      "shape": "flow",
+      "risk": "testnet",
+      "timeoutSeconds": 240,
+      "requires": ["signedIn", "walletOnDevice"],
+      "inputs": [],
+      "highlights": ["returned", "kept"],
+      "checks": [
+        { "type": "hasData", "path": "returned" }
+      ],
+      "suites": ["onDemand"],
+      "platforms": { "ios": "available", "android": "available" },
+      "sdkCalls": ["portal.sendAsset"],
+      "source": { "ios": "PortalSDK/AssetsAPI.swift", "android": "portalsdk/AssetsApi.kt" },
+      "screen": "generic"
+    },
+    {
       "id": "send.asset",
       "group": "send",
       "title": "Send asset",

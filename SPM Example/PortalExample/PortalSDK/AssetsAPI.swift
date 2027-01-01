@@ -49,6 +49,12 @@ struct AssetsAPI: AssetCalls {
     return nfts
   }
 
+  /// The wallet's own address on a network.
+  func address(on chainID: String) async throws -> String {
+    guard let address = try await connection.portal().getAddress(chainID) else { throw SigningError.noAddress(chainID: chainID) }
+    return address
+  }
+
   /// Sends the native coin or a token, on any network Portal supports.
   func send(_ amount: String, of token: String, to recipient: String, chainID: String) async throws -> SentAsset {
     let portal = try await connection.portal()
@@ -121,6 +127,7 @@ protocol AssetCalls: Sendable {
   func allAssets(on chainID: String) async throws -> AssetsResponse
   func balances(on chainID: String) async throws -> [FetchedBalance]
   func nfts(on chainID: String) async throws -> [NftAsset]
+  func address(on chainID: String) async throws -> String
   func send(_ amount: String, of token: String, to recipient: String, chainID: String) async throws -> SentAsset
   func receiveTestnet(_ amount: String, of token: String, chainID: String) async throws -> FundResponse
 }

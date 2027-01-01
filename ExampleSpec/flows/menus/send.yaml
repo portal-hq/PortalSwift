@@ -18,6 +18,7 @@ name: menu-send
 - tapOn: { id: "nav.back" }
 - scrollUntilVisible: { element: { id: "usecase.send.receiveTestnet.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.send.fundWallet.row" }, direction: DOWN }
+- scrollUntilVisible: { element: { id: "usecase.send.returnFunds.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.send.asset.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.send.evmTransaction.row" }, direction: DOWN }
 - scrollUntilVisible: { element: { id: "usecase.send.solana.row" }, direction: DOWN }

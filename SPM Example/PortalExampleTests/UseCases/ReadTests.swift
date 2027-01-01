@@ -33,7 +33,9 @@ final class ReadTests: XCTestCase {
   }
 
   func testOneLookupThatFailsDoesNotHideTheOthers() async throws {
-    let record = try await run(GetTransactionDetails(transactions: FakeTransfers()))
+    let transfers = FakeTransfers()
+    transfers.isDown = true
+    let record = try await run(GetTransactionDetails(transactions: transfers))
     XCTAssertEqual(record.outcome, .failed)
     XCTAssertEqual(record.steps.count, 5)
   }

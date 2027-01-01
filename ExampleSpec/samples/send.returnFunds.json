@@ -1,0 +1,12 @@
+{
+  "returned": [
+    {
+      "network": "eip155:10143",
+      "token": "MON",
+      "amount": "0.2999",
+      "to": "0x9dc57c76231717dc3030ba99200643cd22ee54f8",
+      "txHash": "0xc724399edf385b83b7691fa6c725a1094a7d9cdfe925d8d7f8b257e9777bb0f7"
+    }
+  ],
+  "kept": []
+}

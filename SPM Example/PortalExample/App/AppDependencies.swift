@@ -124,7 +124,8 @@ final class AppDependencies {
         lines: { @MainActor [connection] in
           await log.entries().filter { $0.source == .sdk && $0.date >= connection.connectedAt }.map(\.message.hidden)
         }
-      ), zeroXKey: configuration(.production, .portalManaged).zeroXKey, memory: ActionMemory(store: defaults), reviews: reviews, pages: SafariPages { [connection] in connection.window }) + clientAuthUseCases(
+      ), zeroXKey: configuration(.production, .portalManaged).zeroXKey, memory: ActionMemory(store: defaults), faucet: FaucetMemory(store: defaults),
+      testNetworks: Set(spec.networks.filter(\.isTestnet).map(\.id)), reviews: reviews, pages: SafariPages { [connection] in connection.window }) + clientAuthUseCases(
         auth: clientAuth, flow: portalSignIn, accounts: session, wallet: WalletAPI(connection: connection),
         redirectURL: { configuration(settings.options.environment, settings.options.backupMode).clientAuth.redirectUrl },
         openBrowser: { await UIApplication.shared.open($0) }
@@ -166,7 +167,7 @@ final class AppDependencies {
   /// Every use case that needs a signed-in user. The catalog says where each one appears.
   static func useCases(
     _ connection: PortalConnection, server: CipherTextStoring & EjectPermitting, sdkOptions: SDKOptionsInUse, zeroXKey: String?,
-    memory: ActionMemory, reviews: ActionReviews, pages: PartnerPages
+    memory: ActionMemory, faucet: FaucetMemory, testNetworks: Set<String>, reviews: ActionReviews, pages: PartnerPages
   ) -> [UseCase] {
     let wallet = WalletAPI(connection: connection)
     let signing = SigningAPI(connection: connection)
@@ -178,9 +179,12 @@ final class AppDependencies {
       CreateSolanaWallet(wallet: wallet),
       ReadWalletState(wallet: wallet),
       DeleteKeychain(wallet: wallet),
-      ReceiveTestnet(assets: assets),
-      FundWallet(id: "send.fundWallet", assets: assets, transactions: transactions),
-      FundWallet(id: "yield.fundWallet", assets: assets, transactions: transactions),
+      ReceiveTestnet(assets: assets, memory: faucet),
+      FundWallet(id: "send.fundWallet", assets: assets, transactions: transactions, memory: faucet),
+      FundWallet(id: "yield.fundWallet", assets: assets, transactions: transactions, memory: faucet),
+      ReturnFunds(
+        assets: assets, transactions: transactions, gas: GasAPI(connection: connection), memory: faucet, testNetworks: testNetworks
+      ),
       SendAsset(id: "send.asset", assets: assets, transactions: transactions),
       SendAsset(id: "send.solana", assets: assets, transactions: transactions),
       SendAsset(id: "send.bitcoin", assets: assets, transactions: transactions),

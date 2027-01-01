@@ -116,6 +116,7 @@ extension AssetCalls {
   func allAssets(on _: String) async throws -> AssetsResponse { throw NotFaked() }
   func balances(on _: String) async throws -> [FetchedBalance] { throw NotFaked() }
   func nfts(on _: String) async throws -> [NftAsset] { throw NotFaked() }
+  func address(on _: String) async throws -> String { throw NotFaked() }
   func send(_: String, of _: String, to _: String, chainID _: String) async throws -> SentAsset { throw NotFaked() }
   func receiveTestnet(_: String, of _: String, chainID _: String) async throws -> FundResponse { throw NotFaked() }
 }
@@ -174,6 +175,10 @@ final class FakeTransfers: AssetCalls, TransactionCalls, @unchecked Sendable {
   var outcome = TransactionOutcome.success
   /// The networks whose faucet has nothing left.
   var emptyFaucets: Set<String> = []
+  /// The tokens of the wallet by network, by symbol. The native coin is called `native`.
+  var held: [String: [String: String]] = [:]
+  /// Looking up a transaction fails.
+  var isDown = false
 
   func send(_ amount: String, of token: String, to recipient: String, chainID: String) async throws -> SentAsset {
     requests.append("send \(amount) \(token) to \(recipient) on \(chainID)")
@@ -213,6 +218,25 @@ final class FakeTransfers: AssetCalls, TransactionCalls, @unchecked Sendable {
   }
 
   func outcome(of _: String, chainID _: String) async throws -> TransactionOutcome { outcome }
+
+  func address(on chainID: String) async throws -> String { chainID.hasPrefix("solana:") ? "wallet-solana" : "0xwallet" }
+
+  func allAssets(on chainID: String) async throws -> AssetsResponse {
+    let tokens = held[chainID] ?? [:]
+    let others = tokens.filter { $0.key != "native" }.map { ["symbol": $0.key, "balance": $0.value] }
+    let answer: [String: Any] = ["nativeBalance": ["balance": tokens["native"] ?? "0"], "tokenBalances": others]
+    return try JSONDecoder().decode(AssetsResponse.self, from: JSONSerialization.data(withJSONObject: answer))
+  }
+
+  /// The faucet sent everything.
+  /// The faucet sent everything.
+  func details(of hash: String, on chain: String) async throws -> TransactionLookupResponse {
+    if isDown { throw NotFaked() }
+    let solana = #"{ "signature": "s", "status": "confirmed", "transactionDetails": { "transaction": { "message": { "accountKeys": ["faucet-solana", "x"] } } } }"#
+    let evm = #"{ "hash": "\#(hash)", "from": "0xfaucet", "value": "0x1", "nonce": "0x1", "gas": "0x1", "input": "0x", "type": "0x2", "status": "0x1" }"#
+    let json = chain.hasPrefix("solana:") ? #"{ "solanaTransaction": \#(solana) }"# : #"{ "evmTransaction": \#(evm) }"#
+    return try JSONDecoder().decode(TransactionLookupResponse.self, from: Data(json.utf8))
+  }
 }
 
 extension String {

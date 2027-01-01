@@ -12,6 +12,7 @@ struct FundWallet: UseCase {
   let id: String
   let assets: AssetCalls
   let transactions: TransactionCalls
+  let memory: FaucetMemory
 
   struct Asset: Decodable {
     let network: String
@@ -25,6 +26,9 @@ struct FundWallet: UseCase {
     try await run.each(wanted.map { asset in
       ("\(asset.amount) \(asset.token) on \(asset.network)", {
         let hash = try await assets.receiveTestnet(asset.amount, of: asset.token, chainID: asset.network).data?.txHash ?? ""
+        try await memory.keep(.init(
+          wallet: assets.address(on: asset.network), network: asset.network, token: asset.token, amount: asset.amount, txHash: hash
+        ))
         try await transactions.waitForSuccess(of: hash, chainID: asset.network)
         received.append(["network": asset.network, "token": asset.token, "txHash": hash])
       })

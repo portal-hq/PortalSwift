@@ -12,16 +12,22 @@ import XCTest
 @MainActor
 final class SendTests: XCTestCase {
   private let transfers = FakeTransfers()
+  private let store = UserDefaults(suiteName: "SendTests")!
+  private lazy var memory = FaucetMemory(store: store)
+
+  override func tearDown() {
+    store.removePersistentDomain(forName: "SendTests")
+  }
 
   func testTheFaucetGetsTheInputs() async throws {
-    let record = try await run(ReceiveTestnet(assets: transfers), inputs: ["amount": "0.02"])
+    let record = try await run(ReceiveTestnet(assets: transfers, memory: memory), inputs: ["amount": "0.02"])
     XCTAssertEqual(record.outcome, .passed, record.reason?.hidden ?? "")
     XCTAssertEqual(transfers.requests, ["receive 0.02 NATIVE on eip155:10143"])
   }
 
   func testAFaucetThatSendsNothingFails() async throws {
     transfers.emptyFaucets = ["eip155:10143"]
-    let record = try await run(ReceiveTestnet(assets: transfers))
+    let record = try await run(ReceiveTestnet(assets: transfers, memory: memory))
     XCTAssertEqual(record.outcome, .failed)
     XCTAssertEqual(record.reason?.hidden, "The faucet sent nothing: Daily limit reached")
   }
@@ -54,7 +60,7 @@ final class SendTests: XCTestCase {
     let assets = """
     [{ "network": "eip155:10143", "token": "MON", "amount": "1" }, { "network": "solana:devnet", "token": "SOL", "amount": "0.01" }]
     """
-    let record = try await run(FundWallet(id: "send.fundWallet", assets: transfers, transactions: transfers), inputs: ["assets": assets])
+    let record = try await run(FundWallet(id: "send.fundWallet", assets: transfers, transactions: transfers, memory: memory), inputs: ["assets": assets])
     XCTAssertEqual(record.outcome, .failed)
     XCTAssertEqual(record.steps.map(\.outcome), [.failed, .passed])
     XCTAssertEqual(
@@ -67,7 +73,7 @@ final class SendTests: XCTestCase {
   func testAFaucetTransferThatTheNetworkRejectsFails() async throws {
     transfers.outcome = .failed
     let assets = #"[{ "network": "eip155:10143", "token": "MON", "amount": "1" }]"#
-    let record = try await run(FundWallet(id: "send.fundWallet", assets: transfers, transactions: transfers), inputs: ["assets": assets])
+    let record = try await run(FundWallet(id: "send.fundWallet", assets: transfers, transactions: transfers, memory: memory), inputs: ["assets": assets])
     XCTAssertEqual(record.outcome, .failed)
   }
 
