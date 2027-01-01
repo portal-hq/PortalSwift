@@ -26,24 +26,24 @@ final class AppConfigTests: XCTestCase {
 
   func testEachPairHasItsOwnBackendAndKeys() {
     let productionSelf = config(.production, .selfManaged)
-    XCTAssertEqual(productionSelf.demoBackendURL, "https://portalex-mpc.portalhq.io")
+    XCTAssertEqual(productionSelf.demoBackendURL, "https://portalex.portalhq.io")
     XCTAssertEqual(productionSelf.demoBackendKey, "prod-self")
     XCTAssertEqual(productionSelf.clientAuth.authEnvironmentId, "auth-prod-self")
     XCTAssertEqual(productionSelf.hosts.api, "api.portalhq.io")
 
     let productionPortal = config(.production, .portalManaged)
-    XCTAssertEqual(productionPortal.demoBackendURL, "https://prod-portalex-backup-with-portal.onrender.com")
+    XCTAssertEqual(productionPortal.demoBackendURL, "https://portalex-backup-with-portal.portalhq.io")
     XCTAssertEqual(productionPortal.demoBackendKey, "prod-portal")
     XCTAssertEqual(productionPortal.clientAuth.authEnvironmentId, "auth-prod-portal")
 
     let stagingSelf = config(.staging, .selfManaged)
-    XCTAssertEqual(stagingSelf.demoBackendURL, "https://staging-portalex-mpc-service.onrender.com")
+    XCTAssertEqual(stagingSelf.demoBackendURL, "https://portalex.portalhq.dev")
     XCTAssertEqual(stagingSelf.demoBackendKey, "staging-self")
     XCTAssertEqual(stagingSelf.clientAuth.authEnvironmentId, "auth-staging-self")
     XCTAssertEqual(stagingSelf.hosts.api, "api.portalhq.dev")
 
     let stagingPortal = config(.staging, .portalManaged)
-    XCTAssertEqual(stagingPortal.demoBackendURL, "https://staging-portalex-backup-with-portal.onrender.com")
+    XCTAssertEqual(stagingPortal.demoBackendURL, "https://portalex-backup-with-portal.portalhq.dev")
     XCTAssertNil(stagingPortal.demoBackendKey, "An empty value means there is no key")
     XCTAssertEqual(stagingPortal.clientAuth.authEnvironmentId, "auth-staging-portal")
   }

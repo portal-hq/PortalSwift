@@ -63,11 +63,12 @@ struct AppConfig {
     googleClientID = value("GDRIVE_CLIENT_ID")
     zeroXKey = value("SWAPS_API_KEY").isEmpty ? nil : value("SWAPS_API_KEY")
 
+    let demoBackend = isPortalManaged ? "portalex-backup-with-portal" : "portalex"
     switch environment {
     case .production:
-      demoBackendURL = isPortalManaged ? "https://prod-portalex-backup-with-portal.onrender.com" : "https://portalex-mpc.portalhq.io"
+      demoBackendURL = "https://\(demoBackend).portalhq.io"
     case .staging:
-      demoBackendURL = "https://staging-portalex-" + (isPortalManaged ? "backup-with-portal" : "mpc-service") + ".onrender.com"
+      demoBackendURL = "https://\(demoBackend).portalhq.dev"
     case .local:
       demoBackendURL = "http://localhost:3010"
     }
